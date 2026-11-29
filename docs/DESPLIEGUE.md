@@ -46,7 +46,7 @@ Internet ──HTTPS──► Caddy (certificado de Let's Encrypt, renovación s
    - En AWS: asígnale una **IP elástica**. Si no, la IP cambia al detener la instancia y el dominio deja de apuntar.
    - En su **grupo de seguridad**, abre la entrada a **80 y 443 desde 0.0.0.0/0** (HTTPS y la renovación del certificado) y a **22** desde donde despliegas. GitHub Actions entra desde IPs variables, así que 22 queda abierto a 0.0.0.0/0; la llave de despliegue solo puede desplegar.
 2. En el DNS de tu dominio crea un registro **A**: `almacen.mx → IP del servidor` (o un subdominio, como `app.almacen.mx`). Puede tardar de minutos a horas en propagarse; revísalo con `nslookup almacen.mx`.
-   - **Mientras no tengas dominio**, usa `18-216-231-155.sslip.io` (la IP con guiones). Ese nombre apunta solo a tu IP y Let's Encrypt le da certificado. Cuando tengas el dominio, vuelve a correr el instalador con `--dominio almacen.mx`.
+   - **Mientras no tengas dominio**, usa `18-224-247-13.sslip.io` (la IP con guiones). Ese nombre apunta solo a tu IP y Let's Encrypt le da certificado. Cuando tengas el dominio, vuelve a correr el instalador con `--dominio almacen.mx`.
 
 ### 2. Proveedor de correo
 

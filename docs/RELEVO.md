@@ -1,9 +1,21 @@
 # Relevo entre sesiones
 
-Actualizado: 2026-11-19 (relevo de la sesión de coordinación). Para quien abre un chat nuevo sobre este repositorio:
+Actualizado: 2026-11-29 (servidor en AWS). Para quien abre un chat nuevo sobre este repositorio:
 dónde quedó el trabajo, cómo levantar el entorno y cómo se viene trabajando. El
 detalle vive en los documentos que se enlazan; aquí solo va lo que hace falta
 para arrancar sin releer la conversación anterior.
+
+## Servidor en AWS (2026-11-29)
+
+El WMS ya está en internet: EC2 «WMS» (`i-013f6c72a826ac873`, Ohio, us-east-2),
+IP elástica `18.224.247.13`, `https://18-224-247-13.sslip.io`, sin dominio propio.
+Reemplazó al MVP «Mi SAAS» (otro repositorio), que se borró junto con sus datos.
+Se despliega con GitHub Actions: `git push origin origin/pruebas:refs/heads/produccion`
+con un commit en verde y el fundador aprueba la corrida de «Desplegar»
+(environment `produccion`). Acceso al servidor: `ssh -i ~/.ssh/MIvps.pem
+ubuntu@18.224.247.13` (la llave está en la computadora del fundador). Detalle en
+`MEMORY.md` y en «Estado actual» de `AGENTS.md`. Pendiente: dominio propio (volver
+a correr el instalador con `--dominio`), respaldo fuera del servidor y R2.
 
 ## Búsqueda incompleta y campana (WMS-101, 2026-11-26)
 
@@ -474,7 +486,7 @@ Quien coordina no implementa: reparte, revisa e integra.
 ## Lo que nunca se hace sin el fundador
 
 - `npm run db:reset` (borra datos).
-- Empujar a `produccion` (no hay servidor).
+- Empujar a `produccion` (despliega al servidor real; lo decide y lo aprueba el fundador).
 - Volver a agregar Ventas o cobro en línea.
 - Subir algo sin `check` y `build` pasando en local.
 - Textos, ejemplos o valores pensados para un solo giro.

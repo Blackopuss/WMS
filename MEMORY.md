@@ -1,6 +1,6 @@
 # Memoria del proyecto
 
-Actualizada: 2026-11-19, zona America/Mexico_City. Para arrancar un chat nuevo: `docs/RELEVO.md`.
+Actualizada: 2026-11-29, zona America/Mexico_City. Para arrancar un chat nuevo: `docs/RELEVO.md`.
 
 ## WMS (desde 2026-11-09)
 
@@ -15,8 +15,10 @@ Este repositorio es `Blackopuss/WMS`, un sistema de gestión de almacenes. Lo vi
 - 2026-11-09: avanzar el plan paso a paso **sin pedirle confirmación** en cada uno.
 - 2026-11-10: **es un WMS general**, no para ferreterías: nada de ferretería en textos, ejemplos ni datos de demostración (la empresa demo es «Empresa Demo»). No seguir con el cobro en línea (etapas BIL, p. ej. usuarios adicionales): priorizar las implementaciones técnicas del plan.
 - 2026-11-09: aceptó la revisión que ordenó el trabajo en `docs/PLAN_WMS_V2.md` (etapas A–I, WMS-09..48 y WMS-13B): primero estados, lotes y reservas; luego pedidos, surtido, empaque, despacho y devoluciones; después varios almacenes, permisos por alcance, lotes y series, ubicaciones configurables, y lo demás (reabastecimiento, olas, FIFO/FEFO, capacidad, etiquetas, equipos, producción, calidad, analítica).
-- Nombre comercial provisional: «WMS». Sin servidor, dominio ni secretos de despliegue: **no empujar a `produccion`**; la EC2 de `docs/DESPLIEGUE.md` no es de este repositorio.
-- Pendientes del fundador: servidor y dominio, nombre comercial, precios del WMS (la especificación habla de implementación + suscripción + soporte por horas), razón social y revisión legal de términos y privacidad (versión 2026-11-09, sin Ventas), decisiones abiertas de la sección 16 de la especificación; y si, cuando un material de la receta no tiene costo, el valor de los que sí lo tienen debe seguir desapareciendo del inventario o costearse con ellos y avisar (WMS-29, ADR 0087).
+- Nombre comercial provisional: «WMS». Servidor desde el 2026-11-29 (entrada siguiente); dominio propio todavía no.
+- 2026-11-29: **el WMS ya tiene servidor.** El fundador pidió reemplazar su MVP anterior («Mi SAAS», del otro repositorio) por el WMS en la misma VPC de AWS (Ohio): se lanzó una EC2 nueva «WMS» (`i-013f6c72a826ac873`, c7i-flex.large, 30 GB), se instaló con `deploy/instalar.sh` desde `pruebas`, se copió la configuración SMTP del servidor anterior (el fundador probó la alerta por correo y funciona) y se le pasó la IP elástica `18.224.247.13`: hoy responde en `https://18-224-247-13.sslip.io`. Después, a su pedido, se borró «Mi SAAS» con su disco (los datos del MVP no se conservaron) y se liberó la IP sobrante `3.13.248.9`. **Forma de desplegar elegida: GitHub Actions** (no compilar en el servidor ni bajar de `main`): `pruebas` con CI en verde → `produccion` → workflow «Desplegar», que espera su aprobación (environment `produccion` con Required reviewers). Primer despliegue aprobado: `d11be5a`. Su cuenta es personal de plataforma. Empujar a `produccion` lo decide él.
+- 2026-11-29: en la cuenta de AWS hizo las actividades de créditos (100 USD de 100): se crearon y luego se borraron una tabla DynamoDB, una función web de Lambda y una base RDS en us-east-1; no quedó nada de eso. Queda en Lambda `saas-credit-test-web`, que no es de este trabajo.
+- Pendientes del fundador: dominio propio, nombre comercial, precios del WMS (la especificación habla de implementación + suscripción + soporte por horas), razón social y revisión legal de términos y privacidad (versión 2026-11-09, sin Ventas), decisiones abiertas de la sección 16 de la especificación; y si, cuando un material de la receta no tiene costo, el valor de los que sí lo tienen debe seguir desapareciendo del inventario o costearse con ellos y avisar (WMS-29, ADR 0087).
 
 ### Estado (2026-11-10)
 
