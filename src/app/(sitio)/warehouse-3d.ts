@@ -11,6 +11,7 @@ import * as THREE from "three";
  * Colors come from the scene tokens of globals.css and follow the theme.
  * With reduced motion (read live) the scene is drawn once, complete and
  * still. Nothing renders while the canvas is off screen or the tab hidden.
+ * Throws when the browser has no WebGL: the caller keeps its 2D scene.
  */
 
 type Slot = {
@@ -28,6 +29,26 @@ type Slot = {
 type Options = {
   onReady?: () => void;
 };
+
+/** Renderers that draw on the CPU (no graphics hardware, blocked drivers). */
+const SOFTWARE_RENDERER =
+  /swiftshader|llvmpipe|softpipe|software|basic render/i;
+
+/** Whether this WebGL context draws on the CPU. */
+function drawsOnCpu(gl: WebGLRenderingContext | WebGL2RenderingContext) {
+  try {
+    const debug = gl.getExtension("WEBGL_debug_renderer_info");
+    const name = gl.getParameter(
+      debug ? debug.UNMASKED_RENDERER_WEBGL : gl.RENDERER,
+    );
+    return SOFTWARE_RENDERER.test(String(name));
+  } catch {
+    return false;
+  }
+}
+
+/** Time between frames when the scene is drawn on the CPU (30 per second). */
+const LIGHT_FRAME_MS = 1000 / 30 - 1;
 
 const RACKS = [-5.2, -2, 2, 5.2];
 const LEVELS = [0.2, 1.6, 3];
@@ -76,20 +97,27 @@ export function mountWarehouse(
   container: HTMLElement,
   { onReady }: Options = {},
 ): () => void {
-  let renderer: THREE.WebGLRenderer;
-  try {
-    renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: true,
-      powerPreference: "low-power",
-      // Software rendering would keep the main thread busy: the 2D
-      // illustration stays instead (HeroScene).
-      failIfMajorPerformanceCaveat: true,
-    });
-  } catch {
-    throw new Error("WebGL is not available");
-  }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // The scene mounts wherever WebGL exists (WMS-102): a browser whose
+  // graphics acceleration is off or blocked still draws it, on the CPU, so
+  // there it runs light (one pixel per pixel, 30 frames per second). Only
+  // without WebGL at all does the caller keep its 2D scene.
+  // The context is asked for here, so a browser without WebGL is a quiet
+  // "no" instead of the errors three.js writes to the console.
+  const canvas = document.createElement("canvas");
+  const gl = canvas.getContext("webgl2", {
+    antialias: true,
+    alpha: true,
+    powerPreference: "low-power",
+  });
+  if (!gl) throw new Error("WebGL is not available");
+  const light = drawsOnCpu(gl);
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    context: gl,
+    antialias: true,
+    alpha: true,
+  });
+  renderer.setPixelRatio(light ? 1 : Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.domElement.setAttribute("aria-hidden", "true");
   renderer.domElement.style.display = "block";
@@ -430,9 +458,13 @@ export function mountWarehouse(
   // Render loop, paused off screen, in a hidden tab or with reduced motion.
   let frame = 0;
   let onScreen = true;
+  let drawnAt = 0;
   function tick(time: number) {
     frame = 0;
-    render(time);
+    if (!light || time - drawnAt >= LIGHT_FRAME_MS) {
+      drawnAt = time;
+      render(time);
+    }
     schedule();
   }
   function schedule() {

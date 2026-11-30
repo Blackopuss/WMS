@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { Button } from "@/components/ui/button";
 
 import { SITE } from "../content";
-import { CtaBand, Eyebrow, PageHero, Section } from "../sections";
+import { CtaBand, PageHero, Section } from "../sections";
 
 export const metadata: Metadata = {
   title: "Nosotros",
@@ -38,10 +38,7 @@ const PRINCIPLES = [
 export default function AboutPage() {
   return (
     <>
-      <PageHero
-        eyebrow="Nosotros"
-        title="Software de almacén para quien de verdad mueve mercancía"
-      >
+      <PageHero title="Software de almacén para quien de verdad mueve mercancía">
         Empezamos con una pregunta simple de un almacén: «¿cuánto me queda y
         dónde está?». Nadie lo sabía sin ir a contar.
       </PageHero>
@@ -49,7 +46,6 @@ export default function AboutPage() {
       <Section>
         <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
           <div className="space-y-5 text-lg text-muted-foreground" data-reveal>
-            <Eyebrow>Nuestra historia</Eyebrow>
             <p className="text-foreground">
               Muchas empresas reciben por tarima, surten por pieza, guardan en
               varios almacenes y llevan todo en una hoja de cálculo que alguien
@@ -92,8 +88,7 @@ export default function AboutPage() {
 
       <Section className="bg-card/60">
         <div className="mx-auto max-w-2xl text-center" data-reveal>
-          <Eyebrow>Cómo trabajamos</Eyebrow>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+          <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
             Cuatro principios que no negociamos
           </h2>
         </div>

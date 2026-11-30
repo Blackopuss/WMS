@@ -429,10 +429,7 @@ const GROUPS: {
 export default function FeaturesPage() {
   return (
     <>
-      <PageHero
-        eyebrow="Funciones"
-        title="Todo lo que tu almacén necesita, nada que estorbe"
-      >
+      <PageHero title="Todo lo que tu almacén necesita, nada que estorbe">
         Diseñado para almacenes reales: cajas que salen por pieza, pedidos que
         llegan incompletos y gente que cuenta mientras otros surten. Inventario
         trae todo el almacén; Compras, Producción y Calidad se agregan.

@@ -60,7 +60,7 @@ const FAQ = [
 export default function PricingPage() {
   return (
     <>
-      <PageHero eyebrow="Precios" title="Pagas según el tamaño de tu catálogo">
+      <PageHero title="Pagas según el tamaño de tu catálogo">
         Inventario siempre incluido. Agrega Compras, Producción y Calidad cuando
         los necesites. Sin permanencia y con tus datos siempre exportables.
       </PageHero>

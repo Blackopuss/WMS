@@ -23,22 +23,11 @@ export function Section({
   );
 }
 
-export function Eyebrow({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-      <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
-      {children}
-    </p>
-  );
-}
-
 /** Title block at the top of an inner page. */
 export function PageHero({
-  eyebrow,
   title,
   children,
 }: {
-  eyebrow: string;
   title: string;
   children?: React.ReactNode;
 }) {
@@ -49,8 +38,7 @@ export function PageHero({
         className="pointer-events-none absolute inset-0 [background-image:radial-gradient(circle_at_1px_1px,var(--scene-rack)_1px,transparent_0)] [mask-image:radial-gradient(ellipse_at_top,black,transparent_75%)] [background-size:24px_24px] opacity-[0.08]"
       />
       <div className="relative mx-auto max-w-3xl px-4 py-16 text-center motion-safe:animate-in motion-safe:duration-700 motion-safe:slide-in-from-bottom-3 sm:px-6 sm:py-20">
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <h1 className="mt-4 text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+        <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
           {title}
         </h1>
         {children && (

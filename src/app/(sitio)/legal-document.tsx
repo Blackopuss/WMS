@@ -11,13 +11,11 @@ export type LegalSection = { id: string; title: string; body: React.ReactNode };
  * still pending.
  */
 export function LegalDocument({
-  eyebrow,
   title,
   version,
   intro,
   sections,
 }: {
-  eyebrow: string;
   title: string;
   /** LEGAL_DOCUMENTS[…].version: people accept this exact version (PIL-09). */
   version: string;
@@ -26,7 +24,7 @@ export function LegalDocument({
 }) {
   return (
     <>
-      <PageHero eyebrow={eyebrow} title={title}>
+      <PageHero title={title}>
         Versión {version} · vigente desde el {legalVersionDate(version)}
       </PageHero>
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[240px_1fr]">

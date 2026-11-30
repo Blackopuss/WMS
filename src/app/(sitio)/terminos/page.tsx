@@ -22,7 +22,6 @@ const mail = (
 export default function TermsPage() {
   return (
     <LegalDocument
-      eyebrow="Legal"
       title={LEGAL_DOCUMENTS.terms.title}
       version={LEGAL_DOCUMENTS.terms.version}
       intro={

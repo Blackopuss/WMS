@@ -18,7 +18,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
-import { WarehouseSceneStill } from "@/components/warehouse-scene-art";
+import { WarehouseSceneDelivery } from "@/components/warehouse-scene-art";
 
 import { formatMoney, TIER_PRICES } from "./content";
 import {
@@ -29,7 +29,7 @@ import {
   StepsPath,
 } from "./demos";
 import { HeroScene } from "./hero-scene";
-import { CtaBand, Eyebrow, Section } from "./sections";
+import { CtaBand, Section } from "./sections";
 
 export const metadata: Metadata = {
   title: { absolute: "WMS · Gestión de almacenes para tu negocio" },
@@ -119,7 +119,6 @@ export default function LandingPage() {
         />
         <div className="relative mx-auto grid max-w-6xl items-center gap-6 px-4 pt-10 pb-16 sm:px-6 lg:grid-cols-[1fr_1.1fr] lg:gap-4 lg:pt-16 lg:pb-24">
           <div className="space-y-6 motion-safe:animate-in motion-safe:duration-700 motion-safe:slide-in-from-bottom-3">
-            <Eyebrow>WMS modular para almacenes</Eyebrow>
             <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
               Tu almacén, <span className="text-primary">bajo control</span>.
             </h1>
@@ -158,7 +157,7 @@ export default function LandingPage() {
           </div>
           <div className="motion-safe:animate-in motion-safe:duration-1000 motion-safe:zoom-in-95 motion-safe:fade-in">
             <HeroScene>
-              <WarehouseSceneStill className="aspect-[48/34] w-full" />
+              <WarehouseSceneDelivery className="aspect-[48/34] w-full" />
             </HeroScene>
           </div>
         </div>
@@ -167,8 +166,7 @@ export default function LandingPage() {
       {/* Three questions */}
       <Section>
         <div className="mx-auto max-w-2xl text-center" data-reveal>
-          <Eyebrow>Lo de todos los días</Eyebrow>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+          <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
             Tres preguntas que dejas de hacerte
           </h2>
         </div>
@@ -191,8 +189,7 @@ export default function LandingPage() {
       {/* How it works */}
       <Section className="bg-card/60">
         <div className="mx-auto max-w-2xl text-center" data-reveal>
-          <Eyebrow>Cómo empiezas</Eyebrow>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+          <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
             Listo en una tarde, no en un proyecto
           </h2>
         </div>
@@ -220,8 +217,7 @@ export default function LandingPage() {
       {/* Warehouse flow */}
       <Section>
         <div className="mx-auto max-w-2xl text-center" data-reveal>
-          <Eyebrow>Todo el recorrido</Eyebrow>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+          <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
             Del muelle de recepción al camión
           </h2>
           <p className="mt-4 text-lg text-muted-foreground">
@@ -258,8 +254,7 @@ export default function LandingPage() {
       {/* Features bento */}
       <Section className="bg-card/60">
         <div className="max-w-2xl" data-reveal>
-          <Eyebrow>Hecho para mercancía real</Eyebrow>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+          <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
             Compras por caja, sacas por pieza. WMS hace la cuenta.
           </h2>
         </div>
@@ -318,8 +313,7 @@ export default function LandingPage() {
       <Section className="bg-card/60">
         <div className="grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-center">
           <div data-reveal>
-            <Eyebrow>Módulos</Eyebrow>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+            <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
               Paga solo por lo que usas
             </h2>
             <p className="mt-4 text-lg text-muted-foreground">

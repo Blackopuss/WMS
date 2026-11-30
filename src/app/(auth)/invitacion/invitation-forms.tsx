@@ -166,7 +166,7 @@ export function JoinForm({
         <FormField
           id="password"
           label="Contraseña"
-          hint={`Mínimo ${minLength} caracteres. Una frase fácil de recordar funciona bien.`}
+          hint={`Mínimo ${minLength} caracteres.`}
           error={state.fieldErrors.password}
         >
           {(control) => (

@@ -94,11 +94,10 @@ function Rack({ x }: { x: number }) {
   );
 }
 
-/** Forklift drawing, positioned at the origin of its group. */
-export function ForkliftShape() {
+/** The box a forklift carries, on its forks at floor height. */
+export function ForkliftLoad() {
   return (
     <>
-      {/* Load on the forks */}
       <rect
         x={66}
         y={276}
@@ -108,15 +107,28 @@ export function ForkliftShape() {
         fill="var(--scene-box)"
       />
       <rect x={79} y={276} width={8} height={20} fill="var(--scene-tape)" />
-      {/* Forks and mast */}
-      <rect
-        x={60}
-        y={302}
-        width={44}
-        height={4}
-        rx={1}
-        fill="var(--scene-forklift-dark)"
-      />
+    </>
+  );
+}
+
+/** The forks: the part of the forklift that goes up and down. */
+export function ForkliftForks() {
+  return (
+    <rect
+      x={60}
+      y={302}
+      width={44}
+      height={4}
+      rx={1}
+      fill="var(--scene-forklift-dark)"
+    />
+  );
+}
+
+/** Mast, body, cabin and wheels. */
+export function ForkliftBody() {
+  return (
+    <>
       <rect
         x={56}
         y={256}
@@ -125,7 +137,6 @@ export function ForkliftShape() {
         rx={2}
         fill="var(--scene-forklift-dark)"
       />
-      {/* Body and cabin */}
       <rect
         x={4}
         y={286}
@@ -149,13 +160,23 @@ export function ForkliftShape() {
         rx={2}
         fill="var(--scene-forklift-dark)"
       />
-      {/* Wheels */}
       {[18, 48].map((cx) => (
         <g key={cx}>
           <circle cx={cx} cy={312} r={9} fill="var(--scene-forklift-dark)" />
           <circle cx={cx} cy={312} r={3.5} fill="var(--scene-floor)" />
         </g>
       ))}
+    </>
+  );
+}
+
+/** Forklift drawing, positioned at the origin of its group. */
+export function ForkliftShape() {
+  return (
+    <>
+      <ForkliftLoad />
+      <ForkliftForks />
+      <ForkliftBody />
     </>
   );
 }
@@ -275,6 +296,34 @@ function StillCard({ className, children }: CardProps) {
 }
 
 /**
+ * Forklift of the public site's hero. Parked with its load while the scene
+ * is still; when an ancestor carries `data-delivery="on"` (the browser has
+ * no WebGL, so the 3D warehouse never takes over) it drives in, lifts the
+ * box onto the empty place of the first rack and backs out, over and over.
+ * CSS only (`hero-*` in globals.css): no script, off with reduced motion.
+ */
+function DeliveryForklift() {
+  return (
+    <>
+      <g className="hero-delivered">
+        <g transform="translate(96 -32)">
+          <ForkliftLoad />
+        </g>
+      </g>
+      <g className="hero-truck">
+        <g className="hero-lift">
+          <g className="hero-load">
+            <ForkliftLoad />
+          </g>
+          <ForkliftForks />
+        </g>
+        <ForkliftBody />
+      </g>
+    </>
+  );
+}
+
+/**
  * The finished scene with nothing moving: for places where it stands in for
  * something else (the 3D hero of the public site) and should not keep the
  * main thread busy nor download motion.
@@ -285,6 +334,18 @@ export function WarehouseSceneStill({ className }: { className?: string }) {
       className={className}
       Crate={StillCrate}
       Forklift={StillForklift}
+      Card={StillCard}
+    />
+  );
+}
+
+/** The hero's 2D scene: still, or delivering a box (see `DeliveryForklift`). */
+export function WarehouseSceneDelivery({ className }: { className?: string }) {
+  return (
+    <SceneArt
+      className={className}
+      Crate={StillCrate}
+      Forklift={DeliveryForklift}
       Card={StillCard}
     />
   );

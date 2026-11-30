@@ -6,7 +6,7 @@ Este documento junta lo que es igual para cualquier rol: cómo entrar, cómo mov
 
 ### Tu primera vez
 1. Si te invitaron, abre el enlace del correo (`Te invitaron a <empresa>`). Si tu correo no tiene cuenta, escribe tu nombre y una contraseña, marca la casilla de términos y toca **Crear cuenta y entrar**. Si ya tiene cuenta, inicia sesión y toca **Aceptar invitación**. El enlace vence a los 7 días y solo sirve una vez.
-2. Si creas tu cuenta por tu cuenta, en **Crea tu cuenta** escribe nombre, correo y una contraseña de al menos 12 caracteres (una frase fácil de recordar funciona bien) y toca **Crear cuenta**. Te llega un correo; el enlace vence en 24 horas. Al abrirlo debes escribir tu contraseña para confirmar el correo. Si no llega, revisa spam y usa **Reenviar enlace**.
+2. Si creas tu cuenta por tu cuenta, en **Crea tu cuenta** escribe nombre, correo y una contraseña de al menos 12 caracteres y toca **Crear cuenta**. Te llega un correo; el enlace vence en 24 horas. Al abrirlo debes escribir tu contraseña para confirmar el correo. Si no llega, revisa spam y usa **Reenviar enlace**.
 3. Si ves **Revisa nuestros documentos**, acepta los términos y el aviso de privacidad con **Aceptar y continuar**. Se vuelve a pedir cuando cambian.
 
 ### Entrar cada día (en tu teléfono o computadora)

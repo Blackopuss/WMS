@@ -86,7 +86,7 @@ export function ResetForm({
         <FormField
           id="password"
           label="Contraseña nueva"
-          hint={`Mínimo ${minLength} caracteres. Una frase fácil de recordar funciona bien.`}
+          hint={`Mínimo ${minLength} caracteres.`}
           error={passwordError}
         >
           {(control) => (

@@ -209,6 +209,79 @@
   }
 }
 
+/* Hero of the public site, 2D scene (DeliveryForklift): parked while still.
+   Where the browser has no WebGL the 3D warehouse never takes over, and the
+   forklift brings a box to the rack with CSS alone (WMS-102). */
+.hero-truck {
+  transform: translateX(150px);
+}
+.hero-delivered {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-delivery="on"] .hero-truck {
+    animation: hero-truck 12s ease-in-out infinite;
+  }
+  [data-delivery="on"] .hero-lift {
+    animation: hero-lift 12s ease-in-out infinite;
+  }
+  [data-delivery="on"] .hero-load {
+    animation: hero-load 12s step-end infinite;
+  }
+  [data-delivery="on"] .hero-delivered {
+    animation: hero-delivered 12s linear infinite;
+  }
+}
+@keyframes hero-truck {
+  0% {
+    transform: translateX(-140px);
+  }
+  30%,
+  62% {
+    transform: translateX(96px);
+  }
+  88%,
+  100% {
+    transform: translateX(-140px);
+  }
+}
+@keyframes hero-lift {
+  0%,
+  32% {
+    transform: translateY(0);
+  }
+  44%,
+  50% {
+    transform: translateY(-32px);
+  }
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+}
+@keyframes hero-load {
+  0% {
+    opacity: 1;
+  }
+  47%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hero-delivered {
+  0%,
+  46.9% {
+    opacity: 0;
+  }
+  47%,
+  92% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

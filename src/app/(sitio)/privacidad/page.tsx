@@ -22,7 +22,6 @@ const mail = (
 export default function PrivacyPage() {
   return (
     <LegalDocument
-      eyebrow="Legal"
       title={LEGAL_DOCUMENTS.privacy.title}
       version={LEGAL_DOCUMENTS.privacy.version}
       intro={
