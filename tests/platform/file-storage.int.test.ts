@@ -76,7 +76,7 @@ async function company(storageGb?: number): Promise<FileActor> {
   if (!created.ok) throw new Error("company setup failed");
   if (!staff) {
     staff = await newUser();
-    await db.platformStaff.create({ data: { userId: staff } });
+    await db.platformStaff.create({ data: { userId: staff, role: "ADMIN" } });
   }
   const result = await provisionCompany(
     moduleRegistry,
@@ -384,7 +384,7 @@ describe("storage quota (file_storage_kib)", () => {
     expect(
       (await getQuotaUsage(bigger.organizationId, "file_storage_kib")).limit,
     ).toBe(20 * 1024 * 1024);
-    expect(await getCompanyPlan(bigger.organizationId)).toMatchObject({
+    expect(await getCompanyPlan(staff, bigger.organizationId)).toMatchObject({
       storageGb: 20,
     });
   });
@@ -809,7 +809,7 @@ describe("review of WMS-67", () => {
       },
     });
     invalidateEntitlements(owner.organizationId);
-    expect(await getCompanyPlan(owner.organizationId)).toMatchObject({
+    expect(await getCompanyPlan(staff, owner.organizationId)).toMatchObject({
       storageGb: 100,
     });
     expect(

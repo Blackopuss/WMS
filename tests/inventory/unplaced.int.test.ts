@@ -59,7 +59,7 @@ async function company(
   if (options.withoutPlan) return actor;
   if (!staff) {
     staff = await newUser();
-    await db.platformStaff.create({ data: { userId: staff } });
+    await db.platformStaff.create({ data: { userId: staff, role: "ADMIN" } });
   }
   const result = await provisionCompany(
     moduleRegistry,

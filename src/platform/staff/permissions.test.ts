@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  ALL_STAFF_PERMISSIONS,
+  CRITICAL_STAFF_PERMISSIONS,
+  STAFF_PERMISSIONS,
+  STAFF_ROLES,
+  STAFF_ROLE_LABELS,
+  STAFF_ROLE_PERMISSIONS,
+  isCriticalStaffPermission,
+  staffRoleCan,
+} from "./permissions";
+
+// WMS-105 (ADR 0096): the matrix of the platform staff. These cases are the
+// decisions of the founder; changing one is changing the ADR.
+
+describe("staff permission matrix", () => {
+  it("lives in its own namespace", () => {
+    for (const permission of ALL_STAFF_PERMISSIONS) {
+      expect(permission.startsWith("console.")).toBe(true);
+    }
+  });
+
+  it("every role has a label and only known permissions", () => {
+    for (const role of STAFF_ROLES) {
+      expect(STAFF_ROLE_LABELS[role]).toBeTruthy();
+      for (const permission of STAFF_ROLE_PERMISSIONS[role]) {
+        expect(Object.hasOwn(STAFF_PERMISSIONS, permission)).toBe(true);
+      }
+    }
+  });
+
+  it("ADMIN may do everything", () => {
+    for (const permission of ALL_STAFF_PERMISSIONS) {
+      expect(staffRoleCan("ADMIN", permission)).toBe(true);
+    }
+  });
+
+  it("VIEWER gets only what is listed: reading, never writing", () => {
+    expect([...STAFF_ROLE_PERMISSIONS.VIEWER].sort()).toEqual(
+      [
+        "console.company.read",
+        "console.dashboard.read",
+        "console.health.read",
+      ].sort(),
+    );
+    for (const permission of STAFF_ROLE_PERMISSIONS.VIEWER) {
+      expect(permission.endsWith(".read")).toBe(true);
+    }
+  });
+
+  it("SUPPORT never touches money, plans, contacts, staff or the log", () => {
+    for (const permission of [
+      "console.plan.manage",
+      "console.payment.read",
+      "console.payment.record",
+      "console.payment.reverse",
+      "console.company.contact.read",
+      "console.audit.read",
+      "console.staff.read",
+      "console.demo.create",
+    ] as const) {
+      expect(staffRoleCan("SUPPORT", permission)).toBe(false);
+    }
+    expect(staffRoleCan("SUPPORT", "console.support.enter")).toBe(true);
+  });
+
+  it("BILLING never enters a company nor reads the health or the log", () => {
+    expect(staffRoleCan("BILLING", "console.support.enter")).toBe(false);
+    expect(staffRoleCan("BILLING", "console.health.read")).toBe(false);
+    expect(staffRoleCan("BILLING", "console.audit.read")).toBe(false);
+    expect(staffRoleCan("BILLING", "console.staff.read")).toBe(false);
+    expect(staffRoleCan("BILLING", "console.payment.reverse")).toBe(true);
+  });
+
+  it("only ADMIN reads the platform log and the staff", () => {
+    for (const role of STAFF_ROLES) {
+      expect(staffRoleCan(role, "console.audit.read")).toBe(role === "ADMIN");
+      expect(staffRoleCan(role, "console.staff.read")).toBe(role === "ADMIN");
+    }
+  });
+
+  it("denies by default anything unknown", () => {
+    expect(staffRoleCan("OWNER", "console.dashboard.read")).toBe(false);
+    expect(staffRoleCan("ADMIN", "console.nothing")).toBe(false);
+    expect(staffRoleCan("ADMIN", "inventory.product.read")).toBe(false);
+    expect(staffRoleCan(null, "console.dashboard.read")).toBe(false);
+    expect(staffRoleCan("admin", "console.dashboard.read")).toBe(false);
+  });
+
+  it("the critical operations are the ones that move plans and money", () => {
+    expect([...CRITICAL_STAFF_PERMISSIONS].sort()).toEqual(
+      [
+        "console.payment.record",
+        "console.payment.reverse",
+        "console.plan.manage",
+      ].sort(),
+    );
+    expect(isCriticalStaffPermission("console.company.read")).toBe(false);
+  });
+});

@@ -104,7 +104,7 @@ async function company(modules = ["inventory", "production"]) {
   if (!created.ok) throw new Error("company setup failed");
   if (!staff) {
     staff = await newUser("Plataforma");
-    await db.platformStaff.create({ data: { userId: staff } });
+    await db.platformStaff.create({ data: { userId: staff, role: "ADMIN" } });
   }
   const result = await provisionCompany(
     moduleRegistry,

@@ -47,7 +47,7 @@ async function company(): Promise<CatalogActor> {
       },
     });
     staff = user.id;
-    await db.platformStaff.create({ data: { userId: staff } });
+    await db.platformStaff.create({ data: { userId: staff, role: "ADMIN" } });
   }
   const result = await provisionCompany(
     moduleRegistry,

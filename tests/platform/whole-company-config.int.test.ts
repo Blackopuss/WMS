@@ -77,7 +77,7 @@ beforeAll(async () => {
   });
   if (!created.ok) throw new Error("company setup failed");
   staff = await newUser();
-  await db.platformStaff.create({ data: { userId: staff } });
+  await db.platformStaff.create({ data: { userId: staff, role: "ADMIN" } });
   const plan = await provisionCompany(
     moduleRegistry,
     staff,

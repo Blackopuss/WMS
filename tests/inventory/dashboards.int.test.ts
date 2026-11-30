@@ -70,7 +70,7 @@ async function company(
   }
   if (!staff) {
     staff = await newUser();
-    await db.platformStaff.create({ data: { userId: staff } });
+    await db.platformStaff.create({ data: { userId: staff, role: "ADMIN" } });
   }
   const result = await provisionCompany(
     moduleRegistry,

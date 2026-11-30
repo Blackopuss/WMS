@@ -1,24 +1,31 @@
 import "server-only";
 
-import { notFound } from "next/navigation";
 import { z } from "zod";
 
 import { newId } from "@/lib";
-import { recordAuditEvent } from "@/platform/audit";
-import { requireSession } from "@/platform/auth";
+import { recordAuditEvent, recordPlatformEvent } from "@/platform/audit";
+import { type StepUpField } from "@/platform/auth";
 import {
   FILE_STORAGE_DEFAULT_GB,
   FILE_STORAGE_LIMIT_KEY,
   FILE_STORAGE_MAX_GB,
   ensureQuotaRows,
-  getEntitlements,
   getFreshEntitlements,
-  getQuotaUsage,
   invalidateEntitlements,
 } from "@/platform/entitlements";
+import {
+  assertStaffPermission,
+  confirmStaffAction,
+  isPlatformStaff,
+  requestTrace,
+  requireStaff,
+  type StaffPermission,
+} from "@/platform/staff";
 import { db } from "@/server";
 
 import type { ModuleRegistry } from "./registry";
+
+export { isPlatformStaff };
 
 /**
  * Manual provisioning by platform staff (MOD-09). While payments are
@@ -31,28 +38,19 @@ import type { ModuleRegistry } from "./registry";
  * line. Being the titular of a company never makes someone staff.
  */
 
-/** Whether the account is active platform staff. */
-export async function isPlatformStaff(userId: string): Promise<boolean> {
-  const count = await db.platformStaff.count({
-    where: { userId, disabledAt: null },
-  });
-  return count > 0;
-}
-
 /**
- * Guard for the internal console and its actions: session, MFA already on
- * and platform staff. Anyone else gets "not found": the console does not
- * announce itself.
+ * Guard for the internal console and its actions: session, MFA already on,
+ * platform staff and the permission of the screen (ADR 0096). Anyone else
+ * gets "not found": the console does not announce itself.
  */
-export async function requirePlatformStaff(): Promise<{
+export async function requirePlatformStaff(
+  permission: StaffPermission = "console.dashboard.read",
+): Promise<{
   userId: string;
   name: string;
 }> {
-  const session = await requireSession();
-  if (!session.mfaEnabled || !(await isPlatformStaff(session.user.id))) {
-    notFound();
-  }
-  return { userId: session.user.id, name: session.user.name };
+  const staff = await requireStaff(permission);
+  return { userId: staff.userId, name: staff.name };
 }
 
 /** Capacity tiers proposed in the plan (prices are not validated yet, FUN-06). */
@@ -196,7 +194,12 @@ export async function provisionCompany(
     acceptOpenWork?: boolean;
   } = {},
 ): Promise<ProvisionResult> {
-  if (!(await isPlatformStaff(staffUserId))) {
+  const staff = await assertStaffPermission(
+    staffUserId,
+    "console.plan.manage",
+    { organizationId, action: "plan.provision" },
+  );
+  if (!staff) {
     return {
       ok: false,
       fieldErrors: {},
@@ -348,6 +351,26 @@ export async function provisionCompany(
         byPlatformStaff: true,
       },
     });
+    const trace = await requestTrace();
+    await recordPlatformEvent(tx, {
+      actorUserId: staffUserId,
+      actorRole: staff.role,
+      action: "console.plan_assigned",
+      outcome: "SUCCESS",
+      organizationId,
+      target: { type: "organization", id: organizationId },
+      reason,
+      correlationId: trace.correlationId,
+      ipAddress: trace.ip,
+      metadata: {
+        productos: productLimit,
+        usuarios: users,
+        almacenes: facilities,
+        archivosGb: storageGb,
+        modulos: modules,
+        vigenciaHasta: validUntil ? validUntil.toISOString() : null,
+      },
+    });
     return true;
   });
   if (!done) {
@@ -357,129 +380,54 @@ export async function provisionCompany(
   return { ok: true };
 }
 
-export type CompanySummary = {
-  id: string;
-  name: string;
-  ownerName: string;
-  ownerEmail: string;
-  createdAt: Date;
-  /** Demonstration company (WMS-44). */
-  isDemo: boolean;
-};
+export type ConfirmedProvisionResult =
+  | ProvisionResult
+  | { ok: false; stepUpError: string; stepUpField?: StepUpField };
 
-/** Companies for the console, newest first, filtered by name or titular email. */
-export async function listCompaniesForStaff(
-  search = "",
-  limit = 50,
-): Promise<CompanySummary[]> {
-  const text = search.trim().slice(0, 120);
-  const rows = await db.organization.findMany({
-    where: text
-      ? {
-          OR: [
-            { name: { contains: text } },
-            { owner: { email: { contains: text.toLowerCase() } } },
-          ],
-        }
-      : {},
-    orderBy: { createdAt: "desc" },
-    take: Math.min(Math.max(limit, 1), 100),
-    select: {
-      id: true,
-      name: true,
-      createdAt: true,
-      isDemo: true,
-      owner: { select: { name: true, email: true } },
-    },
-  });
-  return rows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    ownerName: row.owner.name,
-    ownerEmail: row.owner.email,
-    createdAt: row.createdAt,
-    isDemo: row.isDemo,
-  }));
-}
-
-export type CompanyPlan = CompanySummary & {
-  modules: string[];
-  productLimit: number | null;
-  productsUsed: number;
-  users: number | null;
-  /** Warehouses the plan includes; null when it does not say (1). */
-  facilities: number | null;
-  /** GB of files the plan includes (the default when it does not say). */
-  storageGb: number;
-  /** KiB of files kept now. */
-  storageUsedKib: number;
-  activeMembers: number;
-  /** Earliest end date among what is in force; null = no end date. */
-  validUntil: Date | null;
-  /** When the plan already ended (read-only), its end; null otherwise. */
-  endedAt: Date | null;
-};
-
-/** Current plan of one company, for the console. Null if it does not exist. */
-export async function getCompanyPlan(
+/**
+ * Assigns the plan after confirming who is at the keyboard (ADR 0096): the
+ * only way the console screens call `provisionCompany`.
+ */
+export async function provisionCompanyWithConfirmation(
+  registry: ModuleRegistry,
+  staffUserId: string,
   organizationId: string,
-): Promise<CompanyPlan | null> {
-  const row = await db.organization.findUnique({
-    where: { id: String(organizationId) },
-    select: {
-      id: true,
-      name: true,
-      createdAt: true,
-      isDemo: true,
-      owner: { select: { name: true, email: true } },
-    },
-  });
-  if (!row) return null;
-  invalidateEntitlements(row.id);
-  const now = new Date();
-  const [entitlements, products, activeMembers, ends, plan, storage] =
-    await Promise.all([
-      getEntitlements(row.id),
-      getQuotaUsage(row.id, "active_products"),
-      db.membership.count({
-        where: { organizationId: row.id, status: "ACTIVE" },
-      }),
-      db.entitlement.findFirst({
-        where: {
-          organizationId: row.id,
-          validFrom: { lte: now },
-          validUntil: { gt: now },
-        },
-        orderBy: { validUntil: "asc" },
-        select: { validUntil: true },
-      }),
-      db.entitlement.findFirst({
-        where: {
-          organizationId: row.id,
-          kind: "LIMIT",
-          key: "active_products",
-        },
-        select: { validUntil: true },
-      }),
-      getQuotaUsage(row.id, "file_storage_kib"),
-    ]);
-  const planEnd = plan?.validUntil ?? null;
-  return {
-    id: row.id,
-    name: row.name,
-    ownerName: row.owner.name,
-    ownerEmail: row.owner.email,
-    createdAt: row.createdAt,
-    isDemo: row.isDemo,
-    modules: [...entitlements.modules],
-    productLimit: entitlements.limit("active_products"),
-    productsUsed: products.used + products.reserved,
-    users: entitlements.limit("users"),
-    facilities: entitlements.limit("facilities"),
-    storageGb: (storage.limit ?? 0) / (1024 * 1024),
-    storageUsedKib: storage.used + storage.reserved,
-    activeMembers,
-    validUntil: ends?.validUntil ?? null,
-    endedAt: planEnd !== null && planEnd <= now ? planEnd : null,
-  };
+  input: ProvisionInput,
+  options: Parameters<typeof provisionCompany>[4],
+  confirmation: { password: string; code: string },
+  headers: Headers,
+): Promise<ConfirmedProvisionResult> {
+  // The form is checked before a code is spent: a typo in a field must not
+  // cost the person a code of their app.
+  const parsed = provisionSchema.safeParse(input);
+  if (!parsed.success) {
+    return provisionCompany(
+      registry,
+      staffUserId,
+      organizationId,
+      input,
+      options,
+    );
+  }
+  const confirmed = await confirmStaffAction(
+    staffUserId,
+    "console.plan.manage",
+    confirmation,
+    headers,
+    { organizationId },
+  );
+  if (!confirmed.ok) {
+    return {
+      ok: false,
+      stepUpError: confirmed.error,
+      stepUpField: confirmed.field,
+    };
+  }
+  return provisionCompany(
+    registry,
+    staffUserId,
+    organizationId,
+    input,
+    options,
+  );
 }

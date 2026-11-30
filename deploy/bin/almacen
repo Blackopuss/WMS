@@ -3,7 +3,7 @@
 # como la cuenta «almacen» y con la configuración de producción:
 #
 #   almacen correo:prueba tu@correo.mx
-#   almacen staff add tu@correo.mx
+#   almacen staff add tu@correo.mx ADMIN
 #   almacen stock:reconcile
 #   almacen db:status
 set -euo pipefail

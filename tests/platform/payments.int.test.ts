@@ -91,7 +91,7 @@ const ends = async (org: string) =>
 
 beforeAll(async () => {
   staff = (await newUser("Soporte Almacén")).id;
-  await db.platformStaff.create({ data: { userId: staff } });
+  await db.platformStaff.create({ data: { userId: staff, role: "ADMIN" } });
 });
 
 afterAll(async () => {
@@ -154,7 +154,7 @@ describe("recordManualPayment", () => {
     await expect(
       assertModulePermission(org, owner.id, "inventory.product.create"),
     ).rejects.toMatchObject({ code: "module_read_only" });
-    expect((await getCompanyPlan(org))?.endedAt).not.toBeNull();
+    expect((await getCompanyPlan(staff, org))?.endedAt).not.toBeNull();
 
     const result = await recordManualPayment(staff, org, payment());
     expect(result.ok).toBe(true);
@@ -171,7 +171,7 @@ describe("recordManualPayment", () => {
       "purchasing",
     ]);
     expect(entitlements.limit("active_products")).toBe(100);
-    expect((await getCompanyPlan(org))?.endedAt).toBeNull();
+    expect((await getCompanyPlan(staff, org))?.endedAt).toBeNull();
   });
 
   it("a module removed earlier is not revived", async () => {
@@ -330,7 +330,7 @@ describe("reverseManualPayment", () => {
     );
     expect(again.ok).toBe(true);
 
-    const rows = await listManualPayments(org);
+    const rows = await listManualPayments(staff, org);
     expect(rows.map((r) => [r.kind, r.amount, r.reversed])).toEqual([
       ["PAYMENT", "1000.00", false],
       ["REVERSAL", "100.00", false],
@@ -375,6 +375,6 @@ describe("reverseManualPayment", () => {
         "Desde otra empresa",
       ),
     ).toMatchObject({ ok: false, formError: "Ese pago no existe." });
-    expect(await listManualPayments(b.org)).toEqual([]);
+    expect(await listManualPayments(staff, b.org)).toEqual([]);
   });
 });

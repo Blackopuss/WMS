@@ -92,7 +92,7 @@ beforeAll(async () => {
   stranger = await newUser("extrano");
   company = await newCompany(owner, "Ferretería con soporte");
   await addAdministrator(company, admin);
-  await db.platformStaff.create({ data: { userId: staff } });
+  await db.platformStaff.create({ data: { userId: staff, role: "ADMIN" } });
 });
 
 afterAll(async () => {
@@ -144,7 +144,7 @@ describe("support access", () => {
     expect(again).toEqual({ until: first.until, repeated: true });
     expect((await getSupportAccess(company)).until).toEqual(first.until);
     expect(
-      (await listOpenSupportAccess()).filter(
+      (await listOpenSupportAccess(staff)).filter(
         (row) => row.organizationId === company,
       ),
     ).toHaveLength(1);

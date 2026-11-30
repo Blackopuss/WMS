@@ -465,7 +465,7 @@ describe("who can never do it", () => {
     const owner = await rowUser("titular");
     const heir = await rowUser("sucesor");
     const staff = await rowUser("soporte");
-    await db.platformStaff.create({ data: { userId: staff } });
+    await db.platformStaff.create({ data: { userId: staff, role: "ADMIN" } });
     const org = await company(owner);
     await addMember(org, heir);
     await grantSupportAccess({ organizationId: org, userId: owner });

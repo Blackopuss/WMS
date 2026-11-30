@@ -7,6 +7,7 @@ import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+import { StepUpFields } from "../../step-up-fields";
 import type { ProvisionState } from "./actions";
 
 type ModuleOption = {
@@ -72,8 +73,15 @@ export function ProvisionForm({
   // After a failed submit, move focus to the first field with an error.
   useEffect(() => {
     const first = FIELD_ORDER.find((field) => state.fieldErrors[field]);
-    if (first)
+    if (first) {
       formRef.current?.querySelector<HTMLElement>(`#${first}`)?.focus();
+    } else if (state.stepUpError) {
+      formRef.current
+        ?.querySelector<HTMLElement>(
+          `#plan-${state.stepUpField === "password" ? "password" : "code"}`,
+        )
+        ?.focus();
+    }
   }, [state]);
 
   return (
@@ -295,6 +303,12 @@ export function ProvisionForm({
             />
           )}
         </FormField>
+
+        <StepUpFields
+          idPrefix="plan"
+          state={state}
+          key={`plan-${JSON.stringify(state)}`}
+        />
 
         {state.openWork && state.openWork.length > 0 && (
           <div className="space-y-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">

@@ -12,7 +12,7 @@ import { WaitForWorker } from "./wait-for-worker";
 export default async function DemostracionPage({
   params,
 }: PageProps<"/interno/demostraciones/[id]">) {
-  const staff = await requirePlatformStaff();
+  const staff = await requirePlatformStaff("console.demo.read");
   const { id } = await params;
   const demo = await getDemoCompany(staff.userId, id);
   if (!demo) notFound();

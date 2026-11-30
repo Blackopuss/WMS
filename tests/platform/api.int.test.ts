@@ -58,7 +58,7 @@ async function company(modules = ["inventory", "purchasing"]): Promise<Actor> {
   });
   if (!created.ok) throw new Error("company setup failed");
   const staff = await newUser("Personal");
-  await db.platformStaff.create({ data: { userId: staff } });
+  await db.platformStaff.create({ data: { userId: staff, role: "ADMIN" } });
   const plan = await provisionCompany(
     moduleRegistry,
     staff,
@@ -217,7 +217,7 @@ describe("llaves", () => {
     expect(ok.ok).toBe(true);
     // Support (no membership) cannot manage keys.
     const staff = await newUser("Soporte");
-    await db.platformStaff.create({ data: { userId: staff } });
+    await db.platformStaff.create({ data: { userId: staff, role: "ADMIN" } });
     await expect(
       createApiKey(
         { organizationId: a.organizationId, userId: staff },

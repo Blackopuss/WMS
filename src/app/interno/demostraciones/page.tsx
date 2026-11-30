@@ -4,7 +4,8 @@ import Link from "next/link";
 import { EmptyState, PageContainer, PageHeader } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib";
-import { listDemoCompanies, requirePlatformStaff } from "@/platform/billing";
+import { listDemoCompanies } from "@/platform/billing";
+import { requireStaff } from "@/platform/staff";
 
 import { demoStatusText } from "./status";
 
@@ -12,7 +13,7 @@ const DEMO_LIST_LIMIT = 50;
 
 /** Demonstration companies (WMS-44, ADR 0089), newest first. */
 export default async function DemostracionesPage() {
-  const staff = await requirePlatformStaff();
+  const staff = await requireStaff("console.demo.read");
   const demos = await listDemoCompanies(staff.userId, DEMO_LIST_LIMIT);
   const now = new Date();
 
@@ -22,19 +23,21 @@ export default async function DemostracionesPage() {
       <PageHeader
         title="Demostraciones"
         actions={
-          <Button asChild>
-            <Link href="/interno/demostraciones/nueva">
-              <Plus aria-hidden="true" data-icon="inline-start" />
-              Crear empresa de demostración
-            </Link>
-          </Button>
+          staff.can("console.demo.create") ? (
+            <Button asChild>
+              <Link href="/interno/demostraciones/nueva">
+                <Plus aria-hidden="true" data-icon="inline-start" />
+                Crear empresa de demostración
+              </Link>
+            </Button>
+          ) : undefined
         }
       />
       {demos.length === 0 ? (
         <EmptyState
           icon={FlaskConical}
           title="Sin demostraciones"
-          description="Crea una para enseñar WARESYS con datos ficticios."
+          description="Aquí aparecen las empresas de demostración que crea el equipo."
         />
       ) : (
         <section

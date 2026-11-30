@@ -1,22 +1,33 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { moduleOpenWork, moduleRegistry } from "@/modules/registry";
 import { requireSession } from "@/platform/auth";
 import { enterSupport } from "@/platform/authorization";
 import {
-  provisionCompany,
-  recordManualPayment,
+  provisionCompanyWithConfirmation,
+  recordManualPaymentWithConfirmation,
   requirePlatformStaff,
-  reverseManualPayment,
+  reverseManualPaymentWithConfirmation,
   type PaymentField,
   type PaymentInput,
   type ProvisionField,
 } from "@/platform/billing";
 
-export type ProvisionState = {
+import type { StepUpState } from "../../step-up-fields";
+
+/** Password and code of the critical form; never returned to the page. */
+function confirmationOf(formData: FormData) {
+  return {
+    password: String(formData.get("password") ?? ""),
+    code: String(formData.get("code") ?? ""),
+  };
+}
+
+export type ProvisionState = StepUpState & {
   fieldErrors: Partial<Record<ProvisionField, string>>;
   formError?: string;
   saved?: boolean;
@@ -44,7 +55,7 @@ export async function provisionAction(
   _prev: ProvisionState,
   formData: FormData,
 ): Promise<ProvisionState> {
-  const staff = await requirePlatformStaff();
+  const staff = await requirePlatformStaff("console.plan.manage");
   const values = {
     modules: formData.getAll("modules").map(String),
     validUntil: String(formData.get("validUntil") ?? ""),
@@ -57,7 +68,7 @@ export async function provisionAction(
       values,
     };
   }
-  const result = await provisionCompany(
+  const result = await provisionCompanyWithConfirmation(
     moduleRegistry,
     staff.userId,
     String(organizationId),
@@ -74,8 +85,18 @@ export async function provisionAction(
       openWork: moduleOpenWork,
       acceptOpenWork: formData.get("acceptOpenWork") === "1",
     },
+    confirmationOf(formData),
+    await headers(),
   );
   if (!result.ok) {
+    if ("stepUpError" in result) {
+      return {
+        fieldErrors: {},
+        stepUpError: result.stepUpError,
+        stepUpField: result.stepUpField,
+        values,
+      };
+    }
     return {
       fieldErrors: result.fieldErrors,
       formError: result.formError,
@@ -87,7 +108,7 @@ export async function provisionAction(
   return { fieldErrors: {}, saved: true };
 }
 
-export type PaymentState = {
+export type PaymentState = StepUpState & {
   fieldErrors: Partial<Record<PaymentField, string>>;
   formError?: string;
   /** End of the plan after the payment, ISO. */
@@ -105,7 +126,7 @@ export async function recordPaymentAction(
   _prev: PaymentState,
   formData: FormData,
 ): Promise<PaymentState> {
-  const staff = await requirePlatformStaff();
+  const staff = await requirePlatformStaff("console.payment.record");
   const values: PaymentInput = {
     amount: String(formData.get("amount") ?? ""),
     paidOn: String(formData.get("paidOn") ?? ""),
@@ -113,12 +134,22 @@ export async function recordPaymentAction(
     months: String(formData.get("months") ?? ""),
     notes: String(formData.get("notes") ?? ""),
   };
-  const result = await recordManualPayment(
+  const result = await recordManualPaymentWithConfirmation(
     staff.userId,
     String(organizationId),
     values,
+    confirmationOf(formData),
+    await headers(),
   );
   if (!result.ok) {
+    if ("stepUpError" in result) {
+      return {
+        fieldErrors: {},
+        stepUpError: result.stepUpError,
+        stepUpField: result.stepUpField,
+        values,
+      };
+    }
     return {
       fieldErrors: result.fieldErrors,
       formError: result.formError,
@@ -129,7 +160,7 @@ export async function recordPaymentAction(
   return { fieldErrors: {}, savedUntil: result.validUntil.toISOString() };
 }
 
-export type ReversalState = {
+export type ReversalState = StepUpState & {
   error?: string;
   /** What was typed, so a rejected form keeps it. */
   reason?: string;
@@ -143,15 +174,24 @@ export async function reversePaymentAction(
   _prev: ReversalState,
   formData: FormData,
 ): Promise<ReversalState> {
-  const staff = await requirePlatformStaff();
+  const staff = await requirePlatformStaff("console.payment.reverse");
   const reason = String(formData.get("reason") ?? "");
-  const result = await reverseManualPayment(
+  const result = await reverseManualPaymentWithConfirmation(
     staff.userId,
     String(organizationId),
     String(paymentId),
     reason,
+    confirmationOf(formData),
+    await headers(),
   );
   if (!result.ok) {
+    if ("stepUpError" in result) {
+      return {
+        stepUpError: result.stepUpError,
+        stepUpField: result.stepUpField,
+        reason,
+      };
+    }
     return {
       error: result.fieldErrors.notes ?? result.formError,
       reason,
@@ -168,7 +208,7 @@ export async function reversePaymentAction(
 export async function enterSupportAction(
   organizationId: string,
 ): Promise<{ error: string }> {
-  await requirePlatformStaff();
+  await requirePlatformStaff("console.support.enter");
   const { user, sessionId } = await requireSession();
   const result = await enterSupport(user.id, sessionId, String(organizationId));
   if (!result.ok) return { error: result.error };

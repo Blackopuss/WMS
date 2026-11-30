@@ -29,29 +29,48 @@ export type {
 } from "./modules";
 export {
   PROPOSED_TIERS,
-  getCompanyPlan,
   isPlatformStaff,
-  listCompaniesForStaff,
   provisionCompany,
+  provisionCompanyWithConfirmation,
   requirePlatformStaff,
 } from "./provisioning";
 export type {
-  CompanyPlan,
-  CompanySummary,
+  ConfirmedProvisionResult,
   ProvisionField,
   ProvisionInput,
   ProvisionResult,
 } from "./provisioning";
+export {
+  COMPANIES_PAGE_SIZE,
+  COMPANY_STATES,
+  COMPANY_STATE_LABELS,
+  companyStateWhere,
+  getCompanyPlan,
+  getConsoleOverview,
+  isCompanyState,
+  listCompaniesForStaff,
+  renewalWindowEnd,
+} from "./companies";
+export type {
+  CompanyPlan,
+  CompanyState,
+  CompanySummary,
+  ConsoleOverview,
+} from "./companies";
 export { getPlanOverview, usageLevel, usagePercent } from "./overview";
 export { RENEWAL_NOTICE_DAYS, renewalDaysLeft, renewalText } from "./validity";
 export type { PlanModule, PlanOverview } from "./overview";
 export {
   listManualPayments,
   recordManualPayment,
+  recordManualPaymentWithConfirmation,
   reverseManualPayment,
+  reverseManualPaymentWithConfirmation,
 } from "./payments";
 export type {
+  ConfirmedPaymentResult,
   ManualPaymentRow,
+  StaffConfirmation,
   PaymentField,
   PaymentInput,
   PaymentResult,
