@@ -9,7 +9,11 @@ para arrancar sin releer la conversación anterior.
 
 - Hechos en la rama `claude/focused-cray-w7fvvc` y **unidos a `pruebas` el
   2026-11-30** por indicación del fundador; `main` queda igual al pasar CI.
-  **No desplegados:** llevarlos a `produccion` sigue siendo decisión suya.
+  **Desplegados el 2026-11-30** (`f8d8788`, workflow «Desplegar» #2): el
+  fundador lo pidió y aprobó la corrida en GitHub; `/api/salud` en verde y el
+  inicio ya dice WARESYS. Al desplegar, todas las cuentas aceptan de nuevo
+  términos y privacidad (versión `2026-11-30`); si `MAIL_FROM` del servidor
+  dice «WMS», se cambia ahí (no viaja con el código).
 - WMS-102: animación del inicio en todo navegador, sin etiquetas sobre los
   títulos, ayuda de contraseña corta. WMS-103: nombre comercial WARESYS (los
   pasos siguen siendo WMS-xx), términos y privacidad en `2026-11-30`. WMS-104:
