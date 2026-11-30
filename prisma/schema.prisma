@@ -966,10 +966,6 @@ model QuotaUsage {
 
 // ── Platform staff (MOD-09) ──────────────────────────────────────────────
 
-/// People of our own team who may use the internal console (assign plans
-/// and modules to any company). Rows are written only with
-/// `npm run staff -- add <correo>` by someone with database access; there
-/// is no screen to grant it. MFA is mandatory for them.
 /// Role of a member of the platform staff (WMS-105, ADR 0096). What each
 /// one may do lives only in src/platform/staff/permissions.ts.
 enum PlatformStaffRole {
@@ -979,6 +975,10 @@ enum PlatformStaffRole {
   VIEWER
 }
 
+/// People of our own team who may use the internal console (assign plans
+/// and modules to any company). Rows are written only with
+/// `npm run staff -- add <correo> <rol>` by someone with database access;
+/// there is no screen to grant it. MFA is mandatory for them.
 model PlatformStaff {
   userId     String            @id @db.Char(36)
   user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)

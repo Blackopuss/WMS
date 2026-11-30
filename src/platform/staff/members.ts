@@ -63,18 +63,61 @@ export async function assertStaffPermission(
 ): Promise<StaffMember | null> {
   const member = await getStaffMember(userId);
   if (member && staffRoleCan(member.role, permission)) return member;
-  const trace = await requestTrace();
-  await recordPlatformEventSafely({
-    actorUserId: typeof userId === "string" ? userId.slice(0, 36) : null,
-    actorRole: member?.role ?? null,
+  await recordDenial({
+    userId,
+    role: member?.role ?? null,
     action: "console.permission_denied",
-    outcome: "DENIED",
+    permission,
     organizationId: about.organizationId ?? null,
-    correlationId: trace.correlationId,
-    ipAddress: trace.ip,
-    metadata: { permiso: permission, operacion: about.action ?? null },
+    operation: about.action ?? null,
   });
   return null;
+}
+
+/** The same refusal of the same person within this time is logged once. */
+export const DENIAL_REPEAT_MS = 10 * 60 * 1000;
+
+/**
+ * Logs a refusal (ADR 0096), once per person, kind and permission within
+ * `DENIAL_REPEAT_MS`, so nobody can bury the log under repeated attempts.
+ * The permission goes in the target (indexed with the person and time).
+ */
+export async function recordDenial(input: {
+  userId: string;
+  role: StaffRole | null;
+  action: "console.permission_denied" | "console.access_denied";
+  permission: StaffPermission;
+  organizationId?: string | null;
+  operation?: string | null;
+}): Promise<void> {
+  const actorUserId =
+    typeof input.userId === "string" ? input.userId.slice(0, 36) : null;
+  if (actorUserId) {
+    const recent = await db.platformAuditEvent.findFirst({
+      where: {
+        actorUserId,
+        action: input.action,
+        targetType: "permission",
+        targetId: input.permission,
+        eventOrganizationId: input.organizationId ?? null,
+        createdAt: { gt: new Date(Date.now() - DENIAL_REPEAT_MS) },
+      },
+      select: { id: true },
+    });
+    if (recent) return;
+  }
+  const trace = await requestTrace();
+  await recordPlatformEventSafely({
+    actorUserId,
+    actorRole: input.role,
+    action: input.action,
+    outcome: "DENIED",
+    target: { type: "permission", id: input.permission },
+    organizationId: input.organizationId ?? null,
+    correlationId: trace.correlationId,
+    ipAddress: trace.ip,
+    metadata: { permiso: input.permission, operacion: input.operation ?? null },
+  });
 }
 
 export type StaffListRow = {

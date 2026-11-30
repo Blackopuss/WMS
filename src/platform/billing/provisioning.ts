@@ -19,6 +19,7 @@ import {
   isPlatformStaff,
   requestTrace,
   requireStaff,
+  staffMay,
   type StaffPermission,
 } from "@/platform/staff";
 import { db } from "@/server";
@@ -125,6 +126,13 @@ export type ProvisionInput = {
 };
 export type ProvisionField = keyof ProvisionInput;
 
+export type ProvisionOptions = {
+  /** What a module would leave halfway in the company (from the modules). */
+  openWork?: (moduleId: string, organizationId: string) => Promise<string[]>;
+  /** The person saw that work and removes the modules anyway. */
+  acceptOpenWork?: boolean;
+};
+
 export type ProvisionResult =
   | { ok: true }
   | {
@@ -178,34 +186,19 @@ export async function setEntitlement(
 }
 
 /**
- * Assigns the plan of a company: limits, modules and validity. The set of
- * modules must contain the base and the dependencies of each one; modules
- * left out are closed (their data stays).
+ * What can refuse a plan without writing (ADR 0096): the form, the modules
+ * and their dependencies, and the work halfway of what is removed. The
+ * console checks it before asking for a code, and `provisionCompany` again.
  */
-export async function provisionCompany(
+async function checkProvision(
   registry: ModuleRegistry,
-  staffUserId: string,
   organizationId: string,
   input: ProvisionInput,
-  options: {
-    /** What a module would leave halfway in the company (from the modules). */
-    openWork?: (moduleId: string, organizationId: string) => Promise<string[]>;
-    /** The person saw that work and removes the modules anyway. */
-    acceptOpenWork?: boolean;
-  } = {},
-): Promise<ProvisionResult> {
-  const staff = await assertStaffPermission(
-    staffUserId,
-    "console.plan.manage",
-    { organizationId, action: "plan.provision" },
-  );
-  if (!staff) {
-    return {
-      ok: false,
-      fieldErrors: {},
-      formError: "No tienes permiso para hacer esto.",
-    };
-  }
+  options: ProvisionOptions,
+): Promise<
+  | Exclude<ProvisionResult, { ok: true }>
+  | { ok: true; data: z.infer<typeof provisionSchema>; modules: string[] }
+> {
   const parsed = provisionSchema.safeParse(input);
   if (!parsed.success) {
     const fieldErrors: Partial<Record<ProvisionField, string>> = {};
@@ -215,11 +208,11 @@ export async function provisionCompany(
     }
     return { ok: false, fieldErrors };
   }
-  const { productLimit, users, facilities, storageGb, validUntil, reason } =
-    parsed.data;
   const modules = [...new Set(parsed.data.modules)];
 
-  const moduleError = (message: string): ProvisionResult => ({
+  const moduleError = (
+    message: string,
+  ): Exclude<ProvisionResult, { ok: true }> => ({
     ok: false,
     fieldErrors: { modules: message },
   });
@@ -265,6 +258,43 @@ export async function provisionCompany(
       };
     }
   }
+  return { ok: true, data: parsed.data, modules };
+}
+
+/**
+ * Assigns the plan of a company: limits, modules and validity. The set of
+ * modules must contain the base and the dependencies of each one; modules
+ * left out are closed (their data stays).
+ */
+export async function provisionCompany(
+  registry: ModuleRegistry,
+  staffUserId: string,
+  organizationId: string,
+  input: ProvisionInput,
+  options: ProvisionOptions = {},
+): Promise<ProvisionResult> {
+  const staff = await assertStaffPermission(
+    staffUserId,
+    "console.plan.manage",
+    { organizationId, action: "plan.provision" },
+  );
+  if (!staff) {
+    return {
+      ok: false,
+      fieldErrors: {},
+      formError: "No tienes permiso para hacer esto.",
+    };
+  }
+  const checked = await checkProvision(
+    registry,
+    organizationId,
+    input,
+    options,
+  );
+  if (!checked.ok) return checked;
+  const { productLimit, users, facilities, storageGb, validUntil, reason } =
+    checked.data;
+  const modules = checked.modules;
 
   const done = await db.$transaction(async (tx) => {
     const rows = await tx.$queryRaw<
@@ -393,14 +423,15 @@ export async function provisionCompanyWithConfirmation(
   staffUserId: string,
   organizationId: string,
   input: ProvisionInput,
-  options: Parameters<typeof provisionCompany>[4],
+  options: ProvisionOptions,
   confirmation: { password: string; code: string },
   headers: Headers,
 ): Promise<ConfirmedProvisionResult> {
-  // The form is checked before a code is spent: a typo in a field must not
-  // cost the person a code of their app.
-  const parsed = provisionSchema.safeParse(input);
-  if (!parsed.success) {
+  // Everything that refuses without writing is checked before a code is
+  // spent: a typo, a missing dependency or the warning of work halfway
+  // must not cost the person a code of their app. Only staff with the
+  // permission get that far (the answer would tell nothing to others).
+  if (!(await staffMay(staffUserId, "console.plan.manage"))) {
     return provisionCompany(
       registry,
       staffUserId,
@@ -409,6 +440,13 @@ export async function provisionCompanyWithConfirmation(
       options,
     );
   }
+  const checked = await checkProvision(
+    registry,
+    organizationId,
+    input,
+    options,
+  );
+  if (!checked.ok) return checked;
   const confirmed = await confirmStaffAction(
     staffUserId,
     "console.plan.manage",

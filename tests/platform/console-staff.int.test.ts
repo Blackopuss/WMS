@@ -408,6 +408,20 @@ describe("roles of the platform staff in the services", () => {
   });
 });
 
+describe("refusals are logged once per person and permission", () => {
+  it("repeating the same refused call does not flood the log", async () => {
+    const viewer = await staffRow("VIEWER");
+    const { org } = await newCompany();
+    for (let i = 0; i < 5; i++) {
+      await provisionCompany(moduleRegistry, viewer, org, plan());
+    }
+    expect(await eventsOf(viewer, "console.permission_denied")).toHaveLength(1);
+    // Another permission is another entry.
+    await listManualPayments(viewer, org);
+    expect(await eventsOf(viewer, "console.permission_denied")).toHaveLength(2);
+  });
+});
+
 describe("support access needs a role that enters companies", () => {
   it("BILLING cannot enter while the window is open; SUPPORT loses it with its role", async () => {
     const { org, owner } = await newCompany();
@@ -612,6 +626,43 @@ describe("re-authentication of critical operations", () => {
     expect(
       await eventsOf(viewer.userId, "console.step_up_failed"),
     ).toHaveLength(0);
+  }, 60_000);
+
+  it("a payment typed wrong does not spend the code", async () => {
+    const billing = await staffAccount("BILLING");
+    const admin = await staffRow("ADMIN");
+    const { org } = await newCompany();
+    await provisionCompany(
+      moduleRegistry,
+      admin,
+      org,
+      plan(new Date(Date.now() + 20 * 86_400_000)),
+    );
+    const code = totp(billing.secret);
+    const good = {
+      amount: "700",
+      paidOn: new Date().toISOString().slice(0, 10),
+      reference: `TYP${stamp}`.slice(0, 30),
+      months: "1",
+      notes: "",
+    };
+    const typo = await recordManualPaymentWithConfirmation(
+      billing.userId,
+      org,
+      { ...good, amount: "setecientos" },
+      { password, code },
+      billing.headers,
+    );
+    expect(typo).toMatchObject({ ok: false });
+    expect("fieldErrors" in typo && typo.fieldErrors.amount).toBeTruthy();
+    const right = await recordManualPaymentWithConfirmation(
+      billing.userId,
+      org,
+      good,
+      { password, code },
+      billing.headers,
+    );
+    expect(right.ok).toBe(true);
   }, 60_000);
 
   it("a form with a mistake does not spend the code", async () => {

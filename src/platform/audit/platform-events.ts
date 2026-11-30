@@ -216,6 +216,8 @@ export const PLATFORM_ACTION_LABELS: Record<string, string> = {
   "console.access_denied": "Intentó abrir una pantalla sin permiso",
   "console.permission_denied": "Intentó una operación sin permiso",
   "console.step_up_failed": "Falló la confirmación de identidad",
+  "console.step_up_locked":
+    "Llegó al límite de intentos al confirmar su identidad (se avisó a operaciones)",
   "console.plan_assigned": "Asignó plan y módulos",
   "console.payment_recorded": "Registró un pago",
   "console.payment_reversed": "Anuló un pago",

@@ -442,6 +442,18 @@ export async function recordManualPaymentWithConfirmation(
   confirmation: StaffConfirmation,
   headers: Headers,
 ): Promise<ConfirmedPaymentResult> {
+  // What can be refused without writing is refused before a code is spent
+  // (a typo or a demonstration must not cost the person a code).
+  const valid = paymentSchema.safeParse({
+    ...input,
+    amount: String(input.amount ?? ""),
+    paidOn: String(input.paidOn ?? ""),
+    reference: String(input.reference ?? ""),
+    notes: String(input.notes ?? ""),
+  });
+  if (!valid.success || (await isDemoCompany(organizationId))) {
+    return recordManualPayment(staffUserId, organizationId, input);
+  }
   const confirmed = await confirmStaffAction(
     staffUserId,
     "console.payment.record",
@@ -468,6 +480,9 @@ export async function reverseManualPaymentWithConfirmation(
   confirmation: StaffConfirmation,
   headers: Headers,
 ): Promise<ConfirmedPaymentResult> {
+  if (!reasonSchema.safeParse(String(reason ?? "")).success) {
+    return reverseManualPayment(staffUserId, organizationId, paymentId, reason);
+  }
   const confirmed = await confirmStaffAction(
     staffUserId,
     "console.payment.reverse",
