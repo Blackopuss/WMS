@@ -970,14 +970,61 @@ model QuotaUsage {
 /// and modules to any company). Rows are written only with
 /// `npm run staff -- add <correo>` by someone with database access; there
 /// is no screen to grant it. MFA is mandatory for them.
+/// Role of a member of the platform staff (WMS-105, ADR 0096). What each
+/// one may do lives only in src/platform/staff/permissions.ts.
+enum PlatformStaffRole {
+  ADMIN
+  SUPPORT
+  BILLING
+  VIEWER
+}
+
 model PlatformStaff {
-  userId     String    @id @db.Char(36)
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt  DateTime  @default(now()) @db.DateTime(3)
+  userId     String            @id @db.Char(36)
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Least privilege when nothing says otherwise (WMS-105); only the
+  /// command line changes it.
+  role       PlatformStaffRole @default(VIEWER)
+  createdAt  DateTime          @default(now()) @db.DateTime(3)
   /// Set when access is withdrawn; the row stays as a record.
-  disabledAt DateTime? @db.DateTime(3)
+  disabledAt DateTime?         @db.DateTime(3)
 
   @@map("platform_staff")
+}
+
+enum PlatformAuditOutcome {
+  SUCCESS
+  DENIED
+  FAILED
+}
+
+/// What the platform staff does in the internal console (WMS-105,
+/// ADR 0096). Not a company table: the company of the event goes in
+/// `eventOrganizationId` (no foreign key, like `security_event`). Append-only
+/// (triggers reject UPDATE and DELETE).
+model PlatformAuditEvent {
+  id                  String               @id @db.Char(36)
+  /// Null for the command line or the system. No foreign key: the history
+  /// outlives accounts.
+  actorUserId         String?              @db.Char(36)
+  actorRole           String?              @db.VarChar(16)
+  action              String               @db.VarChar(80)
+  outcome             PlatformAuditOutcome
+  targetType          String?              @db.VarChar(40)
+  targetId            String?              @db.VarChar(64)
+  eventOrganizationId String?              @db.Char(36)
+  reason              String?              @db.VarChar(500)
+  /// Same value for everything one request did.
+  correlationId       String               @db.Char(36)
+  metadata            Json?
+  ipAddress           String?              @db.VarChar(64)
+  createdAt           DateTime             @default(now()) @db.DateTime(3)
+
+  @@index([createdAt, id])
+  @@index([outcome, createdAt])
+  @@index([eventOrganizationId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@map("platform_audit_event")
 }
 
 // ── Online purchase (ADR 0028) ───────────────────────────────────────────

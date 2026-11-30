@@ -72,7 +72,7 @@ let staff = "";
 
 beforeAll(async () => {
   staff = (await newUser("Soporte Almacén")).id;
-  await db.platformStaff.create({ data: { userId: staff } });
+  await db.platformStaff.create({ data: { userId: staff, role: "ADMIN" } });
 });
 
 afterAll(async () => {
@@ -102,10 +102,14 @@ describe("platform staff", () => {
   it("must use MFA", async () => {
     const person = await newUser();
     expect(await isMfaRequired(person.id)).toBe(false);
-    await db.platformStaff.create({ data: { userId: person.id } });
+    await db.platformStaff.create({
+      data: { userId: person.id, role: "ADMIN" },
+    });
     // isMfaRequired is cached per request; ask for another account state.
     const again = await newUser();
-    await db.platformStaff.create({ data: { userId: again.id } });
+    await db.platformStaff.create({
+      data: { userId: again.id, role: "ADMIN" },
+    });
     expect(await isMfaRequired(again.id)).toBe(true);
   });
 });
@@ -214,7 +218,7 @@ describe("provisionCompany", () => {
     expect(rows.every((r) => r.validUntil?.getTime() === until.getTime())).toBe(
       true,
     );
-    expect((await getCompanyPlan(org))?.validUntil?.getTime()).toBe(
+    expect((await getCompanyPlan(staff, org))?.validUntil?.getTime()).toBe(
       until.getTime(),
     );
   });
@@ -234,7 +238,7 @@ describe("provisionCompany", () => {
       ),
     ).toEqual({ ok: true });
 
-    const company = await getCompanyPlan(org);
+    const company = await getCompanyPlan(staff, org);
     expect(company).toMatchObject({
       modules: ["inventory"],
       productLimit: 500,
@@ -322,7 +326,7 @@ describe("provisionCompany", () => {
     const a = await newCompany();
     const b = await newCompany();
     await provisionCompany(moduleRegistry, staff, a.org, plan());
-    expect(await getCompanyPlan(b.org)).toMatchObject({
+    expect(await getCompanyPlan(staff, b.org)).toMatchObject({
       modules: [],
       productLimit: null,
       users: null,
@@ -334,15 +338,22 @@ describe("provisionCompany", () => {
 describe("console lists", () => {
   it("finds companies by name or by the titular's email", async () => {
     const { org, owner } = await newCompany(`Tlapalería Única ${stamp}`);
-    const byName = await listCompaniesForStaff(`Única ${stamp}`);
-    expect(byName.map((c) => c.id)).toEqual([org]);
-    const byEmail = await listCompaniesForStaff(owner.email.toUpperCase());
-    expect(byEmail.map((c) => c.id)).toEqual([org]);
-    expect(byEmail[0]).toMatchObject({
+    const byName = await listCompaniesForStaff(staff, {
+      search: `Única ${stamp}`,
+    });
+    expect(byName.rows.map((c) => c.id)).toEqual([org]);
+    const byEmail = await listCompaniesForStaff(staff, {
+      search: owner.email.toUpperCase(),
+    });
+    expect(byEmail.rows.map((c) => c.id)).toEqual([org]);
+    expect(byEmail.rows[0]).toMatchObject({
       ownerName: "Titular",
       ownerEmail: owner.email,
     });
-    expect(await listCompaniesForStaff(`no-existe-${stamp}`)).toEqual([]);
-    expect(await getCompanyPlan(newId())).toBeNull();
+    expect(
+      (await listCompaniesForStaff(staff, { search: `no-existe-${stamp}` }))
+        .rows,
+    ).toEqual([]);
+    expect(await getCompanyPlan(staff, newId())).toBeNull();
   });
 });

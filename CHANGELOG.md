@@ -8,6 +8,13 @@ cerrar cada paso.
 
 ## 2026-11-30
 
+- **WMS-105** Base del centro de operaciones en `/interno`: roles del
+  personal (ADMIN, SUPPORT, BILLING, VIEWER) con matriz única de permisos
+  comprobada en el servidor, bitácora de plataforma solo de agregar,
+  contraseña y código en el mismo envío para asignar planes y registrar o
+  anular pagos, barra lateral, Inicio con estados comerciales y salud
+  reales, lista de empresas paginada con filtros, Bitácora y Personal
+  (ADR 0096).
 - **WMS-104** Inicio y Nosotros rediseñados para que no parezcan hechos con
   IA: el título es WARESYS con una línea que dice qué es y para quién, menos
   texto, tipografía propia del sitio (Archivo e IBM Plex Sans), secciones en

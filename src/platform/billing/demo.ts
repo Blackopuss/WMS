@@ -3,7 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { DEFAULT_TIME_ZONE, log, newId } from "@/lib";
-import { recordAuditEvent } from "@/platform/audit";
+import { recordAuditEvent, recordPlatformEvent } from "@/platform/audit";
 import {
   FILE_STORAGE_LIMIT_KEY,
   ensureQuotaRows,
@@ -12,6 +12,7 @@ import {
 import { demoCompanyEmail, sendEmail } from "@/platform/email";
 import { enqueueJob } from "@/platform/jobs";
 import { ensureDefaultLocation } from "@/platform/locations";
+import { assertStaffPermission, requestTrace } from "@/platform/staff";
 import {
   LOCKING_TRANSACTION,
   db,
@@ -20,7 +21,7 @@ import {
 } from "@/server";
 
 import { CONTACT_EMAIL } from "./contact";
-import { isPlatformStaff, setEntitlement } from "./provisioning";
+import { setEntitlement } from "./provisioning";
 import type { ModuleRegistry } from "./registry";
 
 /**
@@ -111,7 +112,14 @@ export async function createDemoCompany(
   input: DemoInput,
   options: { datasets: readonly string[] },
 ): Promise<CreateDemoResult> {
-  if (!(await isPlatformStaff(staffUserId))) {
+  const staff = await assertStaffPermission(
+    staffUserId,
+    "console.demo.create",
+    {
+      action: "demo.create",
+    },
+  );
+  if (!staff) {
     return {
       ok: false,
       fieldErrors: {},
@@ -240,6 +248,18 @@ export async function createDemoCompany(
           byPlatformStaff: true,
         },
       });
+      const trace = await requestTrace();
+      await recordPlatformEvent(tx, {
+        actorUserId: staffUserId,
+        actorRole: staff.role,
+        action: "console.demo_created",
+        outcome: "SUCCESS",
+        organizationId,
+        target: { type: "organization", id: organizationId },
+        correlationId: trace.correlationId,
+        ipAddress: trace.ip,
+        metadata: { juegoDeDatos: dataset },
+      });
     }, LOCKING_TRANSACTION);
   } catch (error) {
     if (error instanceof Refused) return error.result;
@@ -309,7 +329,11 @@ export async function previewDemoAccount(
   staffUserId: string,
   input: { email: string },
 ): Promise<DemoPreviewResult> {
-  if (!(await isPlatformStaff(staffUserId))) {
+  if (
+    !(await assertStaffPermission(staffUserId, "console.demo.create", {
+      action: "demo.preview",
+    }))
+  ) {
     return { ok: false, fieldErrors: { email: NO_ACCOUNT } };
   }
   const parsed = demoSchema.shape.email.safeParse(String(input.email ?? ""));
@@ -450,7 +474,9 @@ export async function listDemoCompanies(
   staffUserId: string,
   limit = 50,
 ): Promise<DemoCompanyView[]> {
-  if (!(await isPlatformStaff(staffUserId))) return [];
+  if (!(await assertStaffPermission(staffUserId, "console.demo.read"))) {
+    return [];
+  }
   const rows = await db.demoCompany.findMany({
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: Math.min(Math.max(limit, 1), 100),
@@ -464,7 +490,9 @@ export async function getDemoCompany(
   staffUserId: string,
   organizationId: string,
 ): Promise<DemoCompanyView | null> {
-  if (!(await isPlatformStaff(staffUserId))) return null;
+  if (!(await assertStaffPermission(staffUserId, "console.demo.read"))) {
+    return null;
+  }
   const row = await db.demoCompany.findUnique({
     where: { organizationId: String(organizationId).slice(0, 36) },
     select: demoSelect,

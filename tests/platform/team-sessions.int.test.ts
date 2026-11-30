@@ -217,7 +217,7 @@ describe("listMemberSessions", () => {
 
   it("platform support never sees nor closes sessions", async () => {
     const staff = await newUser("soporte");
-    await db.platformStaff.create({ data: { userId: staff } });
+    await db.platformStaff.create({ data: { userId: staff, role: "ADMIN" } });
     await grantSupportAccess({ organizationId: org, userId: owner });
     const support = await newSession(staff, null);
     expect(await enterSupport(staff, support.id, org)).toEqual({ ok: true });

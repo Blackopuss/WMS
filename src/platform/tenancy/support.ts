@@ -1,6 +1,7 @@
 import "server-only";
 
-import { db, forOrganization } from "@/server";
+import { staffMay } from "@/platform/staff";
+import { forOrganization } from "@/server";
 
 /**
  * Support access (PIL-12): platform staff may look into a company only
@@ -23,14 +24,16 @@ export async function openSupportAccess(
   return row ? { id: row.id, until: row.expiresAt } : null;
 }
 
-/** Whether this person may look into the company as support right now. */
+/**
+ * Whether this person may look into the company as support right now:
+ * active staff whose role enters companies (`console.support.enter`,
+ * ADR 0096) and an open window. Read on every request, so taking the role
+ * away ends it at once even while the window stays open.
+ */
 export async function supportWindowFor(
   organizationId: string,
   userId: string,
 ): Promise<SupportWindow | null> {
-  const staff = await db.platformStaff.count({
-    where: { userId, disabledAt: null },
-  });
-  if (staff === 0) return null;
+  if (!(await staffMay(userId, "console.support.enter"))) return null;
   return openSupportAccess(organizationId);
 }

@@ -1,7 +1,8 @@
 import "server-only";
 
 import { ForbiddenError, newId } from "@/lib";
-import { recordAuditEvent } from "@/platform/audit";
+import { recordAuditEvent, recordPlatformEvent } from "@/platform/audit";
+import { assertStaffPermission, requestTrace } from "@/platform/staff";
 import { openSupportAccess, supportWindowFor } from "@/platform/tenancy";
 import { LOCKING_TRANSACTION, db, forOrganization } from "@/server";
 
@@ -133,10 +134,16 @@ export async function revokeSupportAccess(
   }, LOCKING_TRANSACTION);
 }
 
-/** Companies whose titular keeps support access open, for the console. */
-export async function listOpenSupportAccess(): Promise<
-  { organizationId: string; name: string; until: Date }[]
-> {
+/**
+ * Companies whose titular keeps support access open, for the console (staff
+ * who may see companies, ADR 0096; [] for anyone else).
+ */
+export async function listOpenSupportAccess(
+  viewerUserId: string,
+): Promise<{ organizationId: string; name: string; until: Date }[]> {
+  if (!(await assertStaffPermission(viewerUserId, "console.company.read"))) {
+    return [];
+  }
   // The one query across companies: the console lists them all.
   const rows = await db.supportAccess.findMany({
     where: { revokedAt: null, expiresAt: { gt: new Date() } },
@@ -169,8 +176,15 @@ export async function enterSupport(
   sessionId: string,
   organizationId: string,
 ): Promise<EnterSupportResult> {
+  const staff = await assertStaffPermission(
+    staffUserId,
+    "console.support.enter",
+    { organizationId: String(organizationId), action: "support.enter" },
+  );
+  if (!staff) return { ok: false, error: CLOSED };
   const window = await supportWindowFor(String(organizationId), staffUserId);
   if (!window) return { ok: false, error: CLOSED };
+  const trace = await requestTrace();
   await db.$transaction(async (tx) => {
     const updated = await tx.session.updateMany({
       where: { id: sessionId, userId: staffUserId },
@@ -182,6 +196,16 @@ export async function enterSupport(
       actorUserId: staffUserId,
       action: "support.entered",
       target: { type: "support_access", id: window.id },
+    });
+    await recordPlatformEvent(tx, {
+      actorUserId: staffUserId,
+      actorRole: staff.role,
+      action: "console.support_entered",
+      outcome: "SUCCESS",
+      organizationId: String(organizationId),
+      target: { type: "support_access", id: window.id },
+      correlationId: trace.correlationId,
+      ipAddress: trace.ip,
     });
   });
   return { ok: true };

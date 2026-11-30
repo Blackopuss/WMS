@@ -105,7 +105,7 @@ async function company(): Promise<InventoryActor> {
   });
   if (!created.ok) throw new Error("company setup failed");
   const staff = await newUser("Personal");
-  await db.platformStaff.create({ data: { userId: staff } });
+  await db.platformStaff.create({ data: { userId: staff, role: "ADMIN" } });
   const plan = await provisionCompany(
     moduleRegistry,
     staff,
@@ -758,7 +758,7 @@ describe("quitar, zonas, terminal, soporte y plan vencido", () => {
     });
     if (!reported.ok) throw new Error(JSON.stringify(reported));
     const staffId = await newUser("Soporte");
-    await db.platformStaff.create({ data: { userId: staffId } });
+    await db.platformStaff.create({ data: { userId: staffId, role: "ADMIN" } });
     await grantSupportAccess(owner);
     const session = await db.session.create({
       data: {

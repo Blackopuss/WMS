@@ -67,7 +67,7 @@ export const AREAS = [
     title: "Plataforma › Plan, módulos y pagos",
     doc: "billing",
     summary:
-      "Precios versionados, suscripción, pagos manuales y personal de plataforma. `checkout_order`, `promo_code` y `payment_event` quedan como historial del cobro en línea (ADR 0037): nada las escribe.",
+      "Precios versionados, suscripción y pagos manuales. `checkout_order`, `promo_code` y `payment_event` quedan como historial del cobro en línea (ADR 0037): nada las escribe.",
     models: [
       "PlanVersion",
       "PlanOffer",
@@ -75,12 +75,19 @@ export const AREAS = [
       "Subscription",
       "SubscriptionItem",
       "ManualPayment",
-      "PlatformStaff",
       "DemoCompany",
       "CheckoutOrder",
       "PromoCode",
       "PaymentEvent",
     ],
+  },
+  {
+    id: "staff",
+    title: "Plataforma › Personal y consola interna",
+    doc: "staff",
+    summary:
+      "Personal de plataforma con su rol (ADMIN, SUPPORT, BILLING, VIEWER) y la bitácora de plataforma, solo de agregar (WMS-105, ADR 0096). No son tablas de empresa.",
+    models: ["PlatformStaff", "PlatformAuditEvent"],
   },
   {
     id: "entitlements",

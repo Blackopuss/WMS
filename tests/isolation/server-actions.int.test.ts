@@ -1163,29 +1163,33 @@ const REVIEWED: Record<string, Review> = {
     input:
       "correo de una cuenta existente, nombre de la empresa y juego de datos (solo de la lista conocida)",
     identity:
-      "sesión con MFA + fila activa en platform_staff (requirePlatformStaff); el servicio lo vuelve a comprobar y crea una empresa nueva para esa cuenta, sin tocar otra",
-    coveredBy: "tests/platform/demo-company.int.test.ts",
+      "sesión con MFA + fila activa en platform_staff con console.demo.create (requirePlatformStaff, ADR 0096); el servicio lo vuelve a comprobar y crea una empresa nueva para esa cuenta, sin tocar otra",
+    coveredBy:
+      "tests/platform/demo-company.int.test.ts, tests/platform/console-staff.int.test.ts",
   },
   provisionAction: {
     input:
-      "id de empresa (cualquiera: es personal de plataforma), cupos, módulos, vigencia y motivo",
+      "id de empresa (cualquiera: es personal de plataforma), cupos, módulos, vigencia, motivo, contraseña y código de dos pasos",
     identity:
-      "sesión con MFA + fila activa en platform_staff (requirePlatformStaff); el servicio lo vuelve a comprobar",
-    coveredBy: "tests/platform/provisioning.int.test.ts",
+      "sesión con MFA + rol con console.plan.manage (requirePlatformStaff, ADR 0096); contraseña y código en el mismo envío (confirmStaffAction); el servicio vuelve a comprobar el rol",
+    coveredBy:
+      "tests/platform/provisioning.int.test.ts, tests/platform/console-staff.int.test.ts",
   },
   recordPaymentAction: {
     input:
-      "id de empresa (cualquiera: es personal de plataforma), importe, día, clave de rastreo, meses y notas",
+      "id de empresa (cualquiera: es personal de plataforma), importe, día, clave de rastreo, meses, notas, contraseña y código de dos pasos",
     identity:
-      "sesión con MFA + fila activa en platform_staff (requirePlatformStaff); el servicio lo vuelve a comprobar",
-    coveredBy: "tests/platform/payments.int.test.ts",
+      "sesión con MFA + rol con console.payment.record (requirePlatformStaff, ADR 0096); contraseña y código en el mismo envío; el servicio vuelve a comprobar el rol",
+    coveredBy:
+      "tests/platform/payments.int.test.ts, tests/platform/console-staff.int.test.ts",
   },
   reversePaymentAction: {
     input:
-      "id de empresa e id de pago (el pago se busca dentro de esa empresa) y motivo",
+      "id de empresa e id de pago (el pago se busca dentro de esa empresa), motivo, contraseña y código de dos pasos",
     identity:
-      "sesión con MFA + fila activa en platform_staff (requirePlatformStaff); el servicio lo vuelve a comprobar",
-    coveredBy: "tests/platform/payments.int.test.ts",
+      "sesión con MFA + rol con console.payment.reverse (requirePlatformStaff, ADR 0096); contraseña y código en el mismo envío; el servicio vuelve a comprobar el rol",
+    coveredBy:
+      "tests/platform/payments.int.test.ts, tests/platform/console-staff.int.test.ts",
   },
   inviteAction: {
     input:
@@ -1348,8 +1352,9 @@ const REVIEWED: Record<string, Review> = {
   enterSupportAction: {
     input: "id de empresa",
     identity:
-      "sesión de personal de plataforma (requirePlatformStaff); entra solo si el titular de esa empresa tiene abierto el acceso, y solo a leer",
-    coveredBy: "tests/platform/support-access.int.test.ts",
+      "sesión de personal de plataforma con console.support.enter (requirePlatformStaff, ADR 0096); entra solo si el titular de esa empresa tiene abierto el acceso, y solo a leer; el rol se revisa en cada petición",
+    coveredBy:
+      "tests/platform/support-access.int.test.ts, tests/platform/console-staff.int.test.ts",
   },
   leaveSupportAction: {
     input: "nada",

@@ -10,7 +10,7 @@ import { DemoForm } from "./demo-form";
 
 /** Creates a demonstration company for an existing account (WMS-44). */
 export default async function NuevaDemostracionPage() {
-  await requirePlatformStaff();
+  await requirePlatformStaff("console.demo.create");
   return (
     <PageContainer>
       <title>Crear empresa de demostración · Consola interna</title>

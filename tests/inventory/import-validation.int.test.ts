@@ -461,7 +461,7 @@ describe("validateImport", () => {
     });
     if (!created.ok) throw new Error("company setup failed");
     const staff = await newUser();
-    await db.platformStaff.create({ data: { userId: staff } });
+    await db.platformStaff.create({ data: { userId: staff, role: "ADMIN" } });
     const result = await provisionCompany(
       moduleRegistry,
       staff,

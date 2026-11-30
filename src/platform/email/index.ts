@@ -25,6 +25,7 @@ export {
   mfaDisabledEmail,
   noticeEmail,
   operationsAlertEmail,
+  staffStepUpLockedEmail,
   ownershipEmail,
   mfaEnabledEmail,
   passwordChangedEmail,

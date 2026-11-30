@@ -298,6 +298,29 @@ export function operationsAlertEmail(input: {
 }
 
 /**
+ * Operations notice (WMS-105, ADR 0096): a member of the platform staff hit
+ * the attempt limit confirming their identity in the internal console. Only
+ * the account id (never what was typed); the platform log has the rest.
+ */
+export function staffStepUpLockedEmail(input: {
+  to: string;
+  server: string;
+  staffUserId: string;
+}): EmailMessage {
+  return {
+    to: input.to,
+    subject: `WARESYS: confirmaciones fallidas en la consola interna (${input.server})`,
+    text: [
+      "Una cuenta del personal de plataforma llegó al límite de intentos al confirmar su identidad en la consola interna.",
+      "",
+      `Cuenta: ${input.staffUserId}`,
+      "",
+      "Si no fuiste tú ni alguien de tu equipo, retira el acceso con «almacen staff remove <correo>» y revisa la bitácora de plataforma.",
+    ].join("\n"),
+  };
+}
+
+/**
  * Notices of the app that a person asked to also get by mail (WMS-39B,
  * ADR 0060). The texts are the notices' own (one line, nothing the person
  * may not see); each leads to its screen. One mail gathers several.

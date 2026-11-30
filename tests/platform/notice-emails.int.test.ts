@@ -90,7 +90,7 @@ async function company(name: string): Promise<Person> {
   });
   if (!created.ok) throw new Error("company setup failed");
   const staff = await newUser("Personal");
-  await db.platformStaff.create({ data: { userId: staff.id } });
+  await db.platformStaff.create({ data: { userId: staff.id, role: "ADMIN" } });
   const plan = await provisionCompany(
     moduleRegistry,
     staff.id,

@@ -187,7 +187,7 @@ async function newCompany(name: string) {
   await grantSeats(created.organizationId);
   // Inventory contracted, so floor permissions are really in use.
   const staff = await newUser(`Personal ${name}`);
-  await db.platformStaff.create({ data: { userId: staff.id } });
+  await db.platformStaff.create({ data: { userId: staff.id, role: "ADMIN" } });
   const plan = await provisionCompany(
     moduleRegistry,
     staff.id,

@@ -3,12 +3,16 @@ import "server-only";
 import { z } from "zod";
 
 import { dec, newId } from "@/lib";
-import { recordAuditEvent } from "@/platform/audit";
+import { recordAuditEvent, recordPlatformEvent } from "@/platform/audit";
+import { type StepUpField } from "@/platform/auth";
 import { invalidateEntitlements } from "@/platform/entitlements";
+import {
+  assertStaffPermission,
+  confirmStaffAction,
+  requestTrace,
+} from "@/platform/staff";
 import { isDemoCompany } from "@/platform/tenancy";
 import { LOCKING_TRANSACTION, db, forOrganization } from "@/server";
-
-import { isPlatformStaff } from "./provisioning";
 import { extendValidity, mexicoDay, shortenValidity } from "./validity";
 
 /**
@@ -211,7 +215,12 @@ export async function recordManualPayment(
   organizationId: string,
   input: PaymentInput,
 ): Promise<PaymentResult> {
-  if (!(await isPlatformStaff(staffUserId))) {
+  const staff = await assertStaffPermission(
+    staffUserId,
+    "console.payment.record",
+    { organizationId, action: "payment.record" },
+  );
+  if (!staff) {
     return { ok: false, fieldErrors: {}, formError: NOT_STAFF };
   }
   // WMS-44 (ADR 0089): a demonstration is never charged. The mark never
@@ -289,6 +298,22 @@ export async function recordManualPayment(
         byPlatformStaff: true,
       },
     });
+    const trace = await requestTrace();
+    await recordPlatformEvent(tx, {
+      actorUserId: staffUserId,
+      actorRole: staff.role,
+      action: "console.payment_recorded",
+      outcome: "SUCCESS",
+      organizationId,
+      target: { type: "manual_payment", id },
+      correlationId: trace.correlationId,
+      ipAddress: trace.ip,
+      metadata: {
+        importe: payment.amount,
+        meses: payment.months,
+        vigenciaHasta: after.toISOString(),
+      },
+    });
     return { paymentId: id, validUntil: after };
   });
 }
@@ -309,7 +334,12 @@ export async function reverseManualPayment(
   paymentId: string,
   reason: string,
 ): Promise<PaymentResult> {
-  if (!(await isPlatformStaff(staffUserId))) {
+  const staff = await assertStaffPermission(
+    staffUserId,
+    "console.payment.reverse",
+    { organizationId, action: "payment.reverse" },
+  );
+  if (!staff) {
     return { ok: false, fieldErrors: {}, formError: NOT_STAFF };
   }
   const parsedReason = reasonSchema.safeParse(String(reason ?? ""));
@@ -378,8 +408,81 @@ export async function reverseManualPayment(
         byPlatformStaff: true,
       },
     });
+    const trace = await requestTrace();
+    await recordPlatformEvent(tx, {
+      actorUserId: staffUserId,
+      actorRole: staff.role,
+      action: "console.payment_reversed",
+      outcome: "SUCCESS",
+      organizationId,
+      target: { type: "manual_payment", id: original.id },
+      reason: parsedReason.data,
+      correlationId: trace.correlationId,
+      ipAddress: trace.ip,
+      metadata: { meses: original.months, vigenciaHasta: after.toISOString() },
+    });
     return { paymentId: id, validUntil: after };
   });
+}
+
+/** What a critical console form adds: the password and a two-step code. */
+export type StaffConfirmation = { password: string; code: string };
+
+export type ConfirmedPaymentResult =
+  PaymentResult | { ok: false; stepUpError: string; stepUpField?: StepUpField };
+
+/**
+ * Registers a payment after confirming who is at the keyboard (ADR 0096).
+ * The only way the console screens register payments.
+ */
+export async function recordManualPaymentWithConfirmation(
+  staffUserId: string,
+  organizationId: string,
+  input: PaymentInput,
+  confirmation: StaffConfirmation,
+  headers: Headers,
+): Promise<ConfirmedPaymentResult> {
+  const confirmed = await confirmStaffAction(
+    staffUserId,
+    "console.payment.record",
+    confirmation,
+    headers,
+    { organizationId },
+  );
+  if (!confirmed.ok) {
+    return {
+      ok: false,
+      stepUpError: confirmed.error,
+      stepUpField: confirmed.field,
+    };
+  }
+  return recordManualPayment(staffUserId, organizationId, input);
+}
+
+/** Reverses a payment after confirming who is at the keyboard (ADR 0096). */
+export async function reverseManualPaymentWithConfirmation(
+  staffUserId: string,
+  organizationId: string,
+  paymentId: string,
+  reason: string,
+  confirmation: StaffConfirmation,
+  headers: Headers,
+): Promise<ConfirmedPaymentResult> {
+  const confirmed = await confirmStaffAction(
+    staffUserId,
+    "console.payment.reverse",
+    confirmation,
+    headers,
+    { organizationId },
+  );
+  if (!confirmed.ok) {
+    return {
+      ok: false,
+      stepUpError: confirmed.error,
+      stepUpField: confirmed.field,
+    };
+  }
+  return reverseManualPayment(staffUserId, organizationId, paymentId, reason);
 }
 
 export type ManualPaymentRow = {
@@ -399,12 +502,20 @@ export type ManualPaymentRow = {
 };
 
 /**
- * Payments of a company for the console, newest first. The caller is
- * platform staff (the console page checks it).
+ * Payments of a company for the console, newest first. Only for staff with
+ * `console.payment.read` (checked here too, ADR 0096); [] for anyone else.
  */
 export async function listManualPayments(
+  viewerUserId: string,
   organizationId: string,
 ): Promise<ManualPaymentRow[]> {
+  if (
+    !(await assertStaffPermission(viewerUserId, "console.payment.read", {
+      organizationId,
+    }))
+  ) {
+    return [];
+  }
   // shortcut: newest 100 without pages (about 12 a year per company); paginate if a company ever passes it.
   const rows = await forOrganization(
     String(organizationId),

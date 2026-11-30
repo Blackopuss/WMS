@@ -61,7 +61,7 @@ let staff = "";
 
 beforeAll(async () => {
   staff = (await newUser("Soporte")).id;
-  await db.platformStaff.create({ data: { userId: staff } });
+  await db.platformStaff.create({ data: { userId: staff, role: "ADMIN" } });
 });
 
 afterAll(async () => {
@@ -191,7 +191,9 @@ describe("creating a demonstration", () => {
 
   it("is never for an account of platform staff", async () => {
     const other = await newUser("Otra persona del personal");
-    await db.platformStaff.create({ data: { userId: other.id } });
+    await db.platformStaff.create({
+      data: { userId: other.id, role: "ADMIN" },
+    });
     const message = expect.stringContaining("personal de plataforma");
     expect(
       await previewDemoAccount(staff, { email: other.email }),
@@ -256,8 +258,10 @@ describe("creating a demonstration", () => {
 
     const audit = await listAuditTrail(organizationId);
     expect(audit.some((event) => event.action === "demo.created")).toBe(true);
-    const listed = await listCompaniesForStaff(company.name);
-    expect(listed.find((row) => row.id === organizationId)?.isDemo).toBe(true);
+    const listed = await listCompaniesForStaff(staff, { search: company.name });
+    expect(listed.rows.find((row) => row.id === organizationId)?.isDemo).toBe(
+      true,
+    );
   });
 
   it("creates one company at most when asked twice at once", async () => {

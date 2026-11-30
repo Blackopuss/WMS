@@ -2,14 +2,15 @@
 
 <!-- Generado por scripts/data-model.mjs a partir de prisma/schema.prisma. No editar a mano: correr `node scripts/data-model.mjs`. -->
 
-159 tablas en 33 áreas, en el orden de abajo. Para cada tabla: nombre del modelo de Prisma y de la tabla en MySQL, su comentario del esquema (en inglés, como el código), columnas, llaves únicas, índices y relaciones que guarda (las inversas se ven en la otra tabla). Un tipo con `?` admite `NULL`. Las reglas que viven en la base (`CHECK`, disparadores) están en `prisma/migrations/`, no en el esquema.
+160 tablas en 34 áreas, en el orden de abajo. Para cada tabla: nombre del modelo de Prisma y de la tabla en MySQL, su comentario del esquema (en inglés, como el código), columnas, llaves únicas, índices y relaciones que guarda (las inversas se ven en la otra tabla). Un tipo con `?` admite `NULL`. Las reglas que viven en la base (`CHECK`, disparadores) están en `prisma/migrations/`, no en el esquema.
 
 | Área | Tablas | Documento |
 | --- | --- | --- |
 | Plataforma › Cuentas y sesiones | 7 | [auth](modulos/auth.md) |
 | Plataforma › Empresas | 1 | [tenancy](modulos/tenancy.md) |
 | Plataforma › Equipo, permisos y alcance | 6 | [authorization](modulos/authorization.md) |
-| Plataforma › Plan, módulos y pagos | 11 | [billing](modulos/billing.md) |
+| Plataforma › Plan, módulos y pagos | 10 | [billing](modulos/billing.md) |
+| Plataforma › Personal y consola interna | 2 | [staff](modulos/staff.md) |
 | Plataforma › Derechos y cupos | 2 | [entitlements](modulos/entitlements.md) |
 | Plataforma › Bitácora | 3 | [audit](modulos/audit.md) |
 | Plataforma › Aceptación de documentos | 1 | [legal](modulos/legal.md) |
@@ -326,7 +327,7 @@ De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
 
 ## Plataforma › Plan, módulos y pagos
 
-Precios versionados, suscripción, pagos manuales y personal de plataforma. `checkout_order`, `promo_code` y `payment_event` quedan como historial del cobro en línea (ADR 0037): nada las escribe.
+Precios versionados, suscripción y pagos manuales. `checkout_order`, `promo_code` y `payment_event` quedan como historial del cobro en línea (ADR 0037): nada las escribe.
 
 Documento: [modulos/billing.md](modulos/billing.md).
 
@@ -450,20 +451,6 @@ De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
 - Índices: (`organizationId`, `reference`); (`organizationId`, `createdAt`).
 - Relaciones: `reverses` → `ManualPayment` por (`organizationId`, `reversesPaymentId`) (al borrar: Restrict).
 
-### PlatformStaff · `platform_staff`
-
-People of our own team who may use the internal console (assign plans and modules to any company). Rows are written only with `npm run staff -- add <correo>` by someone with database access; there is no screen to grant it. MFA is mandatory for them.
-
-No es de una empresa (sin `organizationId`).
-
-| Columna | Tipo | Por omisión | Nota |
-| --- | --- | --- | --- |
-| `userId` | `String · Char(36)` |  | llave primaria |
-| `createdAt` | `DateTime · DateTime(3)` | `now()` |  |
-| `disabledAt` | `DateTime? · DateTime(3)` |  | Set when access is withdrawn; the row stays as a record. |
-
-- Relaciones: `user` → `User` por `userId` (al borrar: Cascade).
-
 ### DemoCompany · `demo_company`
 
 How a demonstration company was prepared (WMS-44, ADR 0089): one row per demonstration, written by the console and the worker only.
@@ -569,6 +556,54 @@ No es de una empresa (sin `organizationId`).
 - `CheckoutStatus`: `PENDING`, `PAID`, `FAILED`, `EXPIRED`.
 - `ManualPaymentKind`: `PAYMENT`, `REVERSAL`.
 - `DemoCompanyStatus`: `PREPARING`, `READY`, `FAILED`.
+
+## Plataforma › Personal y consola interna
+
+Personal de plataforma con su rol (ADMIN, SUPPORT, BILLING, VIEWER) y la bitácora de plataforma, solo de agregar (WMS-105, ADR 0096). No son tablas de empresa.
+
+Documento: [modulos/staff.md](modulos/staff.md).
+
+### PlatformStaff · `platform_staff`
+
+No es de una empresa (sin `organizationId`).
+
+| Columna | Tipo | Por omisión | Nota |
+| --- | --- | --- | --- |
+| `userId` | `String · Char(36)` |  | llave primaria |
+| `role` | `PlatformStaffRole` | `VIEWER` | Least privilege when nothing says otherwise (WMS-105); only the command line changes it. |
+| `createdAt` | `DateTime · DateTime(3)` | `now()` |  |
+| `disabledAt` | `DateTime? · DateTime(3)` |  | Set when access is withdrawn; the row stays as a record. |
+
+- Relaciones: `user` → `User` por `userId` (al borrar: Cascade).
+
+### PlatformAuditEvent · `platform_audit_event`
+
+What the platform staff does in the internal console (WMS-105, ADR 0096). Not a company table: the company of the event goes in `eventOrganizationId` (no foreign key, like `security_event`). Append-only (triggers reject UPDATE and DELETE).
+
+No es de una empresa (sin `organizationId`).
+
+| Columna | Tipo | Por omisión | Nota |
+| --- | --- | --- | --- |
+| `id` | `String · Char(36)` |  | llave primaria |
+| `actorUserId` | `String? · Char(36)` |  | Null for the command line or the system. No foreign key: the history outlives accounts. |
+| `actorRole` | `String? · VarChar(16)` |  |  |
+| `action` | `String · VarChar(80)` |  |  |
+| `outcome` | `PlatformAuditOutcome` |  |  |
+| `targetType` | `String? · VarChar(40)` |  |  |
+| `targetId` | `String? · VarChar(64)` |  |  |
+| `eventOrganizationId` | `String? · Char(36)` |  |  |
+| `reason` | `String? · VarChar(500)` |  |  |
+| `correlationId` | `String · Char(36)` |  | Same value for everything one request did. |
+| `metadata` | `Json?` |  |  |
+| `ipAddress` | `String? · VarChar(64)` |  |  |
+| `createdAt` | `DateTime · DateTime(3)` | `now()` |  |
+
+- Índices: (`createdAt`, `id`); (`outcome`, `createdAt`); (`eventOrganizationId`, `createdAt`); (`actorUserId`, `createdAt`).
+
+#### Enumeraciones de Plataforma › Personal y consola interna
+
+- `PlatformStaffRole`: `ADMIN`, `SUPPORT`, `BILLING`, `VIEWER`.
+- `PlatformAuditOutcome`: `SUCCESS`, `DENIED`, `FAILED`.
 
 ## Plataforma › Derechos y cupos
 

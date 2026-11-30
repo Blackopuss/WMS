@@ -7,6 +7,7 @@ import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+import { StepUpFields } from "../../step-up-fields";
 import type { PaymentState, ReversalState } from "./actions";
 
 const FIELD_ORDER = [
@@ -65,8 +66,15 @@ export function PaymentForm({
 
   useEffect(() => {
     const first = FIELD_ORDER.find((field) => state.fieldErrors[field]);
-    if (first)
+    if (first) {
       formRef.current?.querySelector<HTMLElement>(`#${first}`)?.focus();
+    } else if (state.stepUpError) {
+      formRef.current
+        ?.querySelector<HTMLElement>(
+          `#pago-${state.stepUpField === "password" ? "password" : "code"}`,
+        )
+        ?.focus();
+    }
   }, [state]);
 
   return (
@@ -182,6 +190,7 @@ export function PaymentForm({
             />
           )}
         </FormField>
+        <StepUpFields idPrefix="pago" state={state} key={`pago-${attempt}`} />
         <Button type="submit" disabled={pending}>
           {pending && <Loader2 aria-hidden="true" className="animate-spin" />}
           {pending ? "Registrando…" : "Registrar pago"}
@@ -225,6 +234,11 @@ export function ReversePaymentForm({
             />
           )}
         </FormField>
+        <StepUpFields
+          idPrefix={`anular-${id}`}
+          state={state}
+          key={`anular-${id}-${JSON.stringify(state)}`}
+        />
         <Button type="submit" variant="destructive" disabled={pending}>
           {pending && <Loader2 aria-hidden="true" className="animate-spin" />}
           {pending ? "Anulando…" : "Anular"}

@@ -36,7 +36,7 @@ beforeAll(async () => {
       emailVerified: true,
     },
   });
-  await db.platformStaff.create({ data: { userId: staff.id } });
+  await db.platformStaff.create({ data: { userId: staff.id, role: "ADMIN" } });
   const created = await createOrganization(owner.id, {
     name: "Ferretería de unidades",
     timeZone: "",

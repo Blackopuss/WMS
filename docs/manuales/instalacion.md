@@ -40,7 +40,7 @@ Internet ──HTTPS──► Caddy (certificado Let's Encrypt)
 3. **Guardar los secretos en GitHub**: `DEPLOY_HOST`, `DEPLOY_SSH_KEY` y `DEPLOY_KNOWN_HOSTS`.
 4. **Primer despliegue**: llevar a la rama `produccion` un commit que ya pasó la integración continua en `pruebas`. El workflow «Desplegar» arranca solo.
 5. **Probar el correo** con `almacen correo:prueba tu@correo.mx`.
-6. **Crear tu cuenta y tu empresa** en el sitio, y darte acceso a la consola interna con `almacen staff add tu@correo.mx`.
+6. **Crear tu cuenta y tu empresa** en el sitio, y darte acceso a la consola interna con `almacen staff add tu@correo.mx ADMIN` (roles: ADMIN, SUPPORT, BILLING, VIEWER; ADR 0096).
 7. **Guardar `BETTER_AUTH_SECRET`** (está en `.env.local`) en tu gestor de contraseñas. Cifra la verificación en dos pasos de todos: si se pierde o se cambia, nadie con dos pasos puede entrar.
 
 ## Después de instalar (recomendado antes de que lo use alguien)

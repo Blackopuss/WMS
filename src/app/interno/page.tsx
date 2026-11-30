@@ -1,45 +1,82 @@
-import { Building2, ChevronRight, Search } from "lucide-react";
+import { LifeBuoy } from "lucide-react";
 import Link from "next/link";
 
-import { EmptyState, PageContainer, PageHeader } from "@/components/states";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { formatDate, formatDateTime } from "@/lib";
+import { PageContainer, PageHeader } from "@/components/states";
+import { formatDateTime } from "@/lib";
 import { listOpenSupportAccess } from "@/platform/authorization";
 import {
-  listCompaniesForStaff,
-  requirePlatformStaff,
+  COMPANY_STATE_LABELS,
+  getConsoleOverview,
+  type CompanyState,
 } from "@/platform/billing";
+import { checkHealth, type CheckState, type Health } from "@/platform/ops";
+import { requireStaff } from "@/platform/staff";
 
 import { EnterSupport } from "./enter-support";
 
-/** Companies to provision (MOD-09). */
-export default async function InternoPage({
-  searchParams,
-}: PageProps<"/interno">) {
-  await requirePlatformStaff();
-  const { q } = await searchParams;
-  const search = typeof q === "string" ? q : "";
-  const [companies, support] = await Promise.all([
-    listCompaniesForStaff(search),
-    listOpenSupportAccess(),
+const CHECK_LABELS: Record<keyof Health["checks"], string> = {
+  database: "Base de datos",
+  worker: "Worker de la cola",
+  queue: "Cola de trabajos",
+  backup: "Respaldo diario",
+  errors: "Errores del servidor",
+  storage: "Almacenamiento de archivos",
+};
+
+const STATE_TEXT: Record<CheckState, string> = {
+  ok: "Correcto",
+  falla: "Falla",
+  sin_configurar: "Sin configurar",
+};
+
+const STATE_CLASS: Record<CheckState, string> = {
+  ok: "text-success",
+  falla: "text-destructive",
+  sin_configurar: "text-muted-foreground",
+};
+
+/** Order of the company indicators; each opens the list with its filter. */
+const INDICATORS: CompanyState[] = [
+  "vigente",
+  "por_vencer",
+  "vencida",
+  "sin_plan",
+  "demostracion",
+  "soporte",
+];
+
+/**
+ * Dashboard of the internal console (WMS-105, ADR 0096): commercial state
+ * of the companies counted in the database and the health of the shared
+ * installation, each with the moment it was read. No invented figures.
+ */
+export default async function InternoPage() {
+  const staff = await requireStaff("console.dashboard.read");
+  const seesCompanies = staff.can("console.company.read");
+  const seesHealth = staff.can("console.health.read");
+  const entersSupport = staff.can("console.support.enter");
+  const [overview, health, support] = await Promise.all([
+    seesCompanies ? getConsoleOverview(staff.userId) : null,
+    seesHealth ? checkHealth() : null,
+    entersSupport ? listOpenSupportAccess(staff.userId) : [],
   ]);
+  const healthAt = new Date();
 
   return (
     <PageContainer>
-      <title>Empresas · Consola interna</title>
-      <PageHeader
-        title="Empresas"
-        description="Asigna el plan de cada empresa: cupo de productos, usuarios, módulos y vigencia."
-      />
-      {/* Companies whose titular opened support access (PIL-12). */}
-      {support.length > 0 && (
+      <title>Inicio · Consola interna</title>
+      <PageHeader title="Inicio" />
+
+      {entersSupport && support.length > 0 && (
         <section
           aria-labelledby="soporte-abierto"
           className="rounded-xl border bg-card"
         >
-          <h2 id="soporte-abierto" className="border-b p-4 font-medium sm:px-5">
+          <h2
+            id="soporte-abierto"
+            className="flex items-center gap-2 border-b p-4 font-medium sm:px-5"
+          >
+            <LifeBuoy aria-hidden="true" className="size-4" />
             Piden soporte
           </h2>
           <ul className="divide-y">
@@ -49,7 +86,9 @@ export default async function InternoPage({
                 className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5"
               >
                 <span className="min-w-0">
-                  <span className="block font-medium">{row.name}</span>
+                  <span className="block font-medium [overflow-wrap:anywhere]">
+                    {row.name}
+                  </span>
                   <span className="block text-sm text-muted-foreground">
                     Acceso abierto hasta el {formatDateTime(row.until)}
                   </span>
@@ -63,58 +102,80 @@ export default async function InternoPage({
           </ul>
         </section>
       )}
-      <form
-        role="search"
-        className="flex flex-col gap-2 sm:flex-row sm:items-end"
-      >
-        <div className="flex-1 space-y-2">
-          <Label htmlFor="q">Buscar por nombre o correo del titular</Label>
-          <Input
-            id="q"
-            name="q"
-            type="search"
-            defaultValue={search}
-            autoComplete="off"
-            maxLength={120}
-          />
-        </div>
-        <Button type="submit" variant="outline">
-          <Search aria-hidden="true" data-icon="inline-start" />
-          Buscar
-        </Button>
-      </form>
 
-      {companies.length === 0 ? (
-        <EmptyState
-          icon={Building2}
-          title="Sin resultados"
-          description="No hay empresas con ese nombre o correo."
-        />
-      ) : (
-        <section aria-label="Empresas" className="rounded-xl border bg-card">
-          <ul className="divide-y">
-            {companies.map((company) => (
-              <li key={company.id}>
+      {overview && (
+        <section aria-labelledby="empresas" className="space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="empresas" className="text-lg font-medium">
+              Empresas
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Contado el {formatDateTime(overview.countedAt)} ·{" "}
+              <Link
+                href="/interno/empresas"
+                className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 sm:min-h-0"
+              >
+                {overview.total.toLocaleString("es-MX")} en total
+              </Link>
+            </p>
+          </div>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {INDICATORS.map((state) => (
+              <li key={state}>
                 <Link
-                  href={`/interno/empresas/${company.id}`}
-                  className="flex min-h-11 items-center gap-3 p-4 transition-colors outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-5"
+                  href={`/interno/empresas?estado=${state}`}
+                  className="flex min-h-24 flex-col justify-between rounded-xl border bg-card p-4 outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 sm:p-5"
                 >
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-medium">{company.name}</span>
-                    <span className="block text-sm [overflow-wrap:anywhere] text-muted-foreground">
-                      {company.isDemo && "Demostración · "}
-                      {company.ownerName} · {company.ownerEmail} · desde el{" "}
-                      {formatDate(company.createdAt)}
-                    </span>
+                  <span className="text-sm text-muted-foreground">
+                    {COMPANY_STATE_LABELS[state]}
                   </span>
-                  <ChevronRight
-                    aria-hidden="true"
-                    className="size-5 shrink-0 text-muted-foreground"
-                  />
+                  <span className="text-3xl font-semibold tabular-nums">
+                    {overview[state].toLocaleString("es-MX")}
+                  </span>
                 </Link>
               </li>
             ))}
           </ul>
+          <p className="text-sm text-muted-foreground">
+            Por vencer: el plan termina en los próximos 15 días. Todas las
+            empresas comparten una sola instalación.
+          </p>
+        </section>
+      )}
+
+      {health && (
+        <section
+          aria-labelledby="instalacion"
+          className="rounded-xl border bg-card"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b p-4 sm:px-5">
+            <h2 id="instalacion" className="font-medium">
+              Instalación
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Consultado el {formatDateTime(healthAt)}
+            </p>
+          </div>
+          <dl className="divide-y">
+            {(Object.keys(CHECK_LABELS) as (keyof Health["checks"])[]).map(
+              (check) => (
+                <div
+                  key={check}
+                  className="flex items-center justify-between gap-3 p-4 sm:px-5"
+                >
+                  <dt>{CHECK_LABELS[check]}</dt>
+                  <dd
+                    className={`font-medium ${STATE_CLASS[health.checks[check]]}`}
+                  >
+                    {STATE_TEXT[health.checks[check]]}
+                  </dd>
+                </div>
+              ),
+            )}
+          </dl>
+          <p className="border-t p-4 text-sm text-muted-foreground sm:px-5">
+            CPU, memoria y disco se agregan con el monitoreo (WMS-109).
+          </p>
         </section>
       )}
     </PageContainer>

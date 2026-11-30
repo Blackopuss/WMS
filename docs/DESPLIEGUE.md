@@ -136,7 +136,7 @@ En el servidor, esta llave solo puede desplegar: no abre una terminal.
 6. Abre `https://almacen.mx`, crea tu cuenta y tu empresa, y date acceso a la consola interna:
 
    ```bash
-   almacen staff add tu@correo.mx
+   almacen staff add tu@correo.mx ADMIN
    ```
 
 **Alternativa sin GitHub Actions:** instala con `--repo git@github.com:Blackopuss/WMS.git` y agrega en GitHub la _deploy key_ de solo lectura que muestra el instalador. Después despliega en el servidor con `sudo -u almacen /usr/local/lib/almacen/desplegar`, que compila ahí mismo. Con 4 GB funciona, pero tarda más y aprieta la memoria.

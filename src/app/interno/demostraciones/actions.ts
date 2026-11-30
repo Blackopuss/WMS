@@ -33,7 +33,7 @@ export async function createDemoAction(
   _prev: DemoState,
   formData: FormData,
 ): Promise<DemoState> {
-  const staff = await requirePlatformStaff();
+  const staff = await requirePlatformStaff("console.demo.create");
   const values = {
     email: String(formData.get("email") ?? ""),
     name: String(formData.get("name") ?? ""),
