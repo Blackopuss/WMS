@@ -1,6 +1,6 @@
 # Documentación para clientes
 
-Guías en PDF para enseñar a usar el WMS. Entrega a cada persona la 01, la 02 y la de su rol.
+Guías en PDF para enseñar a usar WARESYS. Entrega a cada persona la 01, la 02 y la de su rol.
 
 | Archivo | Contenido |
 | --- | --- |

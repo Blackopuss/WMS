@@ -658,9 +658,9 @@ export function webhookDeliveryHandler(
         url: endpoint.url,
         body,
         headers: {
-          "wms-event-id": event.id,
-          "wms-event-type": event.type,
-          "wms-signature": signatureHeader(
+          "waresys-event-id": event.id,
+          "waresys-event-type": event.type,
+          "waresys-signature": signatureHeader(
             secrets,
             Math.floor(now.getTime() / 1000),
             body,

@@ -65,7 +65,7 @@ export function decryptSecret(stored: string): string {
 }
 
 /**
- * The `WMS-Signature` header: `t=<unix seconds>,v1=<hex>` with one `v1`
+ * The `Waresys-Signature` header: `t=<unix seconds>,v1=<hex>` with one `v1`
  * per secret in force (two while a change of secret is overlapping). Each
  * is HMAC-SHA256 of «<t>.<body>».
  */

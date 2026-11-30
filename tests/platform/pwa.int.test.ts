@@ -42,8 +42,8 @@ describe("installable app", () => {
   it("describes the app in Spanish with the brand colors and icons", () => {
     const app = manifest();
     expect(app).toMatchObject({
-      name: "WMS",
-      short_name: "WMS",
+      name: "WARESYS",
+      short_name: "WARESYS",
       lang: "es-MX",
       start_url: "/inicio",
       scope: "/",

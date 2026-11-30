@@ -1,4 +1,4 @@
-# WMS modular multiempresa
+# WARESYS: WMS modular multiempresa
 
 Plataforma WMS empresarial para cualquier industria: un solo núcleo, configurable por empresa y con módulos que se activan por separado. El rumbo está en las [instrucciones del fundador](docs/INSTRUCCIONES_WMS.md), que mandan sobre todo lo demás; ver también [Estado del WMS](docs/ESTADO_WMS.md) (lo que hay y lo que falta), [Plan WMS v3](docs/PLAN_WMS_V3.md) y la [especificación](docs/ESPECIFICACION_WMS_v5.md).
 

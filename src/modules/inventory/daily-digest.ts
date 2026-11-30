@@ -240,7 +240,7 @@ export async function digestSections(
         // «Por caducar» lists the warehouse the person works in.
         ...(reached.length > 1
           ? {
-              note: `Para verlos en WMS, cambia a ${facility.name} desde el menú.`,
+              note: `Para verlos en WARESYS, cambia a ${facility.name} desde el menú.`,
             }
           : {}),
       });

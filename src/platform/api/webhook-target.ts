@@ -174,7 +174,7 @@ export function checkWebhookUrl(value: string): UrlCheck {
     return { ok: false, reason: "Usa una dirección pública de internet." };
   }
   if (host.toLowerCase() === ownHost()) {
-    return { ok: false, reason: "No uses la dirección del propio WMS." };
+    return { ok: false, reason: "No uses la dirección de WARESYS." };
   }
   if (isIP(host) !== 0 && isBlockedAddress(host)) {
     return {

@@ -11,12 +11,12 @@ export function verificationEmail(input: {
 }): EmailMessage {
   return {
     to: input.to,
-    subject: "Confirma tu correo para WMS",
+    subject: "Confirma tu correo para WARESYS",
     actionUrl: input.url,
     text: [
       `Hola, ${input.name}:`,
       "",
-      "Para activar tu cuenta de WMS, abre este enlace y entra con la contraseña que elegiste:",
+      "Para activar tu cuenta de WARESYS, abre este enlace y entra con la contraseña que elegiste:",
       input.url,
       "",
       `El enlace vence en ${input.hours} horas.`,
@@ -37,7 +37,7 @@ export function existingAccountEmail(input: {
     text: [
       `Hola, ${input.name}:`,
       "",
-      "Recibimos un intento de crear una cuenta nueva de WMS con este correo, pero ya tienes una.",
+      "Recibimos un intento de crear una cuenta nueva de WARESYS con este correo, pero ya tienes una.",
       "Si fuiste tú, inicia sesión con tu cuenta actual:",
       input.signInUrl,
       "Si no recuerdas su contraseña (o no la elegiste tú), usa «¿Olvidaste tu contraseña?» en esa pantalla.",
@@ -55,12 +55,12 @@ export function passwordResetEmail(input: {
 }): EmailMessage {
   return {
     to: input.to,
-    subject: "Restablece tu contraseña de WMS",
+    subject: "Restablece tu contraseña de WARESYS",
     actionUrl: input.url,
     text: [
       `Hola, ${input.name}:`,
       "",
-      "Recibimos una solicitud para restablecer la contraseña de tu cuenta de WMS. Elige una nueva con este enlace:",
+      "Recibimos una solicitud para restablecer la contraseña de tu cuenta de WARESYS. Elige una nueva con este enlace:",
       input.url,
       "",
       `El enlace vence en ${input.minutes} minutos y solo funciona una vez.`,
@@ -76,12 +76,12 @@ export function passwordChangedEmail(input: {
 }): EmailMessage {
   return {
     to: input.to,
-    subject: "Tu contraseña de WMS cambió",
+    subject: "Tu contraseña de WARESYS cambió",
     actionUrl: input.recoverUrl,
     text: [
       `Hola, ${input.name}:`,
       "",
-      "La contraseña de tu cuenta de WMS se acaba de cambiar y cerramos todas tus sesiones abiertas.",
+      "La contraseña de tu cuenta de WARESYS se acaba de cambiar y cerramos todas tus sesiones abiertas.",
       "",
       "Si no fuiste tú, restablécela de inmediato con este enlace:",
       input.recoverUrl,
@@ -99,7 +99,7 @@ export function mfaEnabledEmail(input: {
     text: [
       `Hola, ${input.name}:`,
       "",
-      "Tu cuenta de WMS ahora pide un código de tu app de autenticación además de tu contraseña.",
+      "Tu cuenta de WARESYS ahora pide un código de tu app de autenticación además de tu contraseña.",
       "",
       "Si no fuiste tú, cambia tu contraseña de inmediato y escríbenos.",
     ].join("\n"),
@@ -117,7 +117,7 @@ export function backupCodeUsedEmail(input: {
     text: [
       `Hola, ${input.name}:`,
       "",
-      "Se inició sesión en tu cuenta de WMS con un código de recuperación. Ese código ya no sirve.",
+      "Se inició sesión en tu cuenta de WARESYS con un código de recuperación. Ese código ya no sirve.",
       input.left === 1
         ? "Te queda 1 código de recuperación."
         : `Te quedan ${input.left} códigos de recuperación.`,
@@ -138,7 +138,7 @@ export function backupCodesRegeneratedEmail(input: {
     text: [
       `Hola, ${input.name}:`,
       "",
-      "Se generaron nuevos códigos de recuperación para tu cuenta de WMS. Los anteriores ya no sirven.",
+      "Se generaron nuevos códigos de recuperación para tu cuenta de WARESYS. Los anteriores ya no sirven.",
       "",
       "Si no fuiste tú, cambia tu contraseña de inmediato.",
     ].join("\n"),
@@ -155,7 +155,7 @@ export function mfaDisabledEmail(input: {
     text: [
       `Hola, ${input.name}:`,
       "",
-      "Tu cuenta de WMS ya no pide un código de tu app al iniciar sesión.",
+      "Tu cuenta de WARESYS ya no pide un código de tu app al iniciar sesión.",
       "",
       "Si no fuiste tú, cambia tu contraseña de inmediato y vuelve a activarla en Configuración → Seguridad.",
     ].join("\n"),
@@ -173,12 +173,12 @@ export function invitationEmail(input: {
   return {
     to: input.to,
     // Names are written by people: one line, bounded (security audit).
-    subject: `${oneLine(input.inviterName, 60)} te invitó a ${oneLine(input.organizationName, 80)} en WMS`,
+    subject: `${oneLine(input.inviterName, 60)} te invitó a ${oneLine(input.organizationName, 80)} en WARESYS`,
     actionUrl: input.url,
     text: [
       "Hola:",
       "",
-      `${input.inviterName} te invitó a trabajar en «${input.organizationName}» en WMS como ${input.roleLabels.join(" y ")}.`,
+      `${input.inviterName} te invitó a trabajar en «${input.organizationName}» en WARESYS como ${input.roleLabels.join(" y ")}.`,
       "Acepta la invitación con este enlace:",
       input.url,
       "",
@@ -212,15 +212,15 @@ export function demoCompanyEmail(input: {
   const company = oneLine(input.organizationName, 100);
   return {
     to: input.to,
-    subject: "Te preparamos una empresa de demostración en WMS",
+    subject: "Te preparamos una empresa de demostración en WARESYS",
     text: [
       `Hola, ${oneLine(input.name, 100)}:`,
       "",
-      `Te preparamos «${company}», una empresa de demostración de WMS con datos ficticios para que conozcas el sistema. Entra como siempre con tu correo y tu contraseña.`,
+      `Te preparamos «${company}», una empresa de demostración de WARESYS con datos ficticios para que conozcas el sistema. Entra como siempre con tu correo y tu contraseña.`,
       "",
       `Está disponible ${input.days} días; después queda en solo lectura. En ella no se registran pagos, las órdenes de compra no se mandan por correo y no hay API ni webhooks.`,
       "",
-      "Esta cuenta queda ligada a la demostración: si después contratas WMS, tu empresa real se crea con otra cuenta (otro correo).",
+      "Esta cuenta queda ligada a la demostración: si después contratas WARESYS, tu empresa real se crea con otra cuenta (otro correo).",
       "",
       `Si no pediste una demostración, escríbenos a ${input.contactEmail}.`,
     ].join("\n"),
@@ -259,7 +259,7 @@ export function purchaseOrderEmail(input: {
       "",
       `Para confirmarla o si tienes dudas, responde a este correo: le llega a ${oneLine(input.sender.name, 120)} (${input.sender.email}).`,
       "",
-      `Este mensaje se envió desde WMS a nombre de ${company}. Si no esperabas esta orden, ignora el mensaje.`,
+      `Este mensaje se envió desde WARESYS a nombre de ${company}. Si no esperabas esta orden, ignora el mensaje.`,
     ].join("\n"),
   };
 }
@@ -333,7 +333,7 @@ export function noticeEmail(input: {
     input.more > 0
       ? `Y ${input.more} ${input.more === 1 ? "aviso más" : "avisos más"}`
       : null;
-  const why = "Recibes este correo porque lo pediste en WMS.";
+  const why = "Recibes este correo porque lo pediste en WARESYS.";
   return {
     to: input.to,
     subject,
@@ -444,7 +444,7 @@ export function dailyDigestEmail(input: {
 }): EmailMessage {
   const company = oneLine(input.organizationName, 80);
   const subject = `${company}: resumen del ${oneLine(input.dayLabel, 40)}`;
-  const why = "Recibes este resumen porque lo pediste en WMS.";
+  const why = "Recibes este resumen porque lo pediste en WARESYS.";
   const blocks: HtmlBlock[] = [
     { kind: "paragraph", text: "Hola:" },
     { kind: "paragraph", text: `Esto pide atención hoy en ${company}:` },
@@ -457,7 +457,7 @@ export function dailyDigestEmail(input: {
     });
     blocks.push({
       kind: "link",
-      text: section.more > 0 ? `Y ${section.more} más` : "Ver en WMS",
+      text: section.more > 0 ? `Y ${section.more} más` : "Ver en WARESYS",
       url: section.url,
     });
     if (section.note) {
@@ -478,7 +478,7 @@ export function dailyDigestEmail(input: {
         ...section.lines.map((line) => `- ${oneLine(line, 300)}`),
         section.more > 0
           ? `Y ${section.more} más: ${section.url}`
-          : `Ver en WMS: ${section.url}`,
+          : `Ver en WARESYS: ${section.url}`,
         ...(section.note ? [oneLine(section.note, 200)] : []),
       ]),
       "",
@@ -532,9 +532,9 @@ export function accessAlertEmail(input: {
       : [];
   const body: Record<AccessAlertKind, { subject: string; lines: string[] }> = {
     new_device: {
-      subject: "Nuevo inicio de sesión en tu cuenta de WMS",
+      subject: "Nuevo inicio de sesión en tu cuenta de WARESYS",
       lines: [
-        `Se inició sesión en tu cuenta de WMS desde un dispositivo o navegador que no habías usado: ${device}.`,
+        `Se inició sesión en tu cuenta de WARESYS desde un dispositivo o navegador que no habías usado: ${device}.`,
         when,
         ...ip,
         "",
@@ -543,9 +543,9 @@ export function accessAlertEmail(input: {
       ],
     },
     password_new_device: {
-      subject: "Alguien escribió tu contraseña de WMS",
+      subject: "Alguien escribió tu contraseña de WARESYS",
       lines: [
-        `Alguien escribió bien tu contraseña de WMS desde un dispositivo o navegador que no habías usado (${device}), pero no pasó el código de verificación.`,
+        `Alguien escribió bien tu contraseña de WARESYS desde un dispositivo o navegador que no habías usado (${device}), pero no pasó el código de verificación.`,
         when,
         ...ip,
         "",
@@ -554,9 +554,9 @@ export function accessAlertEmail(input: {
       ],
     },
     failed_attempts: {
-      subject: "Intentos fallidos de entrar a tu cuenta de WMS",
+      subject: "Intentos fallidos de entrar a tu cuenta de WARESYS",
       lines: [
-        "Hubo muchos intentos fallidos de entrar a tu cuenta de WMS y la bloqueamos un rato para protegerla.",
+        "Hubo muchos intentos fallidos de entrar a tu cuenta de WARESYS y la bloqueamos un rato para protegerla.",
         when,
         "",
         "Si fuiste tú, espera unos minutos e inténtalo de nuevo.",
@@ -564,9 +564,9 @@ export function accessAlertEmail(input: {
       ],
     },
     code_locked: {
-      subject: "Alguien tiene tu contraseña de WMS",
+      subject: "Alguien tiene tu contraseña de WARESYS",
       lines: [
-        "Alguien escribió bien tu contraseña de WMS pero falló muchas veces el código de verificación, y bloqueamos tu cuenta un rato.",
+        "Alguien escribió bien tu contraseña de WARESYS pero falló muchas veces el código de verificación, y bloqueamos tu cuenta un rato.",
         when,
         "",
         "Si fuiste tú, espera unos minutos e inténtalo de nuevo.",
@@ -574,7 +574,7 @@ export function accessAlertEmail(input: {
       ],
     },
     pin_locked: {
-      subject: "Bloqueamos tu PIN de WMS",
+      subject: "Bloqueamos tu PIN de WARESYS",
       lines: [
         "Alguien escribió muchas veces un PIN equivocado a tu nombre en una terminal compartida y lo bloqueamos un rato. Tu cuenta y tu contraseña no cambiaron.",
         when,
@@ -601,7 +601,7 @@ export function accessAlertEmail(input: {
 
 /**
  * Transfer of the company (WMS-90, ADR 0090). Security mail with no link at
- * all: the person goes to WMS by themselves. Names are written by people,
+ * all: the person goes to WARESYS by themselves. Names are written by people,
  * so they go on one line and bounded.
  */
 export function ownershipEmail(input: {
@@ -621,15 +621,15 @@ export function ownershipEmail(input: {
         lines: [
           `Ofreciste la titularidad de ${company} a ${other}. Nada cambia hasta que acepte.`,
           "",
-          "Si no fuiste tú, entra a WMS, cancela la oferta en Configuración › Titularidad de la empresa y cambia tu contraseña de inmediato.",
+          "Si no fuiste tú, entra a WARESYS, cancela la oferta en Configuración › Titularidad de la empresa y cambia tu contraseña de inmediato.",
         ],
       },
       offered_to_you: {
         subject: `${other} te ofrece la titularidad de ${company}`,
         lines: [
-          `${other} te ofrece la titularidad de ${company} en WMS.`,
+          `${other} te ofrece la titularidad de ${company} en WARESYS.`,
           "",
-          "Para aceptarla o rechazarla, entra a WMS y ve a Configuración › Titularidad de la empresa. Este correo no trae enlaces a propósito.",
+          "Para aceptarla o rechazarla, entra a WARESYS y ve a Configuración › Titularidad de la empresa. Este correo no trae enlaces a propósito.",
         ],
       },
       you_gave: {
@@ -645,7 +645,7 @@ export function ownershipEmail(input: {
         lines: [
           `Aceptaste la titularidad de ${company}, que te ofreció ${other}.`,
           "",
-          "Si no fuiste tú, cambia tu contraseña de inmediato y comunícate con el equipo de WMS.",
+          "Si no fuiste tú, cambia tu contraseña de inmediato y comunícate con el equipo de WARESYS.",
         ],
       },
     };

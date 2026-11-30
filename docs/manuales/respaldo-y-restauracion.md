@@ -1,6 +1,6 @@
 # Manual de respaldo y restauración
 
-Para quien administra el servidor. Resumen operativo; los comandos completos están en [docs/DESPLIEGUE.md](../DESPLIEGUE.md) (secciones «Restaurar un respaldo» y «Archivos en Cloudflare R2»). **Hoy no hay servidor de producción**: lo que sigue está probado en un Ubuntu limpio por CI, no en un servidor real del WMS. Lo de **Cloudflare R2 no está probado contra una cuenta real**.
+Para quien administra el servidor. Resumen operativo; los comandos completos están en [docs/DESPLIEGUE.md](../DESPLIEGUE.md) (secciones «Restaurar un respaldo» y «Archivos en Cloudflare R2»). **Hoy no hay servidor de producción**: lo que sigue está probado en un Ubuntu limpio por CI, no en un servidor real de WARESYS. Lo de **Cloudflare R2 no está probado contra una cuenta real**.
 
 ## Qué se respalda
 

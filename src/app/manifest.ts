@@ -3,15 +3,15 @@ import type { MetadataRoute } from "next";
 import { MANIFEST_ICONS, PWA_COLORS } from "@/lib";
 
 /**
- * Web app manifest (WMS-35, ADR 0049): installs as «WMS» and opens the app
+ * Web app manifest (WMS-35, ADR 0049): installs as «WARESYS» and opens the app
  * (without a session /inicio sends people to /ingresar). One color only:
  * the light background; the dark one comes from viewport.themeColor.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/inicio",
-    name: "WMS",
-    short_name: "WMS",
+    name: "WARESYS",
+    short_name: "WARESYS",
     description: "Gestión de almacenes.",
     lang: "es-MX",
     dir: "ltr",

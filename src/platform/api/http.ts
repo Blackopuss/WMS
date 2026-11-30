@@ -542,7 +542,7 @@ export function buildOpenApiDocument(routes: readonly ApiRoute[]) {
   return {
     openapi: "3.1.0",
     info: {
-      title: "WMS API",
+      title: "WARESYS API",
       version: API_VERSION,
       description:
         "API REST por empresa. Cada llave actúa por quien la creó, con solo las capacidades que se le dieron. Cantidades como texto decimal y fechas en UTC (ISO 8601). Las listas se paginan con `page` (25 por página); una página fuera de rango devuelve la última.",

@@ -1,11 +1,11 @@
 ---
-title: "Qué es el WMS y cómo funciona"
+title: "Qué es WARESYS y cómo funciona"
 subtitle: "Guía 00 · Introducción para todas las personas de tu empresa"
 ---
 
-# Para qué sirve el WMS
+# Para qué sirve WARESYS
 
-El WMS es un sistema de gestión de almacenes. Sirve para saber, en cualquier momento, **qué tienes, en qué cantidad, en qué lugar del almacén, en qué condición está y quién lo movió**. Todo lo que entra, sale o cambia de lugar se registra, de modo que el inventario del sistema coincide con lo que hay en las estanterías.
+WARESYS es un sistema de gestión de almacenes. Sirve para saber, en cualquier momento, **qué tienes, en qué cantidad, en qué lugar del almacén, en qué condición está y quién lo movió**. Todo lo que entra, sale o cambia de lugar se registra, de modo que el inventario del sistema coincide con lo que hay en las estanterías.
 
 El sistema no está pensado para un solo giro de negocio. Cada empresa lo adapta a su forma de trabajar mediante ajustes, campos personalizados y módulos, sin que haya que cambiar nada en el sistema mismo.
 
@@ -71,7 +71,7 @@ Cambiar el estado de algo exige un **motivo** y deja registro, porque cambia lo 
 
 # Los módulos
 
-El WMS se compone de un núcleo y de módulos que la empresa contrata según lo que necesita.
+WARESYS se compone de un núcleo y de módulos que la empresa contrata según lo que necesita.
 
 | Módulo | Para qué sirve |
 | --- | --- |
@@ -102,7 +102,7 @@ Una empresa que fabrica agrega a este recorrido las recetas, las órdenes de pro
 
 | Guía | Contenido |
 | --- | --- |
-| **00** Qué es el WMS y cómo funciona | Este documento. |
+| **00** Qué es WARESYS y cómo funciona | Este documento. |
 | **01** Cómo iniciar sesión y cuidar tu cuenta | Registro, contraseña, verificación en dos pasos, PIN en terminales compartidas. |
 | **02** Cómo moverte por el sistema | Menú, Inicio, avisos, búsqueda, escaneo, cambio de almacén, app en el teléfono. |
 | **03** Roles y permisos | Qué hace cada rol y qué ve cada quien. |

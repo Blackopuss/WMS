@@ -123,7 +123,7 @@ try {
     }, manifestHref);
     check(
       manifest.type?.startsWith("application/manifest+json") &&
-        manifest.body.name === "WMS" &&
+        manifest.body.name === "WARESYS" &&
         manifest.body.display === "standalone",
       `${viewport.name}: manifest válido (${manifest.type})`,
     );
@@ -419,7 +419,7 @@ try {
     );
     await page.goto(`${BASE}/configuracion`, { waitUntil: "networkidle" });
     check(
-      await page.getByText("Instala WMS para abrirla").isVisible(),
+      await page.getByText("Instala WARESYS para abrirla").isVisible(),
       `${viewport.name}: Configuración explica cómo instalar`,
     );
     await context.close();

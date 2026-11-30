@@ -11,11 +11,11 @@ import { CONTACT_EMAIL, PLAN_TIERS } from "@/platform/billing";
 export { SITE_NAV, formatCount, formatMoney } from "./site-shared";
 
 export const SITE = {
-  name: "WMS",
+  name: "WARESYS",
   /** Contact mailbox (also in the legal texts). */
   contactEmail: CONTACT_EMAIL,
   /** Pending (founder): legal name of the company that runs the service. */
-  legalName: "WMS (razón social por confirmar)",
+  legalName: "WARESYS (razón social por confirmar)",
 } as const;
 
 export const FOOTER_LINKS = [

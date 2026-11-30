@@ -34,7 +34,7 @@ export default async function DemostracionesPage() {
         <EmptyState
           icon={FlaskConical}
           title="Sin demostraciones"
-          description="Crea una para enseñar el WMS con datos ficticios."
+          description="Crea una para enseñar WARESYS con datos ficticios."
         />
       ) : (
         <section

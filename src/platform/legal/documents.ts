@@ -9,12 +9,12 @@ import { z } from "zod";
  */
 export const LEGAL_DOCUMENTS = {
   terms: {
-    version: "2026-11-17",
+    version: "2026-11-30",
     title: "Términos y condiciones",
     href: "/terminos",
   },
   privacy: {
-    version: "2026-11-21",
+    version: "2026-11-30",
     title: "Aviso de privacidad",
     href: "/privacidad",
   },

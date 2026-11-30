@@ -149,11 +149,11 @@ async function useUpMailSlots(userId: string) {
 }
 
 const ALERT_SUBJECTS = new Set([
-  "Nuevo inicio de sesión en tu cuenta de WMS",
-  "Alguien escribió tu contraseña de WMS",
-  "Intentos fallidos de entrar a tu cuenta de WMS",
-  "Bloqueamos tu PIN de WMS",
-  "Alguien tiene tu contraseña de WMS",
+  "Nuevo inicio de sesión en tu cuenta de WARESYS",
+  "Alguien escribió tu contraseña de WARESYS",
+  "Intentos fallidos de entrar a tu cuenta de WARESYS",
+  "Bloqueamos tu PIN de WARESYS",
+  "Alguien tiene tu contraseña de WARESYS",
 ]);
 
 const alertMails = (email: string) =>
@@ -207,7 +207,9 @@ describe("entries and new devices", () => {
       await settle();
       expect(alertMails(beto.email)).toHaveLength(1);
       const [mail] = alertMails(beto.email);
-      expect(mail?.subject).toBe("Nuevo inicio de sesión en tu cuenta de WMS");
+      expect(mail?.subject).toBe(
+        "Nuevo inicio de sesión en tu cuenta de WARESYS",
+      );
       expect(mail?.text).toContain("Chrome en Android");
       expect(mail?.text).not.toContain(password);
       expect(mail?.text).not.toMatch(/token=/);
@@ -294,7 +296,7 @@ describe("failed tries", () => {
         1,
       );
       expect(alertMails(eli.email)[0]?.subject).toBe(
-        "Intentos fallidos de entrar a tu cuenta de WMS",
+        "Intentos fallidos de entrar a tu cuenta de WARESYS",
       );
       // Another block the same day: recorded, no second email.
       await alertFailedAttempts(eli.id, from(UA.firefox));
@@ -333,14 +335,14 @@ describe("failed tries", () => {
       await alertFailedAttempts(ivan.id, from(UA.laptop));
       await settle();
       expect(alertMails(ivan.email).map((m) => m.subject)).toEqual([
-        "Intentos fallidos de entrar a tu cuenta de WMS",
+        "Intentos fallidos de entrar a tu cuenta de WARESYS",
       ]);
       // With a PIN, its own text.
       const juan = await newAccount("juan");
       await alertPinLocked(juan.id, true);
       await settle();
       const [mail] = alertMails(juan.email);
-      expect(mail?.subject).toBe("Bloqueamos tu PIN de WMS");
+      expect(mail?.subject).toBe("Bloqueamos tu PIN de WARESYS");
       expect(mail?.text).toContain("Tu cuenta y tu contraseña no cambiaron");
     },
     SLOW,
@@ -584,7 +586,7 @@ describe("second step", () => {
       const [codeAlert] = await events(hugo.id, "access.alert_code_locked");
       expect(codeAlert?.metadata).toEqual({ mail: "queued" });
       expect(alertMails(hugo.email).map((m) => m.subject)).toContain(
-        "Alguien tiene tu contraseña de WMS",
+        "Alguien tiene tu contraseña de WARESYS",
       );
     },
     SLOW,

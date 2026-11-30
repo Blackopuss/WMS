@@ -1,10 +1,10 @@
 # Manual de actualización
 
-Para quien administra el servidor. Resumen operativo; el detalle y los comandos completos están en [docs/DESPLIEGUE.md](../DESPLIEGUE.md). **Hoy no hay servidor de producción**, así que esto describe cómo se hará, no algo que ya se haya ejecutado en un servidor del WMS.
+Para quien administra el servidor. Resumen operativo; el detalle y los comandos completos están en [docs/DESPLIEGUE.md](../DESPLIEGUE.md). **Hoy no hay servidor de producción**, así que esto describe cómo se hará, no algo que ya se haya ejecutado en un servidor de WARESYS.
 
 ## Qué es una actualización
 
-Actualizar es llevar una versión nueva del WMS al servidor. Una versión incluye el código, los cambios a la base de datos (migraciones) y, a veces, textos legales nuevos.
+Actualizar es llevar una versión nueva de WARESYS al servidor. Una versión incluye el código, los cambios a la base de datos (migraciones) y, a veces, textos legales nuevos.
 
 Regla de oro: **solo se despliega un commit que ya pasó la integración continua (CI) en verde en la rama `pruebas`.**
 

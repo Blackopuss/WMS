@@ -32,7 +32,7 @@ import { HeroScene } from "./hero-scene";
 import { CtaBand, Section } from "./sections";
 
 export const metadata: Metadata = {
-  title: { absolute: "WMS · Gestión de almacenes para tu negocio" },
+  title: { absolute: "WARESYS · Gestión de almacenes para tu negocio" },
   description:
     "Sabe cuánto tienes, dónde está y qué sigue. Recepción, acomodo, surtido, embarques, conteos, compras y producción en un solo sistema, en español.",
 };
@@ -255,7 +255,7 @@ export default function LandingPage() {
       <Section className="bg-card/60">
         <div className="max-w-2xl" data-reveal>
           <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-            Compras por caja, sacas por pieza. WMS hace la cuenta.
+            Compras por caja, sacas por pieza. WARESYS hace la cuenta.
           </h2>
         </div>
         <div data-reveal="stagger" className="mt-12 grid gap-4 md:grid-cols-6">

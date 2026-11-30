@@ -30,7 +30,7 @@ export default async function TerminalPage({
           <span className="truncate">
             {screen
               ? `${screen.terminal.name} · ${screen.terminal.facilityName}`
-              : "WMS"}
+              : "WARESYS"}
           </span>
         </span>
         <ThemeToggle />

@@ -4,7 +4,7 @@ Para quien administra el servidor. Es un resumen operativo: el detalle paso a pa
 
 ## Estado actual: todavía no hay servidor de producción
 
-Hoy el WMS no tiene servidor, dominio ni secretos de despliegue. La máquina EC2 que aparece en `DESPLIEGUE.md` no es de este proyecto. Estos pasos están probados en un Ubuntu limpio por el workflow «Despliegue de prueba» de GitHub, pero **no se han ejecutado en un servidor real del WMS**. Tampoco hay una rama `produccion` en uso: no se empuja nada ahí hasta que exista el servidor.
+Hoy WARESYS no tiene servidor, dominio ni secretos de despliegue. La máquina EC2 que aparece en `DESPLIEGUE.md` no es de este proyecto. Estos pasos están probados en un Ubuntu limpio por el workflow «Despliegue de prueba» de GitHub, pero **no se han ejecutado en un servidor real de WARESYS**. Tampoco hay una rama `produccion` en uso: no se empuja nada ahí hasta que exista el servidor.
 
 Lo de **Cloudflare R2** (archivos fuera del servidor) está construido y probado contra un servicio S3 de pruebas, **no contra una cuenta real de Cloudflare**. Cuando se use por primera vez, hay que comprobar que R2 acepte la firma, el listado de objetos y el respaldo y la restauración de verdad (ver [respaldo-y-restauracion.md](respaldo-y-restauracion.md)).
 

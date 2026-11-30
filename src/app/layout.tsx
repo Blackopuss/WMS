@@ -17,8 +17,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: { default: "WMS", template: "%s · WMS" },
-  description: "Inventario modular para pymes.",
+  title: { default: "WARESYS", template: "%s · WARESYS" },
+  description:
+    "Sistema de gestión de almacenes para empresas que mueven mercancía.",
 };
 
 export const viewport: Viewport = {

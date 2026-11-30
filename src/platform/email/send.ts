@@ -200,7 +200,7 @@ export type SmtpSettings = {
   security: "tls" | "starttls" | "none";
   user?: string;
   password?: string;
-  /** «WMS <avisos@tudominio.mx>». */
+  /** «WARESYS <avisos@tudominio.mx>». */
   from: string;
 };
 

@@ -34,7 +34,7 @@ export function UnsubscribeForm({ token }: { token: string }) {
           correo, entra a Configuración, en «Avisos que recibo».
         </p>
         <Button asChild size="lg" variant="outline" className="mt-6 w-full">
-          <Link href="/ingresar">Ir a WMS</Link>
+          <Link href="/ingresar">Ir a WARESYS</Link>
         </Button>
       </div>
     );

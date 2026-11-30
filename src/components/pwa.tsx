@@ -95,12 +95,12 @@ export function InstallAppPanel() {
       </span>
       {installed ? (
         <p className="min-w-0 flex-1 self-center text-sm font-medium">
-          Ya estás usando WMS instalada en este dispositivo.
+          Ya estás usando WARESYS instalada en este dispositivo.
         </p>
       ) : (
         <div className="min-w-0 flex-1 space-y-2 text-sm">
           <p className="font-medium">
-            Instala WMS para abrirla desde la pantalla de inicio.
+            Instala WARESYS para abrirla desde la pantalla de inicio.
           </p>
           <ul className="space-y-1 text-muted-foreground">
             <li>

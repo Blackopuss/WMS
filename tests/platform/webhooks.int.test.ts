@@ -557,7 +557,7 @@ describe("emisión", () => {
     ).toBe(0);
     const { sent, transport } = fakeTransport([]);
     await runDeliveries(transport);
-    expect(sent.map((each) => each.headers["wms-event-id"])).toEqual([
+    expect(sent.map((each) => each.headers["waresys-event-id"])).toEqual([
       event.id,
     ]);
     await removeWebhookEndpoint(a, created.endpointId);
@@ -727,19 +727,23 @@ describe("entrega", () => {
     // The retry waits; at its time it goes again with the same event id.
     await runDeliveries(transport, new Date(Date.now() + 60_000));
     expect(sent).toHaveLength(2);
-    expect(sent[0]!.headers["wms-event-id"]).toBe(
-      sent[1]!.headers["wms-event-id"],
+    expect(sent[0]!.headers["waresys-event-id"]).toBe(
+      sent[1]!.headers["waresys-event-id"],
     );
     expect(sent[0]!.body).toBe(sent[1]!.body);
     expect(
       verify(
         created.secret!,
-        sent[1]!.headers["wms-signature"]!,
+        sent[1]!.headers["waresys-signature"]!,
         sent[1]!.body,
       ),
     ).toBe(true);
     expect(
-      verify("whsec_otro", sent[1]!.headers["wms-signature"]!, sent[1]!.body),
+      verify(
+        "whsec_otro",
+        sent[1]!.headers["waresys-signature"]!,
+        sent[1]!.body,
+      ),
     ).toBe(false);
     const done = await db.webhookDelivery.findUniqueOrThrow({
       where: { id: delivery.id },
@@ -791,7 +795,7 @@ describe("entrega", () => {
     );
     const { sent, transport } = fakeTransport([]);
     await runDeliveries(transport);
-    const header = sent[0]!.headers["wms-signature"]!;
+    const header = sent[0]!.headers["waresys-signature"]!;
     expect(header.match(/v1=/g)).toHaveLength(2);
     expect(verify(created.secret!, header, sent[0]!.body)).toBe(true);
     expect(verify(rotated.secret!, header, sent[0]!.body)).toBe(true);

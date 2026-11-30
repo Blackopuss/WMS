@@ -207,7 +207,7 @@ function titleOf(pathname: string): string {
   const found = OTHER_TITLES.find(
     ([href]) => pathname === href || pathname.startsWith(`${href}/`),
   );
-  return found?.[1] ?? "WMS";
+  return found?.[1] ?? "WARESYS";
 }
 
 function Brand() {
@@ -219,7 +219,7 @@ function Brand() {
       <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
         <Warehouse aria-hidden="true" className="size-4.5" />
       </span>
-      WMS
+      WARESYS
     </Link>
   );
 }

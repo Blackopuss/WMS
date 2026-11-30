@@ -35,7 +35,7 @@ for (const f of readdirSync(src)
     { encoding: "utf8" },
   );
   const doc = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}</style></head><body>
-<section class="cover"><div class="tag">WMS · Documentación para clientes</div><h1>${esc(title)}</h1><div class="bar"></div><div class="sub">${esc(subtitle)}</div><div class="foot">Versión noviembre 2026</div></section>
+<section class="cover"><div class="tag">WARESYS · Documentación para clientes</div><h1>${esc(title)}</h1><div class="bar"></div><div class="sub">${esc(subtitle)}</div><div class="foot">Versión noviembre 2026</div></section>
 <main>${html}</main></body></html>`;
   const page = await browser.newPage();
   await page.setContent(doc, { waitUntil: "load" });

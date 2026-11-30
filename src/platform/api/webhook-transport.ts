@@ -159,7 +159,7 @@ export function createTransport(
             ...headers,
             "content-type": "application/json",
             "content-length": String(Buffer.byteLength(body)),
-            "user-agent": "WMS-Webhooks/1",
+            "user-agent": "Waresys-Webhooks/1",
           },
           lookup: pinnedLookup(resolved.address, resolved.family) as never,
           timeout: timeoutMs,

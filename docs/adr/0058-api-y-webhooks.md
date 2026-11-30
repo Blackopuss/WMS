@@ -154,7 +154,7 @@ anota aquí.
    evento) y un trabajo `platform.webhook_delivery` por cada destino que
    escucha **en ese momento**. Si la operación se revierte, no hay evento.
 4. **Entrega** (worker). `POST` con el cuerpo JSON del evento y cabeceras
-   `WMS-Event-Id`, `WMS-Event-Type` y `WMS-Signature: t=<unix>,v1=<hex>`
+   `Waresys-Event-Id`, `Waresys-Event-Type` y `Waresys-Signature: t=<unix>,v1=<hex>`
    (HMAC-SHA256 de `"<t>.<cuerpo>"`). Respuesta 2xx = entregado. Si no,
    reintenta con espera creciente (30 s, 2 min, 10 min, 30 min, 2 h; 6
    intentos). El id del evento es el mismo en cada intento: el receptor

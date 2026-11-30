@@ -8,7 +8,7 @@ import { LegalDocument } from "../legal-document";
 
 export const metadata: Metadata = {
   title: "Términos y condiciones",
-  description: "Condiciones de uso del servicio WMS.",
+  description: "Condiciones de uso del servicio WARESYS.",
 };
 
 const link = "font-medium text-primary underline-offset-4 hover:underline";

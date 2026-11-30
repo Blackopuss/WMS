@@ -57,7 +57,7 @@ export default function AboutPage() {
               pedido llega en partes.
             </p>
             <p>
-              WMS nace de ese hueco: un sistema de almacén que hace bien lo
+              WARESYS nace de ese hueco: un sistema de almacén que hace bien lo
               esencial, al que se le agregan Compras, Producción y Calidad solo
               cuando tu empresa los necesita, y que se configura a tu forma de
               trabajar en lugar de obligarte a cambiarla.

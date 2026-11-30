@@ -1,6 +1,6 @@
-# Manuales del WMS
+# Manuales de WARESYS
 
-Manuales para usar, instalar, actualizar y respaldar el WMS. Todos dicen solo lo que existe hoy en el sistema; lo que falta se marca como «todavía no disponible». Cada manual termina con la fecha hasta la que está vigente, para saber cuándo revisarlo.
+Manuales para usar, instalar, actualizar y respaldar WARESYS. Todos dicen solo lo que existe hoy en el sistema; lo que falta se marca como «todavía no disponible». Cada manual termina con la fecha hasta la que está vigente, para saber cuándo revisarlo.
 
 ## Por dónde empezar
 
@@ -33,7 +33,7 @@ Los nombres son los que muestra la app. Una persona puede tener varios roles a l
 | [actualizacion.md](actualizacion.md) | Llevar una versión nueva, regresar a la anterior y actualizar los scripts |
 | [respaldo-y-restauracion.md](respaldo-y-restauracion.md) | Cómo se respalda, cómo se restaura y qué pasa si pierdes una llave |
 
-Aviso importante: **hoy el WMS no tiene servidor de producción**, y lo de **Cloudflare R2** (archivos fuera del servidor) está construido pero **no probado contra una cuenta real**. Los manuales de servidor se apoyan en [docs/DESPLIEGUE.md](../DESPLIEGUE.md), donde está el detalle completo.
+Aviso importante: **hoy WARESYS no tiene servidor de producción**, y lo de **Cloudflare R2** (archivos fuera del servidor) está construido pero **no probado contra una cuenta real**. Los manuales de servidor se apoyan en [docs/DESPLIEGUE.md](../DESPLIEGUE.md), donde está el detalle completo.
 
 ## Producción y Calidad
 
