@@ -565,6 +565,8 @@ Documento: [modulos/staff.md](modulos/staff.md).
 
 ### PlatformStaff · `platform_staff`
 
+People of our own team who may use the internal console (assign plans and modules to any company). Rows are written only with `npm run staff -- add <correo> <rol>` by someone with database access; there is no screen to grant it. MFA is mandatory for them.
+
 No es de una empresa (sin `organizationId`).
 
 | Columna | Tipo | Por omisión | Nota |
