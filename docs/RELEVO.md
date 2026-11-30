@@ -7,9 +7,9 @@ para arrancar sin releer la conversación anterior.
 
 ## WARESYS y rediseño del sitio (WMS-102 a WMS-104, 2026-11-30)
 
-- Rama `claude/focused-cray-w7fvvc` (sale de `main` en 8c26c47), **sin unir a
-  `pruebas`**: tres commits, uno por paso. El fundador decide cuándo se une y
-  se despliega.
+- Hechos en la rama `claude/focused-cray-w7fvvc` y **unidos a `pruebas` el
+  2026-11-30** por indicación del fundador; `main` queda igual al pasar CI.
+  **No desplegados:** llevarlos a `produccion` sigue siendo decisión suya.
 - WMS-102: animación del inicio en todo navegador, sin etiquetas sobre los
   títulos, ayuda de contraseña corta. WMS-103: nombre comercial WARESYS (los
   pasos siguen siendo WMS-xx), términos y privacidad en `2026-11-30`. WMS-104:
