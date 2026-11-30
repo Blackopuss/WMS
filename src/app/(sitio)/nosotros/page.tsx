@@ -1,9 +1,18 @@
+import { Download, Eye, History, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 
 import { Button } from "@/components/ui/button";
 
 import { SITE } from "../content";
-import { CtaBand, PageHero, Spread } from "../sections";
+import {
+  CARD_CLASS,
+  CtaBand,
+  IconTile,
+  PageHero,
+  Section,
+  SectionTitle,
+  Spread,
+} from "../sections";
 
 export const metadata: Metadata = {
   title: "Nosotros",
@@ -13,18 +22,22 @@ export const metadata: Metadata = {
 
 const PRINCIPLES = [
   {
+    icon: Eye,
     title: "Claro antes que completo",
     text: "Cada pantalla responde una pregunta del día a día. Si algo necesita manual para entenderse, lo rediseñamos.",
   },
   {
+    icon: History,
     title: "El historial no se borra",
     text: "Un error se corrige con otro movimiento, nunca borrando el anterior. Así el inventario siempre se puede explicar.",
   },
   {
+    icon: Download,
     title: "Tus datos son tuyos",
     text: "Exportas catálogo, existencias y movimientos cuando quieras. Si dejas el servicio, te llevas todo.",
   },
   {
+    icon: ShieldCheck,
     title: "Seguro desde el inicio",
     text: "Verificación en dos pasos, permisos por rol y una bitácora de cambios. Revisamos la seguridad en cada etapa.",
   },
@@ -60,21 +73,20 @@ export default function AboutPage() {
         </div>
       </Spread>
 
-      <Spread className="border-t bg-card/60" title="Cómo trabajamos">
-        <dl>
-          {PRINCIPLES.map(({ title, text }) => (
-            <div
-              key={title}
-              className="grid gap-x-8 gap-y-2 border-t py-5 first:border-t-0 first:pt-0 sm:grid-cols-[2fr_3fr]"
-            >
-              <dt className="site-display text-lg leading-snug font-bold">
-                {title}
-              </dt>
-              <dd className="text-pretty text-muted-foreground">{text}</dd>
-            </div>
+      <Section className="bg-card/60">
+        <SectionTitle title="Cómo trabajamos" />
+        <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {PRINCIPLES.map(({ icon, title, text }) => (
+            <li key={title} className={CARD_CLASS}>
+              <IconTile icon={icon} />
+              <h3 className="mt-5 leading-snug font-bold">{title}</h3>
+              <p className="mt-2 text-sm text-pretty text-muted-foreground">
+                {text}
+              </p>
+            </li>
           ))}
-        </dl>
-      </Spread>
+        </ul>
+      </Section>
 
       <Spread
         id="contacto"

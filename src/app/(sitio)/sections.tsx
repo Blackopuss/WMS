@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 
 import { cn } from "cn";
@@ -23,8 +24,8 @@ export function Section({
 }
 
 /**
- * A section laid out like a page of a manual: its title on the left, what
- * it says on the right, a rule on top. One column on phones.
+ * A section of running text: its title on the left, what it says on the
+ * right. One column on phones.
  */
 export function Spread({
   title,
@@ -41,7 +42,7 @@ export function Spread({
 }) {
   return (
     <Section id={id} className={className}>
-      <div className="grid gap-x-12 gap-y-8 border-t border-foreground pt-8 lg:grid-cols-[4fr_8fr]">
+      <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[4fr_8fr]">
         <div>
           <h2 className="text-3xl leading-[1.05] font-bold tracking-tight text-balance sm:text-4xl">
             {title}
@@ -55,6 +56,54 @@ export function Spread({
         <div>{children}</div>
       </div>
     </Section>
+  );
+}
+
+/** Centered title of a section of cards. */
+export function SectionTitle({
+  title,
+  children,
+}: {
+  title: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="mx-auto max-w-2xl text-center">
+      <h2 className="text-3xl leading-[1.05] font-bold tracking-tight text-balance sm:text-4xl">
+        {title}
+      </h2>
+      {children && (
+        <p className="mt-4 text-lg text-pretty text-muted-foreground">
+          {children}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Classes of a card of the public pages. */
+export const CARD_CLASS = "rounded-2xl border bg-card p-6 shadow-sm";
+
+/** The icon of a card, in its tile. */
+export function IconTile({
+  icon: Icon,
+  strong = false,
+}: {
+  icon: LucideIcon;
+  /** Filled with the action color: for the few cards that sell something. */
+  strong?: boolean;
+}) {
+  return (
+    <span
+      className={cn(
+        "grid size-11 shrink-0 place-items-center rounded-xl",
+        strong
+          ? "bg-primary text-primary-foreground"
+          : "bg-accent text-accent-foreground",
+      )}
+    >
+      <Icon className="size-5" aria-hidden="true" />
+    </span>
   );
 }
 

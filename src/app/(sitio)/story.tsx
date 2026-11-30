@@ -13,10 +13,12 @@ export type StoryStep = {
 /**
  * The day of one box, told while the page scrolls (WMS-104): the steps are
  * a normal list, and the scene (`children`, drawn by the server) stays in
- * view next to them and shows the step that is crossing the middle of the
- * screen. The page scrolls as always: nothing is pinned by script and no
- * text lives inside the scene. Without JavaScript the list reads the same
- * and the scene shows the first step.
+ * view next to them. A step plays once its text has come up the screen and
+ * could be read: on wide screens when it reaches the upper part, on narrow
+ * ones when it gets close to the scene pinned above it. The page scrolls as
+ * always: nothing is pinned by script and no text lives inside the scene.
+ * Without JavaScript the list reads the same and the scene shows the first
+ * step.
  */
 export function Story({
   steps,
@@ -26,21 +28,44 @@ export function Story({
   children: React.ReactNode;
 }) {
   const [step, setStep] = useState(1);
+  const stage = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
+    const scene = stage.current;
     const items = Array.from(list.current?.children ?? []);
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setStep(items.indexOf(entry.target) + 1);
-        }
-      },
-      // A line a little below the middle of the screen.
-      { rootMargin: "-55% 0px -45% 0px" },
-    );
-    for (const item of items) observer.observe(item);
-    return () => observer.disconnect();
+    if (!scene || items.length === 0) return;
+    const wide = window.matchMedia("(min-width: 1024px)");
+    let frame = 0;
+
+    // Positions are read from the layout, not from an observer's margins:
+    // inside another page's frame those margins are ignored and every step
+    // would play as soon as it showed at the bottom.
+    const measure = () => {
+      frame = 0;
+      const height = window.innerHeight;
+      const below = scene.getBoundingClientRect().bottom;
+      const line = wide.matches
+        ? height * 0.26
+        : below + Math.max(0, height - below) * 0.08;
+      let current = 1;
+      items.forEach((item, index) => {
+        if (item.getBoundingClientRect().top <= line) current = index + 1;
+      });
+      setStep(current);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
   }, []);
 
   return (
@@ -49,8 +74,9 @@ export function Story({
       data-step={step}
     >
       <div
+        ref={stage}
         aria-hidden="true"
-        className="sticky top-16 z-10 -mx-4 border-b bg-background px-4 pt-3 sm:-mx-6 sm:px-6 lg:top-28 lg:order-2 lg:mx-0 lg:self-start lg:border-b-0 lg:px-0 lg:pt-0"
+        className="sticky top-16 z-10 -mx-4 border-b bg-background px-4 pt-3 sm:-mx-6 sm:px-6 lg:top-28 lg:order-2 lg:mx-0 lg:self-start lg:border-b-0 lg:bg-transparent lg:px-0 lg:pt-0"
       >
         {children}
         <div className="relative h-12 lg:mt-3">
@@ -75,7 +101,7 @@ export function Story({
           <li
             key={item.title}
             data-active={step === index + 1}
-            className="group flex min-h-[40svh] flex-col justify-center border-t py-8 first:border-t-0 lg:min-h-[44vh]"
+            className="group min-h-[42svh] pt-10 pb-8 lg:min-h-[46vh]"
           >
             <p className="text-sm font-semibold text-muted-foreground tabular-nums group-data-[active=true]:text-primary">
               Paso {index + 1} de {steps.length}

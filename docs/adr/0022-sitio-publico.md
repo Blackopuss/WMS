@@ -70,18 +70,22 @@ IA.
 - **Tipografía.** Archivo (títulos y marca) e IBM Plex Sans (lectura), solo en
   el sitio; la app sigue con Inter. Dos descargas de fuente más en las páginas
   públicas.
-- **Composición.** Secciones en dos columnas con filas separadas por líneas
-  (`Spread`) en lugar de rejillas de tarjetas; sin etiqueta sobre los títulos,
-  fondo de puntos, filas de números ni apariciones con desvanecido. `SiteMotion`
-  se borró; anime.js queda solo en el 3D y en las cuatro demostraciones.
+- **Composición.** Tarjetas con ícono para lo que resuelve, para quién es,
+  módulos y cómo empezar. Se probó primero con filas separadas por líneas y
+  el fundador las rechazó ese mismo día. Sin etiqueta sobre los títulos, fondo
+  de puntos, filas de números ni apariciones con desvanecido. `SiteMotion` se
+  borró; anime.js queda en el 3D, las cuatro demostraciones y el camino de
+  los tres pasos.
 - **Recorrido con scroll.** Cinco pasos (recibir, acomodar, surtir, empacar,
   despachar) junto a una escena fija que sigue una caja. Unas 2.5 pantallas en
-  escritorio. No se secuestra el scroll: `position: sticky` y un
-  `IntersectionObserver` que solo cambia `data-step`; las piezas se mueven con
+  escritorio. No se secuestra el scroll: `position: sticky` y una lectura de
+  posiciones al hacer scroll que solo cambia `data-step` cuando el texto del
+  paso ya subió al tercio superior (para que se lea antes de que la escena
+  cambie); las piezas se mueven con
   transiciones de `transform` y `opacity`. Con «reducir movimiento» los
   estados cambian sin transición. Se descartaron las animaciones de scroll
-  nativas de CSS porque los estados son discretos y habría hecho falta el
-  mismo observador como respaldo.
+  nativas de CSS porque los estados son discretos, y los márgenes de
+  `IntersectionObserver` porque se ignoran dentro del marco de otra página.
 
 Pendiente: medir Lighthouse otra vez, llevar el mismo criterio a `/funciones`
 y `/precios`, y decidir un color de marca.
