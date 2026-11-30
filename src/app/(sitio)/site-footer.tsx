@@ -12,8 +12,8 @@ export function SiteFooter() {
         <div className="space-y-3">
           <Brand />
           <p className="max-w-xs text-sm text-muted-foreground">
-            Almacén, compras y producción para empresas que mueven mercancía.
-            Hecho en México, en español.
+            Software de almacén para empresas que mueven mercancía. Hecho en
+            México.
           </p>
           <a
             href={`mailto:${SITE.contactEmail}`}

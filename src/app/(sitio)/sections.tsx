@@ -1,4 +1,3 @@
-import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 import { cn } from "cn";
@@ -17,9 +16,45 @@ export function Section({
   id?: string;
 }) {
   return (
-    <section id={id} className={cn("scroll-mt-20 py-20 sm:py-24", className)}>
+    <section id={id} className={cn("scroll-mt-20 py-16 sm:py-20", className)}>
       <div className="mx-auto max-w-6xl px-4 sm:px-6">{children}</div>
     </section>
+  );
+}
+
+/**
+ * A section laid out like a page of a manual: its title on the left, what
+ * it says on the right, a rule on top. One column on phones.
+ */
+export function Spread({
+  title,
+  intro,
+  children,
+  id,
+  className,
+}: {
+  title: string;
+  intro?: React.ReactNode;
+  children: React.ReactNode;
+  id?: string;
+  className?: string;
+}) {
+  return (
+    <Section id={id} className={className}>
+      <div className="grid gap-x-12 gap-y-8 border-t border-foreground pt-8 lg:grid-cols-[4fr_8fr]">
+        <div>
+          <h2 className="text-3xl leading-[1.05] font-bold tracking-tight text-balance sm:text-4xl">
+            {title}
+          </h2>
+          {intro && (
+            <p className="mt-4 max-w-md text-pretty text-muted-foreground">
+              {intro}
+            </p>
+          )}
+        </div>
+        <div>{children}</div>
+      </div>
+    </Section>
   );
 }
 
@@ -32,17 +67,13 @@ export function PageHero({
   children?: React.ReactNode;
 }) {
   return (
-    <section className="relative overflow-hidden border-b">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 [background-image:radial-gradient(circle_at_1px_1px,var(--scene-rack)_1px,transparent_0)] [mask-image:radial-gradient(ellipse_at_top,black,transparent_75%)] [background-size:24px_24px] opacity-[0.08]"
-      />
-      <div className="relative mx-auto max-w-3xl px-4 py-16 text-center motion-safe:animate-in motion-safe:duration-700 motion-safe:slide-in-from-bottom-3 sm:px-6 sm:py-20">
-        <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+    <section className="border-b">
+      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+        <h1 className="max-w-4xl text-4xl leading-[1.02] font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl">
           {title}
         </h1>
         {children && (
-          <div className="mx-auto mt-5 max-w-2xl text-lg text-pretty text-muted-foreground">
+          <div className="mt-6 max-w-2xl text-lg text-pretty text-muted-foreground">
             {children}
           </div>
         )}
@@ -54,38 +85,24 @@ export function PageHero({
 /** Closing call to action of every marketing page. */
 export function CtaBand() {
   return (
-    <section className="px-4 pb-20 sm:px-6 sm:pb-24">
-      <div
-        data-reveal
-        className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-primary px-6 py-14 text-center text-primary-foreground sm:px-12"
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 [background-image:radial-gradient(circle_at_1px_1px,currentColor_1px,transparent_0)] [background-size:20px_20px] opacity-15"
-        />
-        <h2 className="relative text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-          Empieza a ordenar tu almacén hoy
-        </h2>
-        <p className="relative mx-auto mt-3 max-w-xl text-lg opacity-90">
+    <section className="bg-foreground text-background">
+      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-16 sm:px-6 lg:flex-row lg:items-end lg:justify-between">
+        <h2 className="max-w-2xl text-3xl leading-[1.05] font-bold tracking-tight text-balance sm:text-4xl">
           Crea tu cuenta, sube tu catálogo y registra tu primera entrada.
-        </p>
-        <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+        </h2>
+        <div className="flex flex-col gap-3 sm:flex-row">
           <Button
             asChild
             size="lg"
-            variant="secondary"
             className="bg-background text-foreground hover:bg-background/90"
           >
-            <Link href="/registro">
-              Crear cuenta
-              <ArrowRight data-icon="inline-end" />
-            </Link>
+            <Link href="/registro">Crear cuenta</Link>
           </Button>
           <Button
             asChild
             size="lg"
             variant="ghost"
-            className="text-primary-foreground ring-1 ring-primary-foreground/40 hover:bg-primary-foreground/10 hover:text-primary-foreground"
+            className="text-background ring-1 ring-background/50 hover:bg-background/10 hover:text-background"
           >
             <Link href="/precios">Ver precios</Link>
           </Button>

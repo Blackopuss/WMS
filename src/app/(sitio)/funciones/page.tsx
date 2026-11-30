@@ -460,7 +460,7 @@ export default function FeaturesPage() {
           className={index % 2 === 1 ? "bg-card/60" : undefined}
         >
           <div className="grid gap-10 lg:grid-cols-[0.8fr_2fr]">
-            <div data-reveal className="lg:sticky lg:top-36 lg:self-start">
+            <div className="lg:sticky lg:top-36 lg:self-start">
               {group.module && (
                 <p className="text-sm font-medium text-primary">
                   {group.module}
@@ -476,7 +476,7 @@ export default function FeaturesPage() {
                 </p>
               )}
             </div>
-            <ul data-reveal="stagger" className="grid gap-4 sm:grid-cols-2">
+            <ul className="grid gap-4 sm:grid-cols-2">
               {group.features.map(({ icon: Icon, title, text }) => (
                 <li
                   key={title}

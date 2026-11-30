@@ -209,6 +209,74 @@
   }
 }
 
+/* Public site (WMS-104): its own type (fonts.ts) and the story that follows
+   one box through the warehouse as the page scrolls. In `components`, so the
+   utilities of each element still win. */
+@layer components {
+  .site {
+    --font-sans: var(--font-site-body), ui-sans-serif, system-ui, sans-serif;
+    --font-heading:
+      var(--font-site-display), ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-sans);
+    font-feature-settings: normal;
+  }
+  .site :is(h1, h2, h3),
+  .site-display {
+    font-family: var(--font-heading);
+    font-stretch: 112%;
+  }
+
+  /* The story: `data-step` (1 to 5) on `.story` moves the pieces. Only
+     transform and opacity change, so the scroll stays smooth. */
+  .story-crate,
+  .story-truck,
+  .story-lift {
+    transition: transform 900ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .story-slot,
+  .story-beam,
+  .story-record {
+    opacity: 0;
+    transition: opacity 300ms ease-out;
+  }
+  .story[data-step="2"] .story-crate {
+    transform: translate(100px, -32px);
+  }
+  .story[data-step="2"] .story-truck {
+    transform: translateX(100px);
+  }
+  .story[data-step="2"] .story-lift {
+    transform: translateY(-32px);
+  }
+  .story[data-step="2"] .story-slot {
+    opacity: 1;
+  }
+  .story[data-step="3"] .story-crate {
+    transform: translate(284px, -6px);
+  }
+  .story[data-step="3"] .story-truck,
+  .story[data-step="4"] .story-truck,
+  .story[data-step="5"] .story-truck {
+    transform: translateX(30px);
+  }
+  .story[data-step="4"] .story-crate {
+    transform: translate(351px, -32px);
+  }
+  .story[data-step="4"] .story-beam {
+    opacity: 1;
+  }
+  .story[data-step="5"] .story-crate {
+    transform: translate(436px, -14px);
+  }
+  .story[data-step="1"] .story-record[data-record="1"],
+  .story[data-step="2"] .story-record[data-record="2"],
+  .story[data-step="3"] .story-record[data-record="3"],
+  .story[data-step="4"] .story-record[data-record="4"],
+  .story[data-step="5"] .story-record[data-record="5"] {
+    opacity: 1;
+  }
+}
+
 /* Hero of the public site, 2D scene (DeliveryForklift): parked while still.
    Where the browser has no WebGL the 3D warehouse never takes over, and the
    forklift brings a box to the rack with CSS alone (WMS-102). */

@@ -65,7 +65,8 @@ export function CrateShape({ box }: { box: Box }) {
   );
 }
 
-function Rack({ x }: { x: number }) {
+/** One rack, seen from the front: two uprights and three beams. */
+export function Rack({ x }: { x: number }) {
   return (
     <g>
       {[x, x + 164].map((ux) => (

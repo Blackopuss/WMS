@@ -1,19 +1,3 @@
-import {
-  ArrowRight,
-  Boxes,
-  ClipboardCheck,
-  Factory,
-  FileSpreadsheet,
-  ListChecks,
-  MapPinned,
-  PackageOpen,
-  PackageSearch,
-  ScanBarcode,
-  ShieldCheck,
-  ShoppingCart,
-  TrendingDown,
-  Truck,
-} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -21,244 +5,225 @@ import { Button } from "@/components/ui/button";
 import { WarehouseSceneDelivery } from "@/components/warehouse-scene-art";
 
 import { formatMoney, TIER_PRICES } from "./content";
-import {
-  LocationDemo,
-  OrderDemo,
-  PresentationDemo,
-  ScanDemo,
-  StepsPath,
-} from "./demos";
+import { LocationDemo, OrderDemo, PresentationDemo, ScanDemo } from "./demos";
 import { HeroScene } from "./hero-scene";
-import { CtaBand, Section } from "./sections";
+import { CtaBand, Section, Spread } from "./sections";
+import { Story, type StoryStep } from "./story";
+import { StoryScene } from "./story-scene";
 
 export const metadata: Metadata = {
-  title: { absolute: "WARESYS · Gestión de almacenes para tu negocio" },
+  title: {
+    absolute:
+      "WARESYS · Software de almacén para empresas que mueven mercancía",
+  },
   description:
-    "Sabe cuánto tienes, dónde está y qué sigue. Recepción, acomodo, surtido, embarques, conteos, compras y producción en un solo sistema, en español.",
+    "WARESYS registra cada entrada, cada salida y cada cambio de lugar de tu almacén: sabes cuánto tienes, en qué estante está y quién lo movió.",
 };
 
-const QUESTIONS = [
+/** What goes wrong in a warehouse run on paper or a spreadsheet, and the fix. */
+const PROBLEMS = [
   {
-    icon: PackageSearch,
-    question: "¿Cuánto tengo?",
-    answer:
-      "Existencias al momento, por producto y por ubicación. Cada entrada y salida queda registrada con quién, cuándo y por qué.",
+    problem: "El inventario no cuadra",
+    fix: "Cada entrada, salida y cambio de lugar queda con quién lo hizo, cuándo y por qué.",
   },
   {
-    icon: MapPinned,
-    question: "¿Dónde está?",
-    answer:
-      "Zonas, pasillos y estantes con nombres tuyos. Encuentra cualquier producto sin recorrer el almacén.",
+    problem: "Se acaba un producto y nadie avisó",
+    fix: "Cada producto tiene su mínimo. Al llegar a él, aparece en la sugerencia de compra.",
   },
   {
-    icon: TrendingDown,
-    question: "¿Qué me falta pedir?",
-    answer:
-      "Mínimos por producto y una sugerencia de compra que ya descuenta lo que viene en camino.",
+    problem: "Nadie sabe dónde quedó",
+    fix: "Buscas el producto y ves en qué zona, pasillo y estante está, y cuánto hay ahí.",
+  },
+  {
+    problem: "Cada quien trabaja a su manera",
+    fix: "Cada persona ve en su teléfono las tareas que le tocan, y quien supervisa ve lo que falta.",
+  },
+  {
+    problem: "Sale un pedido incompleto o equivocado",
+    fix: "Cada pieza se escanea al empacar, antes de que el pedido salga.",
+  },
+];
+
+/** The day of one box, in the order it happens. */
+const STORY: StoryStep[] = [
+  {
+    title: "Recibir",
+    text: "Contra la orden de compra, completa o en partes, con su lote o su número de serie.",
+    doc: "Recepción OC-0042",
+    record: "3 cajas × 100 = 300 piezas · lote L-2291",
+  },
+  {
+    title: "Acomodar",
+    text: "El sistema recomienda el lugar y crea la tarea para quien maneja el montacargas.",
+    doc: "Tarea T-0118",
+    record: "Acomodo en A-02-01, lugar recomendado",
+  },
+  {
+    title: "Surtir",
+    text: "Al liberar un pedido nacen las tareas de surtido. Lo que caduca antes sale antes.",
+    doc: "Pedido PS-0012",
+    record: "24 piezas de A-02-01 · lote L-2291",
+  },
+  {
+    title: "Empacar",
+    text: "Cada pieza se escanea al entrar a su bulto: sale lo que se pidió.",
+    doc: "Empaque PS-0012",
+    record: "24 de 24 piezas verificadas · 1 bulto",
+  },
+  {
+    title: "Despachar",
+    text: "El embarque junta los pedidos listos, con transportista y hoja impresa.",
+    doc: "Embarque EM-0007",
+    record: "Despachado · rastreo hasta el lote",
   },
 ];
 
 const OUTBOUND_STEPS = ["Liberado", "Surtido", "Empacado", "Despachado"];
 
-/** The day of a warehouse, in the order it happens (all in Inventario). */
-const FLOW = [
+/** Who it is for, by what each kind of company moves. */
+const COMPANIES = [
   {
-    icon: PackageOpen,
-    title: "Recibir",
-    text: "Contra la orden de compra, en partes, por lote o serie, con lo dañado aparte.",
+    who: "Comercios con bodega",
+    what: "Existencias por ubicación, mínimos y conteos.",
+    uses: "Inventario",
   },
   {
-    icon: MapPinned,
-    title: "Acomodar",
-    text: "El sistema recomienda el lugar según capacidad y lo que ya hay ahí.",
+    who: "Distribuidoras y mayoristas",
+    what: "Pedidos, surtido, empaque verificado, embarques y compras.",
+    uses: "Inventario y Compras",
   },
   {
-    icon: ListChecks,
-    title: "Surtir",
-    text: "Tareas por pedido o por olas; lo que caduca antes sale antes.",
+    who: "Proveedores de materia prima",
+    what: "Lotes, caducidad y rastreo de cada entrega.",
+    uses: "Inventario y Compras",
   },
   {
-    icon: ScanBarcode,
-    title: "Empacar",
-    text: "Cada pieza se escanea al empacar: lo que sale es lo que se pidió.",
-  },
-  {
-    icon: Truck,
-    title: "Despachar",
-    text: "Embarques con hoja impresa, transportista y rastreo hasta el pedido.",
+    who: "Fabricantes",
+    what: "Recetas, órdenes de producción e inspección de lo producido.",
+    uses: "Inventario, Producción y Calidad",
   },
 ];
 
-const STEPS = [
+const START = [
   {
-    icon: FileSpreadsheet,
     title: "Sube tu Excel",
-    text: "Importa tu catálogo y tus existencias desde el archivo que ya usas. Te decimos fila por fila qué falta corregir.",
+    text: "Importa tu catálogo y tus existencias desde el archivo que ya usas.",
   },
   {
-    icon: Boxes,
     title: "Registra lo que entra y sale",
-    text: "Por caja o por pieza, con un lector de código de barras o la cámara del teléfono. El saldo se actualiza solo.",
+    text: "Por caja o por pieza, con un lector de código de barras o la cámara de un teléfono Android.",
   },
   {
-    icon: Truck,
-    title: "Compra lo que falta",
-    text: "Arma la orden, mándala al proveedor en PDF y recibe en partes. La mercancía entra sola al inventario.",
+    title: "Reparte el trabajo",
+    text: "Invita a tu equipo, cada quien con su rol.",
   },
 ];
 
 export default function LandingPage() {
-  const from = TIER_PRICES[0]!.inventory;
+  const from = TIER_PRICES[0]!;
+  const modules = [
+    {
+      name: "Inventario",
+      text: "Almacenes, ubicaciones y tareas, de recibir a despachar.",
+      price: `Desde ${formatMoney(from.inventory)} al mes`,
+    },
+    {
+      name: "Compras",
+      text: "Proveedores, órdenes y recepciones.",
+      price: `Desde ${formatMoney(from.purchasing)} al mes`,
+    },
+    {
+      name: "Producción",
+      text: "Recetas y órdenes de producción.",
+      price: `${formatMoney(from.production)} al mes`,
+    },
+    {
+      name: "Calidad",
+      text: "Inspección y defectos. Va junto con Producción.",
+      price: `${formatMoney(from.quality)} al mes`,
+    },
+  ];
+
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 [background-image:radial-gradient(circle_at_1px_1px,var(--scene-rack)_1px,transparent_0)] [mask-image:radial-gradient(ellipse_at_70%_40%,black,transparent_70%)] [background-size:24px_24px] opacity-[0.08]"
-        />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-6 px-4 pt-10 pb-16 sm:px-6 lg:grid-cols-[1fr_1.1fr] lg:gap-4 lg:pt-16 lg:pb-24">
-          <div className="space-y-6 motion-safe:animate-in motion-safe:duration-700 motion-safe:slide-in-from-bottom-3">
-            <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-              Tu almacén, <span className="text-primary">bajo control</span>.
-            </h1>
-            <p className="max-w-lg text-lg text-pretty text-muted-foreground">
-              Sabe cuánto tienes de cada producto, en qué estante está y qué
-              sigue: recibir, acomodar, surtir y despachar, con tareas para tu
-              equipo. Sin hojas de cálculo que nadie actualiza.
-            </p>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Button asChild size="lg">
-                <Link href="/registro">
-                  Crear cuenta
-                  <ArrowRight data-icon="inline-end" />
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="outline">
-                <Link href="/funciones">Ver cómo funciona</Link>
-              </Button>
+      {/* Hero: the name, then what it is and for whom in one line */}
+      <section className="border-b">
+        <div className="mx-auto max-w-6xl px-4 pt-8 pb-12 sm:px-6 lg:pt-10 lg:pb-14">
+          <h1>
+            <span className="block text-[clamp(2.6rem,14vw,10.5rem)] leading-[0.86] font-black tracking-[-0.02em] [font-stretch:125%]">
+              WARESYS
+            </span>
+            <span className="mt-4 block max-w-3xl text-2xl leading-tight font-bold tracking-tight text-balance sm:text-3xl lg:mt-6 lg:text-4xl">
+              Software de almacén para empresas que mueven mercancía
+            </span>
+          </h1>
+          <div className="mt-8 grid items-start gap-x-12 gap-y-8 lg:grid-cols-[5fr_7fr]">
+            <div>
+              <p className="max-w-md text-xl leading-snug text-pretty text-muted-foreground">
+                Sabes cuánto tienes, en qué estante está y quién lo movió, sin
+                ir a contar.
+              </p>
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+                <Button asChild size="lg">
+                  <Link href="/registro">Crear cuenta</Link>
+                </Button>
+                <Button asChild size="lg" variant="outline">
+                  <Link href="/funciones">Ver funciones</Link>
+                </Button>
+              </div>
+              <p className="mt-4 text-sm text-muted-foreground">
+                Desde {formatMoney(from.inventory)} al mes.
+              </p>
             </div>
-            <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-              <li className="flex items-center gap-1.5">
-                <ShieldCheck
-                  className="size-4 text-success"
-                  aria-hidden="true"
-                />
-                Verificación en dos pasos
-              </li>
-              <li className="flex items-center gap-1.5">
-                <ClipboardCheck
-                  className="size-4 text-success"
-                  aria-hidden="true"
-                />
-                Desde {formatMoney(from)} al mes
-              </li>
-            </ul>
-          </div>
-          <div className="motion-safe:animate-in motion-safe:duration-1000 motion-safe:zoom-in-95 motion-safe:fade-in">
-            <HeroScene>
-              <WarehouseSceneDelivery className="aspect-[48/34] w-full" />
-            </HeroScene>
+            <div className="lg:-mt-24">
+              <HeroScene>
+                <WarehouseSceneDelivery className="aspect-[48/34] w-full" />
+              </HeroScene>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Three questions */}
-      <Section>
-        <div className="mx-auto max-w-2xl text-center" data-reveal>
-          <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-            Tres preguntas que dejas de hacerte
-          </h2>
-        </div>
-        <ul data-reveal="stagger" className="mt-12 grid gap-4 md:grid-cols-3">
-          {QUESTIONS.map(({ icon: Icon, question, answer }) => (
-            <li
-              key={question}
-              className="group rounded-2xl border bg-card p-6 shadow-sm transition-[box-shadow,translate] duration-300 hover:-translate-y-1 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      {/* What it solves */}
+      <Spread title="Lo que deja de pasar en tu almacén">
+        <dl>
+          {PROBLEMS.map(({ problem, fix }) => (
+            <div
+              key={problem}
+              className="grid gap-x-8 gap-y-2 border-t py-5 first:border-t-0 first:pt-0 sm:grid-cols-[2fr_3fr]"
             >
-              <span className="grid size-11 place-items-center rounded-xl bg-accent text-accent-foreground transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 motion-reduce:transition-none">
-                <Icon className="size-5" aria-hidden="true" />
-              </span>
-              <h3 className="mt-5 text-lg font-semibold">{question}</h3>
-              <p className="mt-2 text-muted-foreground">{answer}</p>
-            </li>
+              <dt className="site-display text-lg leading-snug font-bold">
+                {problem}
+              </dt>
+              <dd className="text-pretty text-muted-foreground">{fix}</dd>
+            </div>
           ))}
-        </ul>
-      </Section>
+        </dl>
+      </Spread>
 
-      {/* How it works */}
-      <Section className="bg-card/60">
-        <div className="mx-auto max-w-2xl text-center" data-reveal>
-          <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-            Listo en una tarde, no en un proyecto
+      {/* What it does: one box through the warehouse */}
+      <Section className="border-t pb-8 sm:pb-10">
+        <div className="max-w-2xl">
+          <h2 className="text-3xl leading-[1.05] font-bold tracking-tight text-balance sm:text-4xl">
+            Sigue una caja, de la puerta al camión
           </h2>
-        </div>
-        <div className="relative mt-14">
-          <StepsPath />
-          <ol data-reveal="stagger" className="grid gap-10 md:grid-cols-3">
-            {STEPS.map(({ icon: Icon, title, text }, index) => (
-              <li key={title} className="relative text-center">
-                <span className="relative mx-auto grid size-14 place-items-center rounded-2xl border bg-background text-primary shadow-sm">
-                  <Icon className="size-6" aria-hidden="true" />
-                  <span className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
-                    {index + 1}
-                  </span>
-                </span>
-                <h3 className="mt-5 text-lg font-semibold">{title}</h3>
-                <p className="mx-auto mt-2 max-w-xs text-muted-foreground">
-                  {text}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </Section>
-
-      {/* Warehouse flow */}
-      <Section>
-        <div className="mx-auto max-w-2xl text-center" data-reveal>
-          <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-            Del muelle de recepción al camión
-          </h2>
-          <p className="mt-4 text-lg text-muted-foreground">
-            Cada paso es una tarea para alguien de tu equipo, en la computadora
-            o en el teléfono.
+          <p className="mt-4 text-lg text-pretty text-muted-foreground">
+            Cada paso es una tarea para alguien de tu equipo.
           </p>
         </div>
-        <ol
-          data-reveal="stagger"
-          className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-5"
-        >
-          {FLOW.map(({ icon: Icon, title, text }, index) => (
-            <li
-              key={title}
-              className="rounded-2xl border bg-card p-5 shadow-sm"
-            >
-              <div className="flex items-center gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">
-                  <Icon className="size-5" aria-hidden="true" />
-                </span>
-                <h3 className="font-semibold">
-                  <span className="text-muted-foreground tabular-nums">
-                    {index + 1}.
-                  </span>{" "}
-                  {title}
-                </h3>
-              </div>
-              <p className="mt-3 text-sm text-muted-foreground">{text}</p>
-            </li>
-          ))}
-        </ol>
+        <div className="mt-6 lg:mt-2">
+          <Story steps={STORY}>
+            <StoryScene className="w-full" />
+          </Story>
+        </div>
       </Section>
 
-      {/* Features bento */}
-      <Section className="bg-card/60">
-        <div className="max-w-2xl" data-reveal>
-          <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-            Compras por caja, sacas por pieza. WARESYS hace la cuenta.
-          </h2>
-        </div>
-        <div data-reveal="stagger" className="mt-12 grid gap-4 md:grid-cols-6">
+      {/* Details that matter with real goods */}
+      <Section className="border-t">
+        <h2 className="max-w-3xl text-3xl leading-[1.05] font-bold tracking-tight text-balance sm:text-4xl">
+          Compras por caja, sacas por pieza. WARESYS hace la cuenta.
+        </h2>
+        <div className="mt-10 grid gap-4 md:grid-cols-6">
           <FeatureCard
             className="md:col-span-4"
             title="Presentaciones"
@@ -290,72 +255,75 @@ export default function LandingPage() {
         </div>
       </Section>
 
-      {/* Numbers */}
-      <Section>
-        <dl
-          data-reveal="stagger"
-          className="grid gap-8 text-center sm:grid-cols-2 lg:grid-cols-4"
-        >
-          <Stat value={10000} label="productos activos en el plan más grande" />
-          <Stat
-            value={11}
-            label="roles listos, del piso de almacén a la gerencia"
-          />
-          <Stat
-            value={50}
-            label="productos por salida rápida, con lector de código"
-          />
-          <Stat value={2} label="pasos para entrar: contraseña y código" />
-        </dl>
-      </Section>
+      {/* Who it is for */}
+      <Spread
+        title="Para quién es"
+        intro="Desde quien surte materia prima hasta quien fabrica."
+      >
+        <ul>
+          {COMPANIES.map(({ who, what, uses }) => (
+            <li
+              key={who}
+              className="grid gap-x-8 gap-y-1 border-t py-5 first:border-t-0 first:pt-0 sm:grid-cols-[2fr_3fr]"
+            >
+              <p className="site-display text-lg leading-snug font-bold">
+                {who}
+              </p>
+              <div>
+                <p className="text-pretty text-muted-foreground">{what}</p>
+                <p className="mt-1.5 text-sm font-medium">{uses}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Spread>
 
-      {/* Modules */}
-      <Section className="bg-card/60">
-        <div className="grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-center">
-          <div data-reveal>
-            <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-              Paga solo por lo que usas
-            </h2>
-            <p className="mt-4 text-lg text-muted-foreground">
-              Inventario es la base y trae todo el almacén. Compras, Producción
-              y Calidad se agregan cuando los necesites, y se quitan sin perder
-              nada: tus datos quedan para consultar y exportar.
-            </p>
-            <Button asChild variant="outline" className="mt-6">
-              <Link href="/precios">
-                Ver precios
-                <ArrowRight data-icon="inline-end" />
-              </Link>
-            </Button>
-          </div>
-          <ul data-reveal="stagger" className="grid gap-3 sm:grid-cols-2">
-            <ModuleCard
-              icon={Boxes}
-              name="Inventario"
-              state="Incluido"
-              text="Almacenes, ubicaciones, tareas y todo el recorrido"
-            />
-            <ModuleCard
-              icon={ShoppingCart}
-              name="Compras"
-              state="Disponible"
-              text="Proveedores, órdenes y recepciones"
-            />
-            <ModuleCard
-              icon={Factory}
-              name="Producción"
-              state="Disponible"
-              text="Recetas y órdenes que apartan materiales"
-            />
-            <ModuleCard
-              icon={ClipboardCheck}
-              name="Calidad"
-              state="Disponible con Producción"
-              text="Planes de inspección y defectos"
-            />
-          </ul>
-        </div>
-      </Section>
+      {/* Modules and price */}
+      <Spread
+        className="border-t bg-card/60"
+        title="Pagas por lo que usas"
+        intro="Inventario es la base. Lo demás se agrega cuando lo necesitas."
+      >
+        <ul>
+          {modules.map(({ name, text, price }) => (
+            <li
+              key={name}
+              className="grid gap-x-8 gap-y-1 border-t py-5 first:border-t-0 first:pt-0 sm:grid-cols-[1fr_2fr_auto]"
+            >
+              <p className="site-display text-lg leading-snug font-bold">
+                {name}
+              </p>
+              <p className="text-pretty text-muted-foreground">{text}</p>
+              <p className="font-medium tabular-nums sm:text-right">{price}</p>
+            </li>
+          ))}
+        </ul>
+        <Button asChild variant="outline" className="mt-6">
+          <Link href="/precios">Ver precios por tamaño de catálogo</Link>
+        </Button>
+      </Spread>
+
+      {/* How to start */}
+      <Spread title="Empiezas con el Excel que ya tienes">
+        <ol>
+          {START.map(({ title, text }, index) => (
+            <li
+              key={title}
+              className="grid grid-cols-[2.5rem_1fr] gap-x-4 border-t py-5 first:border-t-0 first:pt-0"
+            >
+              <span className="site-display text-2xl leading-none font-extrabold tabular-nums">
+                {index + 1}
+              </span>
+              <div>
+                <h3 className="text-lg leading-snug font-bold">{title}</h3>
+                <p className="mt-1.5 max-w-xl text-pretty text-muted-foreground">
+                  {text}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </Spread>
 
       <CtaBand />
     </>
@@ -375,52 +343,13 @@ function FeatureCard({
 }) {
   return (
     <article
-      className={`flex flex-col justify-between gap-8 rounded-2xl border bg-card p-6 shadow-sm ${className ?? ""}`}
+      className={`flex flex-col justify-between gap-8 rounded-lg border bg-card p-6 ${className ?? ""}`}
     >
       <div className="min-h-24">{children}</div>
       <div>
-        <h3 className="text-lg font-semibold">{title}</h3>
+        <h3 className="text-lg font-bold">{title}</h3>
         <p className="mt-1.5 text-muted-foreground">{text}</p>
       </div>
     </article>
-  );
-}
-
-function Stat({ value, label }: { value: number; label: string }) {
-  return (
-    <div className="flex flex-col-reverse gap-2">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd
-        className="text-4xl font-semibold tracking-tight text-primary tabular-nums sm:text-5xl"
-        data-count={value}
-      >
-        {new Intl.NumberFormat("es-MX").format(value)}
-      </dd>
-    </div>
-  );
-}
-
-function ModuleCard({
-  icon: Icon,
-  name,
-  state,
-  text,
-}: {
-  icon: typeof Boxes;
-  name: string;
-  state: string;
-  text: string;
-}) {
-  return (
-    <li className="flex items-start gap-4 rounded-2xl border bg-card p-5 shadow-sm">
-      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
-        <Icon className="size-5" aria-hidden="true" />
-      </span>
-      <div>
-        <p className="font-semibold">{name}</p>
-        <p className="text-sm text-success">{state}</p>
-        <p className="mt-1 text-sm text-muted-foreground">{text}</p>
-      </div>
-    </li>
   );
 }

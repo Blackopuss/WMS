@@ -6,6 +6,20 @@ su commit en `pruebas` y su ADR cuando tiene. El detalle de cada paso está en
 anteriores); la arquitectura, en `docs/arquitectura/`. Se agrega una línea al
 cerrar cada paso.
 
+## 2026-11-30
+
+- **WMS-104** Inicio y Nosotros rediseñados para que no parezcan hechos con
+  IA: el título es WARESYS con una línea que dice qué es y para quién, menos
+  texto, tipografía propia del sitio (Archivo e IBM Plex Sans), secciones en
+  filas en lugar de tarjetas y un recorrido con scroll que sigue una caja de
+  la puerta al camión. ADR 0022.
+- **WMS-103** El nombre comercial es WARESYS en la app, el sitio, los correos,
+  los manuales y las guías PDF; cabeceras de webhooks `Waresys-*`; términos y
+  aviso de privacidad en la versión 2026-11-30.
+- **WMS-102** La animación del montacargas del inicio carga en todo navegador
+  (en Edge se quedaba el dibujo quieto); se quita la etiqueta con punto sobre
+  los títulos y la ayuda de la contraseña dice solo el mínimo. ADR 0022.
+
 ## 2026-11-26
 
 - **WMS-101** Búsqueda con números y códigos incompletos: «INC-000», «PS-12»

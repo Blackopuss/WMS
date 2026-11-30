@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Menu, Warehouse } from "lucide-react";
+import { Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -18,6 +18,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 
+import { SITE_TYPE } from "./fonts";
 import { SITE_NAV } from "./site-shared";
 
 /**
@@ -42,7 +43,7 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
   return (
     <header
       data-scrolled={scrolled}
-      className="sticky top-0 z-40 border-b border-transparent transition-[background-color,border-color,backdrop-filter] duration-300 data-[scrolled=true]:border-border data-[scrolled=true]:bg-background/80 data-[scrolled=true]:backdrop-blur-lg"
+      className="sticky top-0 z-40 border-b border-transparent bg-background data-[scrolled=true]:border-border"
     >
       <a
         href="#contenido"
@@ -59,7 +60,7 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
                 <Link
                   href={item.href}
                   aria-current={current(item.href) ? "page" : undefined}
-                  className="relative inline-flex h-10 items-center rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors outline-none after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-primary after:transition-transform after:duration-300 hover:text-foreground hover:after:scale-x-100 focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:text-foreground aria-[current=page]:after:scale-x-100 motion-reduce:after:transition-none"
+                  className="inline-flex h-10 items-center rounded-lg px-3 text-sm font-medium text-muted-foreground underline-offset-8 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:text-foreground aria-[current=page]:underline"
                 >
                   {item.label}
                 </Link>
@@ -71,10 +72,7 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
           <ThemeToggle className="hidden sm:inline-flex" />
           {signedIn ? (
             <Button asChild className="hidden sm:inline-flex">
-              <Link href="/inicio">
-                Ir a mi almacén
-                <ArrowRight data-icon="inline-end" />
-              </Link>
+              <Link href="/inicio">Ir a mi almacén</Link>
             </Button>
           ) : (
             <>
@@ -93,7 +91,10 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
                 <span className="sr-only">Abrir menú</span>
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-[85%] max-w-sm">
+            <SheetContent
+              side="right"
+              className={`${SITE_TYPE} w-[85%] max-w-sm`}
+            >
               <SheetHeader>
                 <SheetTitle>Menú</SheetTitle>
                 <SheetDescription className="sr-only">
@@ -149,18 +150,16 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
   );
 }
 
+/** The name, set wide and heavy: the wordmark is the logo. */
 export function Brand({ className }: { className?: string }) {
   return (
     <Link
       href="/"
       className={cn(
-        "flex h-11 items-center gap-2.5 rounded-lg px-1 font-semibold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        "site-display flex h-11 items-center rounded-lg px-1 text-lg font-extrabold tracking-[0.04em] outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
         className,
       )}
     >
-      <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
-        <Warehouse aria-hidden="true" className="size-4.5" />
-      </span>
       WARESYS
     </Link>
   );

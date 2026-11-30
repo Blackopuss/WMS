@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  animate,
-  createTimeline,
-  onScroll,
-  stagger,
-  svg,
-  utils,
-} from "animejs";
+import { createTimeline, stagger } from "animejs";
 import type { Timeline } from "animejs";
 import { Check, ScanBarcode } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -237,50 +230,5 @@ export function LocationDemo() {
         </span>
       ))}
     </div>
-  );
-}
-
-/** The dashed path that joins the three steps draws itself on scroll. */
-export function StepsPath() {
-  const root = useRef<SVGSVGElement>(null);
-  useEffect(() => {
-    const element = root.current;
-    if (!element) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const [path] = svg.createDrawable(element.querySelector("path")!);
-    utils.set(path!, { draw: "0 0" });
-    const animation = animate(path!, {
-      draw: "0 1",
-      ease: "linear",
-      autoplay: onScroll({
-        target: element,
-        sync: 0.4,
-        enter: "end start",
-        leave: "center end",
-      }),
-    });
-    return () => {
-      animation.revert();
-    };
-  }, []);
-
-  return (
-    <svg
-      ref={root}
-      aria-hidden="true"
-      viewBox="0 0 1000 60"
-      preserveAspectRatio="none"
-      className="pointer-events-none absolute top-7 left-[16%] hidden h-16 w-[68%] md:block"
-    >
-      <path
-        d="M0 30 C 160 -10, 340 70, 500 30 S 840 -10, 1000 30"
-        fill="none"
-        stroke="var(--primary)"
-        strokeWidth="2"
-        strokeLinecap="round"
-        vectorEffect="non-scaling-stroke"
-        opacity="0.5"
-      />
-    </svg>
   );
 }

@@ -1,9 +1,24 @@
 # Relevo entre sesiones
 
-Actualizado: 2026-11-29 (servidor en AWS). Para quien abre un chat nuevo sobre este repositorio:
+Actualizado: 2026-11-30 (nombre WARESYS y rediseño del sitio). Para quien abre un chat nuevo sobre este repositorio:
 dónde quedó el trabajo, cómo levantar el entorno y cómo se viene trabajando. El
 detalle vive en los documentos que se enlazan; aquí solo va lo que hace falta
 para arrancar sin releer la conversación anterior.
+
+## WARESYS y rediseño del sitio (WMS-102 a WMS-104, 2026-11-30)
+
+- Rama `claude/focused-cray-w7fvvc` (sale de `main` en 8c26c47), **sin unir a
+  `pruebas`**: tres commits, uno por paso. El fundador decide cuándo se une y
+  se despliega.
+- WMS-102: animación del inicio en todo navegador, sin etiquetas sobre los
+  títulos, ayuda de contraseña corta. WMS-103: nombre comercial WARESYS (los
+  pasos siguen siendo WMS-xx), términos y privacidad en `2026-11-30`. WMS-104:
+  inicio y Nosotros rediseñados. Reglas en `AGENTS.md` («Marca (WMS-103)» y
+  «Sitio público, rediseño») y en el ADR 0022.
+- Espera al fundador: precios (se le entregó la comparación con la
+  competencia), color de marca, si el rediseño se lleva a `/funciones` y
+  `/precios`, y cambiar `MAIL_FROM` del servidor si todavía dice «WMS».
+- Al desplegar: todas las cuentas aceptan de nuevo términos y privacidad.
 
 ## Servidor en AWS (2026-11-29)
 

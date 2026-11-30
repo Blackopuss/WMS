@@ -47,3 +47,41 @@ Lo quiere muy dinámico, hecho con anime.js y three.js, y con la estética de la
 - La app (`motion`) y el sitio (anime.js) usan bibliotecas de animación distintas. anime.js no entra en las pantallas de la app.
 - Una sección pública nueva se agrega a `SITE_NAV`/`FOOTER_LINKS` y no va en `PROTECTED` de `proxy.ts`.
 - Los precios mostrados no son los que cobra el sistema. Cuando existan planes publicados (`plan_offer`), la página debe leerlos de ahí (BIL-15).
+
+## Actualización 2026-11-30 (WMS-102, WMS-103 y WMS-104)
+
+Pedido del fundador: el nombre comercial es WARESYS, la animación del
+montacargas debe verse en todo navegador y el sitio no debe parecer hecho con
+IA.
+
+- **Nombre.** El sitio y la app dicen WARESYS. «WMS» queda para lo interno
+  (IDs de pasos, bases, archivos).
+- **Animación del inicio.** El almacén 3D se monta donde haya WebGL, también
+  sin aceleración gráfica: ahí dibuja con un pixel por pixel y 30 cuadros por
+  segundo. Reemplaza la decisión de WMS-77 de cargarlo solo con tarjeta
+  gráfica por hardware, que dejaba el dibujo quieto en navegadores con la
+  aceleración apagada o bloqueada (el Edge del fundador). Sin WebGL, el dibujo
+  2D hace la misma entrega con CSS. Costo aceptado: en equipos sin tarjeta
+  gráfica el hilo principal trabaja más mientras el inicio está en pantalla.
+- **Título.** El `h1` del inicio es «WARESYS» en grande y, dentro del mismo
+  `h1`, «Software de almacén para empresas que mueven mercancía»: nombre,
+  categoría y cliente. De 14 páginas de productos de inventario revisadas ese
+  día, 12 nombran la categoría en el titular.
+- **Tipografía.** Archivo (títulos y marca) e IBM Plex Sans (lectura), solo en
+  el sitio; la app sigue con Inter. Dos descargas de fuente más en las páginas
+  públicas.
+- **Composición.** Secciones en dos columnas con filas separadas por líneas
+  (`Spread`) en lugar de rejillas de tarjetas; sin etiqueta sobre los títulos,
+  fondo de puntos, filas de números ni apariciones con desvanecido. `SiteMotion`
+  se borró; anime.js queda solo en el 3D y en las cuatro demostraciones.
+- **Recorrido con scroll.** Cinco pasos (recibir, acomodar, surtir, empacar,
+  despachar) junto a una escena fija que sigue una caja. Unas 2.5 pantallas en
+  escritorio. No se secuestra el scroll: `position: sticky` y un
+  `IntersectionObserver` que solo cambia `data-step`; las piezas se mueven con
+  transiciones de `transform` y `opacity`. Con «reducir movimiento» los
+  estados cambian sin transición. Se descartaron las animaciones de scroll
+  nativas de CSS porque los estados son discretos y habría hecho falta el
+  mismo observador como respaldo.
+
+Pendiente: medir Lighthouse otra vez, llevar el mismo criterio a `/funciones`
+y `/precios`, y decidir un color de marca.

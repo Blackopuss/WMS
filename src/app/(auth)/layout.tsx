@@ -29,7 +29,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           {/* CSS entry, not motion (ADR 0080). */}
           <div className="max-w-md animate-in space-y-4 duration-200 ease-out fade-in slide-in-from-bottom-2">
             <h2 className="text-4xl font-semibold tracking-tight text-balance">
-              Tu almacén, bajo control.
+              Software de almacén para empresas que mueven mercancía
             </h2>
             <ul className="space-y-3 text-muted-foreground">
               {BENEFITS.map(({ icon: Icon, text }) => (

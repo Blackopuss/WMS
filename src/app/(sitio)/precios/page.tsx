@@ -66,7 +66,7 @@ export default function PricingPage() {
       </PageHero>
 
       <Section className="pt-12 sm:pt-16">
-        <div data-reveal>
+        <div>
           <PriceCalculator tiers={TIERS} />
         </div>
         <p className="mt-6 flex items-start gap-2 text-sm text-muted-foreground">
@@ -78,16 +78,15 @@ export default function PricingPage() {
       </Section>
 
       <Section className="bg-card/60">
-        <h2 className="text-3xl font-semibold tracking-tight" data-reveal>
+        <h2 className="text-3xl font-semibold tracking-tight">
           Todos los niveles
         </h2>
-        <p className="mt-3 text-muted-foreground" data-reveal>
+        <p className="mt-3 text-muted-foreground">
           Inventario y Compras cambian según tus productos activos; Producción y
           Calidad cuestan lo mismo en cualquier nivel.
         </p>
         <div
           className="mt-8 overflow-x-auto rounded-2xl border bg-card outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          data-reveal
           role="region"
           aria-label="Precio mensual por nivel"
           // Scrolls sideways on a phone: keyboard users can reach it too.
@@ -140,7 +139,7 @@ export default function PricingPage() {
             </tbody>
           </table>
         </div>
-        <ul data-reveal="stagger" className="mt-6 grid gap-4 md:grid-cols-2">
+        <ul className="mt-6 grid gap-4 md:grid-cols-2">
           <FlatPrice
             name="Producción"
             amount={FLAT.production}
@@ -156,13 +155,10 @@ export default function PricingPage() {
 
       <Section>
         <div className="grid gap-10 lg:grid-cols-[0.8fr_2fr]">
-          <h2 className="text-3xl font-semibold tracking-tight" data-reveal>
+          <h2 className="text-3xl font-semibold tracking-tight">
             Preguntas frecuentes
           </h2>
-          <div
-            data-reveal="stagger"
-            className="divide-y rounded-2xl border bg-card"
-          >
+          <div className="divide-y rounded-2xl border bg-card">
             {FAQ.map((item) => (
               <details key={item.question} className="group px-5">
                 <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
