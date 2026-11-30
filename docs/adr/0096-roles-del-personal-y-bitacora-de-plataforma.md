@@ -104,6 +104,11 @@ envío** (no se guarda ninguna «ventana» de reautenticación): es la forma
 más estricta de «reautenticación reciente con expiración». Consecuencia
 aceptada: dos acciones críticas seguidas necesitan dos códigos distintos.
 
+Antes de pedir la confirmación se valida todo lo que rechaza sin escribir
+(formulario, módulos y dependencias, aviso de trabajo a medias, empresa de
+demostración, motivo de anulación): un error de captura no le cuesta un
+código a la persona.
+
 Los servicios núcleo (`provisionCompany`, `recordManualPayment`,
 `reverseManualPayment`) siguen exportados para pruebas y scripts de
 desarrollo, con su permiso comprobado; las pantallas solo pueden usar los
@@ -116,7 +121,10 @@ fuera del alcance de una sesión web.
 Resultado de cada confirmación: un fallo queda como evento `FAILED`
 (`console.step_up_failed`, con el campo que falló, nunca lo escrito); si
 llega al límite de intentos, además se avisa por correo a `ALERT_EMAIL`
-(operaciones). El éxito queda en el evento de la acción misma.
+(operaciones) **una vez por bloqueo** (evento `console.step_up_locked`). El
+éxito queda en el evento de la acción misma. Un mismo rechazo de permiso
+(persona, tipo, permiso y empresa) se registra una vez cada 10 minutos,
+para que nadie del personal pueda enterrar la bitácora con intentos.
 
 ### Bitácora de plataforma
 

@@ -4,8 +4,9 @@ import { log } from "@/lib";
 import { recordPlatformEventSafely } from "@/platform/audit";
 import { confirmIdentity, type StepUpResult } from "@/platform/auth";
 import { sendEmail, staffStepUpLockedEmail } from "@/platform/email";
+import { db } from "@/server";
 
-import { getStaffMember } from "./members";
+import { getStaffMember, recordDenial } from "./members";
 import {
   isCriticalStaffPermission,
   staffRoleCan,
@@ -40,15 +41,12 @@ export async function confirmStaffAction(
   const member = await getStaffMember(userId);
   const trace = await requestTrace();
   if (!member || !staffRoleCan(member.role, permission)) {
-    await recordPlatformEventSafely({
-      actorUserId: userId,
-      actorRole: member?.role ?? null,
+    await recordDenial({
+      userId,
+      role: member?.role ?? null,
       action: "console.permission_denied",
-      outcome: "DENIED",
+      permission,
       organizationId: about.organizationId ?? null,
-      correlationId: trace.correlationId,
-      ipAddress: trace.ip,
-      metadata: { permiso: permission },
     });
     return { ok: false, error: NOT_ALLOWED };
   }
@@ -72,11 +70,36 @@ export async function confirmStaffAction(
     ipAddress: trace.ip,
     metadata: { permiso: permission, campo: result.field ?? "limite" },
   });
-  if (locked) await warnOperations(userId);
+  if (locked) await warnOperations(userId, member.role);
   return result;
 }
 
-async function warnOperations(userId: string): Promise<void> {
+/** One warning per lock: a lock lasts 15 minutes (PLT-06). */
+const LOCK_NOTICE_MS = 15 * 60 * 1000;
+
+/**
+ * Warns operations once per lock, not on every refused submission while it
+ * lasts (review of WMS-105): the warning itself is an event of the log.
+ */
+async function warnOperations(userId: string, role: string): Promise<void> {
+  const recent = await db.platformAuditEvent.findFirst({
+    where: {
+      actorUserId: userId,
+      action: "console.step_up_locked",
+      createdAt: { gt: new Date(Date.now() - LOCK_NOTICE_MS) },
+    },
+    select: { id: true },
+  });
+  if (recent) return;
+  const trace = await requestTrace();
+  await recordPlatformEventSafely({
+    actorUserId: userId,
+    actorRole: role,
+    action: "console.step_up_locked",
+    outcome: "FAILED",
+    correlationId: trace.correlationId,
+    ipAddress: trace.ip,
+  });
   const to = process.env.ALERT_EMAIL?.trim();
   if (!to) return;
   try {

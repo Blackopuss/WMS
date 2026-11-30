@@ -3,11 +3,13 @@
 export { requireStaff } from "./guard";
 export type { StaffContext } from "./guard";
 export {
+  DENIAL_REPEAT_MS,
   assertStaffPermission,
   getStaffMember,
   isPlatformStaff,
   listPlatformLog,
   listStaff,
+  recordDenial,
   staffMay,
 } from "./members";
 export type { StaffListRow, StaffMember } from "./members";

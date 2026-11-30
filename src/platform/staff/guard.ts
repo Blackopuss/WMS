@@ -3,17 +3,15 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
-import { recordPlatformEventSafely } from "@/platform/audit";
 import { requireSession } from "@/platform/auth";
 
-import { getStaffMember } from "./members";
+import { getStaffMember, recordDenial } from "./members";
 import {
   STAFF_ROLE_PERMISSIONS,
   staffRoleCan,
   type StaffPermission,
   type StaffRole,
 } from "./permissions";
-import { requestTrace } from "./trace";
 
 export type StaffContext = {
   userId: string;
@@ -53,15 +51,11 @@ export async function requireStaff(
   const staff = await loadStaff();
   if (!staff) notFound();
   if (!staff.can(permission)) {
-    const trace = await requestTrace();
-    await recordPlatformEventSafely({
-      actorUserId: staff.userId,
-      actorRole: staff.role,
+    await recordDenial({
+      userId: staff.userId,
+      role: staff.role,
       action: "console.access_denied",
-      outcome: "DENIED",
-      correlationId: trace.correlationId,
-      ipAddress: trace.ip,
-      metadata: { permiso: permission },
+      permission,
     });
     notFound();
   }

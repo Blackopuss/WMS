@@ -38,6 +38,7 @@ export type {
   ConfirmedProvisionResult,
   ProvisionField,
   ProvisionInput,
+  ProvisionOptions,
   ProvisionResult,
 } from "./provisioning";
 export {

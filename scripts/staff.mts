@@ -33,11 +33,12 @@ function isRole(value: string): value is Role {
 
 /** The platform audit log, append-only: who of the staff changed. */
 async function logChange(
+  client: Pick<typeof db, "platformAuditEvent">,
   action: "staff.added" | "staff.role_changed" | "staff.removed",
   userId: string,
   metadata: Record<string, string | null>,
 ): Promise<void> {
-  await db.platformAuditEvent.create({
+  await client.platformAuditEvent.create({
     data: {
       id: randomUUID(),
       actorUserId: null,
@@ -84,14 +85,17 @@ async function main(): Promise<number> {
   });
 
   if (command === "add") {
-    await db.platformStaff.upsert({
-      where: { userId: user.id },
-      update: { disabledAt: null, role: role as Role },
-      create: { userId: user.id, role: role as Role },
-    });
-    await logChange("staff.added", user.id, {
-      rol: role,
-      rolAnterior: before && !before.disabledAt ? before.role : null,
+    // The change and its record exist together, or neither does.
+    await db.$transaction(async (tx) => {
+      await tx.platformStaff.upsert({
+        where: { userId: user.id },
+        update: { disabledAt: null, role: role as Role },
+        create: { userId: user.id, role: role as Role },
+      });
+      await logChange(tx, "staff.added", user.id, {
+        rol: role,
+        rolAnterior: before && !before.disabledAt ? before.role : null,
+      });
     });
     console.log(
       `${email} ahora es personal de plataforma con el rol ${role} (base ${process.env.DATABASE_NAME}).` +
@@ -106,26 +110,31 @@ async function main(): Promise<number> {
       console.error(`${email} no es personal de plataforma activo.`);
       return 1;
     }
-    await db.platformStaff.update({
-      where: { userId: user.id },
-      data: { role: role as Role },
-    });
-    await logChange("staff.role_changed", user.id, {
-      rol: role,
-      rolAnterior: before.role,
+    await db.$transaction(async (tx) => {
+      await tx.platformStaff.update({
+        where: { userId: user.id },
+        data: { role: role as Role },
+      });
+      await logChange(tx, "staff.role_changed", user.id, {
+        rol: role,
+        rolAnterior: before.role,
+      });
     });
     console.log(`${email} ahora tiene el rol ${role}.`);
     return 0;
   }
-  const updated = await db.platformStaff.updateMany({
-    where: { userId: user.id, disabledAt: null },
-    data: { disabledAt: new Date() },
-  });
-  if (updated.count === 1) {
-    await logChange("staff.removed", user.id, {
-      rolAnterior: before?.role ?? null,
+  const updated = await db.$transaction(async (tx) => {
+    const result = await tx.platformStaff.updateMany({
+      where: { userId: user.id, disabledAt: null },
+      data: { disabledAt: new Date() },
     });
-  }
+    if (result.count === 1) {
+      await logChange(tx, "staff.removed", user.id, {
+        rolAnterior: before?.role ?? null,
+      });
+    }
+    return result;
+  });
   console.log(
     updated.count === 1
       ? `${email} ya no es personal de plataforma.`
