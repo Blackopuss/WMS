@@ -92,17 +92,32 @@ export async function runGlobalSearch(
     label: source.label,
     hint: source.hint,
   }));
+  return collectSearch(allowed, query, searchable, (source, take) =>
+    source.search(actor, query, take),
+  );
+}
+
+export type CollectableSource = {
+  kind: string;
+  label: string;
+  limit: number;
+  moreHref?: (query: SearchQuery) => string;
+};
+
+export async function collectSearch<Source extends CollectableSource>(
+  allowed: readonly Source[],
+  query: SearchQuery,
+  searchable: { label: string; hint: string }[],
+  run: (source: Source, take: number) => Promise<SearchHit[]>,
+): Promise<SearchResult> {
   if (query.text === "" || allowed.length === 0) {
     return { query: query.text, groups: [], searchable, open: null };
   }
-
   const found = await Promise.all(
     allowed.map(async (source) => {
       try {
-        return await source.search(actor, query, source.limit + 1);
+        return await run(source, source.limit + 1);
       } catch (error) {
-        // Expected refusals (no warehouse left in scope, a module turned
-        // off meanwhile) leave the group empty; anything else is a defect.
         if (isAppError(error)) return [];
         throw error;
       }

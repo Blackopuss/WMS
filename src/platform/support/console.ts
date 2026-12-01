@@ -802,3 +802,125 @@ export function isStaffTicketFilter(
 ): value is StaffTicketFilter {
   return value === "open" || value === "all" || isSupportTicketStatus(value);
 }
+
+export type TicketNumberQuery = {
+  exact: number | null;
+  ranges: readonly { from: number; to: number }[];
+  any: boolean;
+  complete: boolean;
+};
+
+export type StaffTicketSearchRow = {
+  id: string;
+  title: string;
+  detail: string;
+  href: string;
+  exact: boolean;
+};
+
+const TICKET_SEARCH_TAKE_MAX = 21;
+const TICKET_RANGES_MAX = 10;
+
+const ticketSearchSelect = {
+  id: true,
+  number: true,
+  subject: true,
+  status: true,
+  organization: { select: { name: true } },
+} as const;
+
+function ticketSearchRow(
+  row: {
+    id: string;
+    number: number;
+    subject: string;
+    status: SupportTicketStatus;
+    organization: { name: string };
+  },
+  exact: boolean,
+): StaffTicketSearchRow {
+  return {
+    id: row.id,
+    title: `${formatTicketNumber(row.number)} · ${row.subject}`,
+    detail: `${row.organization.name} · ${SUPPORT_TICKET_STATUS_LABELS[row.status]}`,
+    href: `/interno/soporte/${row.id.replace(/[^0-9a-f-]/gi, "").slice(0, 36)}`,
+    exact,
+  };
+}
+
+const wholeNumber = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+
+export async function searchTicketsForStaff(
+  viewerUserId: string,
+  query: { words: readonly string[]; number: TicketNumberQuery | null },
+  take: number,
+): Promise<StaffTicketSearchRow[]> {
+  if (
+    !(await assertStaffPermission(viewerUserId, "console.ticket.read", {
+      action: "console.search",
+    }))
+  ) {
+    return [];
+  }
+  const limit = Math.min(Math.max(1, Math.floor(take)), TICKET_SEARCH_TAKE_MAX);
+  const order = [{ createdAt: "desc" as const }, { id: "desc" as const }];
+  const asked = query.number;
+  if (asked) {
+    const exact = wholeNumber(asked.exact) ? asked.exact : null;
+    const ranges = asked.ranges
+      .slice(0, TICKET_RANGES_MAX)
+      .filter(
+        (range) =>
+          wholeNumber(range.from) &&
+          wholeNumber(range.to) &&
+          range.from <= range.to,
+      );
+    const exactRows =
+      exact === null
+        ? []
+        : await db.supportTicket.findMany({
+            where: { number: exact },
+            orderBy: order,
+            take: limit,
+            select: ticketSearchSelect,
+          });
+    const left = limit - exactRows.length;
+    const rangeRows =
+      left <= 0 || (!asked.any && ranges.length === 0)
+        ? []
+        : await db.supportTicket.findMany({
+            where: {
+              ...(exact === null ? {} : { number: { not: exact } }),
+              ...(asked.any
+                ? {}
+                : {
+                    OR: ranges.map((range) => ({
+                      number: { gte: range.from, lte: range.to },
+                    })),
+                  }),
+            },
+            orderBy: order,
+            take: left,
+            select: ticketSearchSelect,
+          });
+    return [
+      ...exactRows.map((row) => ticketSearchRow(row, asked.complete === true)),
+      ...rangeRows.map((row) => ticketSearchRow(row, false)),
+    ];
+  }
+  const words = query.words
+    .slice(0, 6)
+    .map((word) => oneLine(String(word)).slice(0, 100))
+    .filter(Boolean);
+  if (words.length === 0) return [];
+  const rows = await db.supportTicket.findMany({
+    where: {
+      AND: words.map((word) => ({ subject: { contains: literal(word) } })),
+    },
+    orderBy: order,
+    take: limit,
+    select: ticketSearchSelect,
+  });
+  return rows.map((row) => ticketSearchRow(row, false));
+}

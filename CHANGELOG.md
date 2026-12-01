@@ -8,6 +8,12 @@ cerrar cada paso.
 
 ## 2026-12-01
 
+- **WMS-111** Búsqueda de la consola: «Buscar» en la barra lateral de
+  `/interno` encuentra empresas (por nombre, identificador y, con permiso de
+  contacto, correo del titular), tickets por número `TK-…` completo o a
+  medias (cada uno con su empresa) o por asunto, y demostraciones; cada
+  grupo solo para el rol que puede abrir su pantalla. Reutiliza el núcleo de
+  la búsqueda de la app; sin rastro del texto en la bitácora (ADR 0102).
 - **WMS-107** Mesa de ayuda: el titular y la Administración abren tickets
   en Configuración › Tickets de soporte (asunto, categoría, prioridad, mensaje e
   imágenes) y siguen la conversación; el personal (ADMIN y SUPPORT) los

@@ -97,6 +97,8 @@ export {
   listDemoCompanies,
   previewDemoAccount,
 } from "./demo";
+export { searchCompaniesForStaff, searchDemosForStaff } from "./console-search";
+export type { ConsoleSearchRow, ConsoleTextQuery } from "./console-search";
 export type {
   ConfirmedDemoResult,
   CreateDemoResult,
