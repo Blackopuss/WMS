@@ -51,8 +51,11 @@ La misma área ofrece la búsqueda del personal de plataforma:
 - La fuente de artículos de la base de conocimiento (WMS-110,
   `searchArticles(viewer, texto, tope)`) se agrega como una entrada más de
   `consoleSearchSources` con su permiso de lectura.
-- Índice `support_ticket(number, createdAt)` para buscar un número en todas
-  las empresas.
+- Índices `support_ticket(number, createdAt)` (un número en todas las
+  empresas) y `support_ticket(createdAt, id)` («TK» sin dígitos, los más
+  recientes primero). El asunto se busca solo con 3 caracteres o más.
+- «Ver todos» de Empresas abre `/interno/empresas?q=…`, que busca palabra
+  por palabra igual que la consola.
 - Pantalla `/interno/buscar` (enlace «Buscar» para todo el personal).
 
 ## Pruebas

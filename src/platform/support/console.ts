@@ -820,6 +820,7 @@ export type StaffTicketSearchRow = {
 
 const TICKET_SEARCH_TAKE_MAX = 21;
 const TICKET_RANGES_MAX = 10;
+export const TICKET_SUBJECT_MIN = 3;
 
 const ticketSearchSelect = {
   id: true,
@@ -913,7 +914,7 @@ export async function searchTicketsForStaff(
     .slice(0, 6)
     .map((word) => oneLine(String(word)).slice(0, 100))
     .filter(Boolean);
-  if (words.length === 0) return [];
+  if (words.join(" ").length < TICKET_SUBJECT_MIN) return [];
   const rows = await db.supportTicket.findMany({
     where: {
       AND: words.map((word) => ({ subject: { contains: literal(word) } })),

@@ -183,8 +183,10 @@ Amenazas y cómo quedan:
 6. **Costo.** Una consulta para el personal y, por fuente, una para volver a
    comprobar el permiso y una o dos para leer, con su tope; 11 sentencias
    para un texto y 13 para un número de ticket (prueba de
-   costo). El nombre de una empresa y el asunto de un ticket se buscan con
-   `contains` (recorren su tabla), como las listas de la consola.
+   costo). «TK» sin dígitos lee el índice `support_ticket(createdAt, id)`
+   y se detiene en el tope. El asunto solo se busca con 3 caracteres o más.
+   El nombre de una empresa y el asunto de un ticket se buscan con
+   `contains` (pueden recorrer su tabla), como las listas de la consola.
 7. **Redirección.** Solo a rutas propias (`isInternalHref`); los
    identificadores pasan por `searchIdPath`.
 
