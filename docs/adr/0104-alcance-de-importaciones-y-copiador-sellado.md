@@ -100,6 +100,13 @@ S3 o el esquema que lee), después de desplegarlo hay que correr
 del registro de «Desplegar» de ese commit. Las migraciones solo agregan, así
 que un copiador sellado de una versión anterior sigue leyendo la base nueva.
 
+5. `desplegar` avisa, sin fallar nunca, cuando el `sha256` del copiador de
+   la versión nueva no es el sellado (`copiador/origen`): el copiador cambia
+   con cualquier cambio del código que importa, así que el aviso es un
+   recordatorio para revisar si hace falta sellar, no una alarma.
+6. `esbuild` queda declarado en `devDependencies` con la misma versión exacta
+   que ya traía `tsx` (0.28.2): el lockfile solo agrega esa línea.
+
 ## Riesgo que queda
 
 - Quien ya ejecuta código como `almacen` **en el momento de sellar** puede
@@ -111,6 +118,12 @@ que un copiador sellado de una versión anterior sigue leyendo la base nueva.
   configuración del despliegue.
 - El Bucket Lock o la retención del bucket de respaldo siguen siendo
   obligatorios con `ARCHIVOS=externo` (ADR 0070).
+- El workflow «Despliegue de prueba» corre en Ubuntu 24.04 y el servidor es
+  Ubuntu 26.04, cuyas herramientas básicas (coreutils en Rust) podrían
+  portarse distinto con `env -C`, `stat -c`, `readlink -e`, `install -d -o
+  -g -m` o `head -c`. Antes de usar `ARCHIVOS=externo` hay que comprobar en
+  el servidor `sudo /usr/local/lib/almacen/sellar-copiador` y
+  `sudo /usr/local/lib/almacen/copiar-archivos --recount`.
 
 ## Decisiones que el fundador puede cambiar
 

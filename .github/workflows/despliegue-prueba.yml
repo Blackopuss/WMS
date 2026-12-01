@@ -12,6 +12,9 @@ on:
       - "deploy/**"
       - ".github/workflows/despliegue-prueba.yml"
       - ".github/workflows/desplegar.yml"
+      - "scripts/build-storage-copier.mjs"
+      - "scripts/storage-copy.mts"
+      - "src/platform/files/storage-copy*"
   workflow_dispatch:
 
 permissions:
