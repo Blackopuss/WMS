@@ -685,6 +685,7 @@ describe("findings of the independent review", () => {
     };
     walk("src");
     expect(users.sort()).toEqual([
+      "src/platform/knowledge/ticket-links.ts",
       "src/platform/support/console.ts",
       "src/server/index.ts",
       "src/server/tenant-db.ts",

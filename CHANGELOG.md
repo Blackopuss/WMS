@@ -8,6 +8,13 @@ cerrar cada paso.
 
 ## 2026-12-01
 
+- **WMS-110** Base de conocimiento interna del personal en
+  `/interno/conocimiento`: artículos con clave estable, categoría,
+  borrador, publicación con versiones inmutables, historial con diferencias
+  por renglón, archivar y restaurar; ligas de artículos con tickets desde la
+  ficha del ticket (nunca visibles para la empresa); `searchArticles` para la
+  búsqueda de la consola. Todo el personal lee lo publicado; ADMIN y SUPPORT
+  escriben (ADR 0100).
 - **WMS-107** Mesa de ayuda: el titular y la Administración abren tickets
   en Configuración › Tickets de soporte (asunto, categoría, prioridad, mensaje e
   imágenes) y siguen la conversación; el personal (ADMIN y SUPPORT) los

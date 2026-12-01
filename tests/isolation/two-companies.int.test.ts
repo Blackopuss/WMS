@@ -2132,6 +2132,31 @@ beforeAll(async () => {
         fileId: supportFileId,
       },
     });
+    const kbArticleId = newId();
+    await db.kbArticle.create({
+      data: {
+        id: kbArticleId,
+        key: `entrar-${kbArticleId.slice(-12)}`,
+        title: "Cómo entrar",
+        category: "ACCESS",
+        status: "PUBLISHED",
+        body: "Pasos para entrar.",
+        versionCount: 1,
+        publishedAt: new Date(),
+        createdByUserId: supportAuthor,
+        updatedByUserId: supportAuthor,
+      },
+    });
+    await db.supportTicketArticle.create({
+      data: {
+        id: newId(),
+        organizationId,
+        ticketId: supportTicketId,
+        articleId: kbArticleId,
+        activeKey: kbArticleId,
+        linkedByUserId: supportAuthor,
+      },
+    });
     await db.supportAccess.create({
       data: {
         id: newId(),

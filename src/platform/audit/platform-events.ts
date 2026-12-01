@@ -194,6 +194,16 @@ export const PLATFORM_ACTION_LABELS: Record<string, string> = {
   "console.ticket_priority_changed": "Cambió la prioridad de un ticket",
   "console.ticket_assigned": "Asignó un ticket",
   "console.ticket_time_logged": "Registró tiempo en un ticket",
+  "console.kb_article_created": "Creó un artículo de la base de conocimiento",
+  "console.kb_draft_saved": "Editó el borrador de un artículo",
+  "console.kb_article_published":
+    "Publicó un artículo de la base de conocimiento",
+  "console.kb_article_edited": "Publicó una versión nueva de un artículo",
+  "console.kb_article_archived":
+    "Archivó un artículo de la base de conocimiento",
+  "console.kb_article_restored": "Restauró un artículo archivado",
+  "console.ticket_article_linked": "Ligó un artículo a un ticket",
+  "console.ticket_article_unlinked": "Desligó un artículo de un ticket",
   "staff.added": "Alta de personal (línea de comandos)",
   "staff.role_changed": "Cambio de rol del personal (línea de comandos)",
   "staff.removed": "Retiro de personal (línea de comandos)",

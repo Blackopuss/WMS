@@ -215,5 +215,10 @@ La bitácora de cada empresa sigue recibiendo lo que el cliente debe ver
   críticos (no mueven dinero, derechos ni personal). La sección «Soporte»
   de la barra lateral y el bloque de tickets de Inicio aparecen con
   `console.ticket.read`.
+- **WMS-110 (ADR 0100):** permisos nuevos `console.kb.read` (los cuatro
+  roles) y `console.kb.manage` (ADMIN y SUPPORT) para la base de
+  conocimiento interna; no son críticos. La sección «Conocimiento» de la
+  barra lateral aparece con `console.kb.read`. VIEWER sigue sin escribir
+  nada: su único permiso nuevo es de lectura.
 - **Sin comentarios en el código** (fundador, 2026-12-01): el código de la
   consola no lleva comentarios; las razones viven en este ADR.
