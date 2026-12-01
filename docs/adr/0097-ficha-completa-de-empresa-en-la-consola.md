@@ -64,6 +64,13 @@ la pantalla (`@/modules/registry`), como en Configuración › Operación.
 - Abrir cualquier pestaña cuenta como abrir la ficha (un evento
   `console.company_viewed` por petición, con su pestaña).
 
+## Revisión
+
+Revisor independiente: «unir». Los cinco menores (actividad de pagos en el
+Resumen, motivo del plan en el Historial para Soporte, dos permisos más en
+`SUPPORT_NEVER`, comodines en la búsqueda y descarga entre sitios) quedaron
+corregidos; detalle en `docs/seguridad/REVISION_CONSOLA.md`.
+
 ## Pendiente
 
 - Tickets y SLA en Resumen e Historial: llegan con WMS-107 y WMS-108.

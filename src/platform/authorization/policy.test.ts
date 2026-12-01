@@ -146,6 +146,8 @@ describe("support (PIL-12)", () => {
         "platform.terminal.read",
         "platform.billing.read",
         "inventory.worker_performance.read",
+        "inventory.summary.read",
+        "platform.automation.read",
       ] as const) {
         expect(can(subject, permission)).toBe(false);
       }

@@ -31,13 +31,17 @@ export async function getCompanySummaryExtras(
     return null;
   }
   const client = forOrganization(id);
+  const seesPayments = await staffMay(viewerUserId, "console.payment.read");
+  const activity = ADMIN_ACTIONS.filter(
+    (action) => seesPayments || !PAYMENT_ACTIONS.has(action),
+  );
   const [plan, last] = await Promise.all([
     client.entitlement.findFirst({
       where: { kind: "LIMIT", key: "active_products" },
       select: { validFrom: true },
     }),
     client.auditEvent.findFirst({
-      where: { action: { in: [...ADMIN_ACTIONS] } },
+      where: { action: { in: activity } },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       select: { createdAt: true, action: true },
     }),
@@ -265,6 +269,12 @@ const PAYMENT_ACTIONS = new Set([
   "console.payment_reversed",
 ]);
 
+const PLAN_ACTIONS = new Set([
+  "plan.provisioned",
+  "plan.changed",
+  "console.plan_assigned",
+]);
+
 export type CompanyHistoryEntry = {
   id: string;
   at: Date;
@@ -293,7 +303,16 @@ export async function getCompanyHistory(
   ) {
     return null;
   }
-  const seesPayments = await staffMay(viewerUserId, "console.payment.read");
+  const [seesPayments, seesPlans] = await Promise.all([
+    staffMay(viewerUserId, "console.payment.read"),
+    staffMay(viewerUserId, "console.plan.manage"),
+  ]);
+  const seesReason = (action: string) =>
+    PAYMENT_ACTIONS.has(action)
+      ? seesPayments
+      : PLAN_ACTIONS.has(action)
+        ? seesPayments || seesPlans
+        : true;
   const actions = ADMIN_ACTIONS.filter(
     (action) => seesPayments || !PAYMENT_ACTIONS.has(action),
   );
@@ -363,10 +382,7 @@ export async function getCompanyHistory(
             : ("company" as const),
       staffRole: null,
       outcome: "SUCCESS" as const,
-      reason:
-        seesPayments || !PAYMENT_ACTIONS.has(event.action)
-          ? event.reason
-          : null,
+      reason: seesReason(event.action) ? event.reason : null,
     })),
     ...platformEvents.map((event) => ({
       id: event.id,
@@ -376,7 +392,7 @@ export async function getCompanyHistory(
       who: "staff" as const,
       staffRole: event.actorRole,
       outcome: event.outcome,
-      reason: event.reason,
+      reason: seesReason(event.action) ? event.reason : null,
     })),
   ];
   return entries
