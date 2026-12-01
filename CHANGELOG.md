@@ -8,6 +8,9 @@ cerrar cada paso.
 
 ## 2026-12-01
 
+- **WMS-113** `overrides` de `cross-spawn` a 7.1.2 por el aviso
+  GHSA-ghv9-86vm-4v8m (crítico, solo Windows), que dejaba en rojo la
+  auditoría de dependencias de CI (ADR 0002).
 - **Prueba de estrés** Comando `almacen stress:company crear|desactivar` para
   que el personal ADMIN cree en el servidor una empresa de demostración con
   cuentas de prueba de carga y la cierre al terminar (ADR 0103).

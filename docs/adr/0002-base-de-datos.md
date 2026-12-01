@@ -29,6 +29,14 @@ Prisma 7.10 fija versiones vulnerables de `mariadb` (3.4.5), `mysql2` (3.15.3) y
 - **Cómo se comprobó:** `npm ci` limpio desde el `package-lock.json` nuevo (`npm ls effect` muestra 3.22.1 «overridden»); `npm run db:generate`; `db:setup` y `db:deploy` en bases nuevas (dev y `wms_test`); `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script` vacío; `db:status` y `db:check` al día; `db:seed`; `npm audit --omit=dev --audit-level=high` en 0; `npm run check` y `npm run build` en verde.
 - **Cuándo quitarlo:** cuando Prisma publique una versión estable cuyo `@prisma/config` ya traiga `effect >= 3.22.1`; al actualizar Prisma se revisa con `npm ls effect` y se borra la línea de `overrides`.
 
+### `cross-spawn` (WMS-113, 2026-12-01)
+
+- **Aviso:** GHSA-ghv9-86vm-4v8m, severidad crítica: inyección de comandos en Windows al lanzar archivos por lotes, en `cross-spawn >=7.0.0 <7.1.0`; corregido en 7.1.0. Dejó en rojo el paso `npm audit --omit=dev --audit-level=high` sin ningún cambio del repositorio (lo encontró WMS-100). El servidor es Linux, así que no se podía aprovechar ahí, pero el paso de CI lo exige.
+- **Cadena:** `prisma@7.10.1 → @prisma/dev@0.24.17 → foreground-child@3.3.1 → cross-spawn@7.0.6`; en desarrollo también lo traen otras herramientas.
+- **Corrección:** `overrides` de `cross-spawn` a **7.1.2** (misma línea 7.x, mismo mantenedor, firma del registro; solo cambia el lockfile de esa dependencia). No se usó `npm audit fix --force`.
+- **Cómo se comprobó:** `npm ls cross-spawn` muestra 7.1.2 en todo el árbol; `npm audit --omit=dev --audit-level=high` en 0; `npm run check` y `npm run build` en verde.
+- **Cuándo quitarlo:** cuando la cadena de Prisma ya traiga `cross-spawn >= 7.1.0`; se revisa con `npm ls cross-spawn` al actualizar Prisma.
+
 ## Alternativas consideradas
 
 - Drizzle ORM: más cercano a SQL, pero Prisma ofrece migraciones y tipos maduros, y Better Auth lo soporta directamente.
