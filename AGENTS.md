@@ -53,6 +53,7 @@ Nada de textos, ejemplos, datos de demostración ni valores por omisión pensado
 ## Reglas
 
 - Interfaz en español (México). Código e identificadores en inglés; documentación y mensajes de commit en español.
+- **Sin comentarios en el código (fundador, 2026-12-01):** «no quiero que pongas comentarios para nada, si alguien quiere saber qué hace algo tiene que leer las funciones». Ningún código nuevo o modificado lleva comentarios (`//`, `/* */`, `/** */`, `{/* */}` en JSX ni `--` en SQL de migraciones nuevas): lo que hace algo se entiende por nombres claros de funciones, variables y tipos; las decisiones y su porqué van en los ADR y en `docs/`, no en el código. Al tocar un archivo no se agregan comentarios; los que ya existían en el resto del repositorio siguen hasta que el fundador pida quitarlos en un paso propio. Las migraciones ya aplicadas no se editan (cambiaría su suma de verificación).
 - Las reglas de negocio viven en servicios de `src/modules/*` o `src/platform/*`, nunca en componentes.
 - Cada consulta de negocio lleva contexto de empresa (`organization_id`): se hace con `forOrganization(ctx.organization.id)` de `@/server` (PLT-12), nunca con `db`. Toda tabla nueva con `organizationId` se agrega a `TENANT_MODELS`.
 - Cantidades y dinero con decimal exacto; nunca `number` de punto flotante para stock o importes.

@@ -1,10 +1,7 @@
 import "server-only";
-
 import { notFound } from "next/navigation";
 import { cache } from "react";
-
 import { requireSession } from "@/platform/auth";
-
 import { getStaffMember, recordDenial } from "./members";
 import {
   STAFF_ROLE_PERMISSIONS,
@@ -12,17 +9,13 @@ import {
   type StaffPermission,
   type StaffRole,
 } from "./permissions";
-
 export type StaffContext = {
   userId: string;
   name: string;
   role: StaffRole;
-  /** What the server says this person may do; the navigation only mirrors it. */
   permissions: readonly StaffPermission[];
   can(permission: StaffPermission): boolean;
 };
-
-/** Session with two steps on and an active staff row; null otherwise. */
 const loadStaff = cache(async (): Promise<StaffContext | null> => {
   const session = await requireSession();
   if (!session.mfaEnabled) return null;
@@ -37,14 +30,6 @@ const loadStaff = cache(async (): Promise<StaffContext | null> => {
     can: (permission) => staffRoleCan(member.role, permission),
   };
 });
-
-/**
- * Guard of every page and action of the internal console (MOD-09,
- * ADR 0096): session, two steps already on, active staff row and the
- * permission of the screen. Anyone who is not staff gets "not found" (the
- * console does not announce itself); staff without the permission also get
- * "not found", and the attempt is logged.
- */
 export async function requireStaff(
   permission: StaffPermission = "console.dashboard.read",
 ): Promise<StaffContext> {

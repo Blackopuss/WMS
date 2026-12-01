@@ -297,11 +297,6 @@ export function operationsAlertEmail(input: {
   };
 }
 
-/**
- * Operations notice (WMS-105, ADR 0096): a member of the platform staff hit
- * the attempt limit confirming their identity in the internal console. Only
- * the account id (never what was typed); the platform log has the rest.
- */
 export function staffStepUpLockedEmail(input: {
   to: string;
   server: string;

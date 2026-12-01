@@ -425,16 +425,11 @@ export async function reverseManualPayment(
   });
 }
 
-/** What a critical console form adds: the password and a two-step code. */
 export type StaffConfirmation = { password: string; code: string };
 
 export type ConfirmedPaymentResult =
   PaymentResult | { ok: false; stepUpError: string; stepUpField?: StepUpField };
 
-/**
- * Registers a payment after confirming who is at the keyboard (ADR 0096).
- * The only way the console screens register payments.
- */
 export async function recordManualPaymentWithConfirmation(
   staffUserId: string,
   organizationId: string,
@@ -442,8 +437,6 @@ export async function recordManualPaymentWithConfirmation(
   confirmation: StaffConfirmation,
   headers: Headers,
 ): Promise<ConfirmedPaymentResult> {
-  // What can be refused without writing is refused before a code is spent
-  // (a typo or a demonstration must not cost the person a code).
   const valid = paymentSchema.safeParse({
     ...input,
     amount: String(input.amount ?? ""),
@@ -471,7 +464,6 @@ export async function recordManualPaymentWithConfirmation(
   return recordManualPayment(staffUserId, organizationId, input);
 }
 
-/** Reverses a payment after confirming who is at the keyboard (ADR 0096). */
 export async function reverseManualPaymentWithConfirmation(
   staffUserId: string,
   organizationId: string,
@@ -517,8 +509,6 @@ export type ManualPaymentRow = {
 };
 
 /**
- * Payments of a company for the console, newest first. Only for staff with
- * `console.payment.read` (checked here too, ADR 0096); [] for anyone else.
  */
 export async function listManualPayments(
   viewerUserId: string,

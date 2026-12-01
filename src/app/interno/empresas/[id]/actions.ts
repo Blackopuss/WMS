@@ -19,7 +19,6 @@ import {
 
 import type { StepUpState } from "../../step-up-fields";
 
-/** Password and code of the critical form; never returned to the page. */
 function confirmationOf(formData: FormData) {
   return {
     password: String(formData.get("password") ?? ""),

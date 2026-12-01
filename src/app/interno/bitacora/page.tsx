@@ -1,7 +1,6 @@
 import { ScrollText } from "lucide-react";
 import Form from "next/form";
 import Link from "next/link";
-
 import { EmptyState, PageContainer, PageHeader } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib";
@@ -15,31 +14,24 @@ import {
   listPlatformLog,
   requireStaff,
 } from "@/platform/staff";
-
 import { FilterSelect } from "../../(app)/inventario/filter-select";
 import { Pager } from "../pager";
-
-const OUTCOMES: { id: PlatformAuditOutcome; name: string }[] = [
+const OUTCOMES: {
+  id: PlatformAuditOutcome;
+  name: string;
+}[] = [
   { id: "SUCCESS", name: "Hecho" },
   { id: "DENIED", name: "Sin permiso" },
   { id: "FAILED", name: "Confirmación fallida" },
 ];
-
 const OUTCOME_CLASS: Record<PlatformAuditOutcome, string> = {
   SUCCESS: "text-muted-foreground",
   DENIED: "text-destructive",
   FAILED: "text-destructive",
 };
-
 function isOutcome(value: unknown): value is PlatformAuditOutcome {
   return OUTCOMES.some((outcome) => outcome.id === value);
 }
-
-/**
- * Platform audit log (WMS-105, ADR 0096): what the staff did in the
- * console, refusals and failed confirmations included. Read-only; nothing
- * here can change or delete an event (the database refuses it too).
- */
 export default async function BitacoraInternaPage({
   searchParams,
 }: PageProps<"/interno/bitacora">) {
@@ -60,7 +52,6 @@ export default async function BitacoraInternaPage({
     const text = query.toString();
     return `/interno/bitacora${text ? `?${text}` : ""}`;
   };
-
   return (
     <PageContainer>
       <title>Bitácora · Consola interna</title>

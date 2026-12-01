@@ -293,6 +293,15 @@ export function activeRoles(subject: Subject): Role[] {
   });
 }
 
+export const SUPPORT_NEVER: ReadonlySet<Permission> = new Set<Permission>([
+  "platform.team.read",
+  "platform.session.read",
+  "platform.audit.read",
+  "platform.terminal.read",
+  "platform.billing.read",
+  "inventory.worker_performance.read",
+]);
+
 /** Every permission of the subject: roles combine by union (USR-06). */
 export function permissionsOf(subject: Subject): ReadonlySet<Permission> {
   const granted = new Set<Permission>();
@@ -311,7 +320,11 @@ export function permissionsOf(subject: Subject): ReadonlySet<Permission> {
   // (WMS-60), support (PIL-12), a shared terminal (WMS-38).
   const supported =
     subject.support === true
-      ? new Set([...limited].filter((p) => p.endsWith(".read")))
+      ? new Set(
+          [...limited].filter(
+            (p) => p.endsWith(".read") && !SUPPORT_NEVER.has(p),
+          ),
+        )
       : limited;
   return subject.terminal === true
     ? new Set([...supported].filter(keptAtTerminal))

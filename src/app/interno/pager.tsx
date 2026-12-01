@@ -1,9 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-
 import { Button } from "@/components/ui/button";
-
-/** «Anterior · Página N de M · Siguiente» of a console list paged in the database. */
 export function Pager({
   label,
   page,

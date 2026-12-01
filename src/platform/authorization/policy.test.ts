@@ -134,6 +134,24 @@ describe("support (PIL-12)", () => {
     expect(can(support, "purchasing.cost.read")).toBe(false);
   });
 
+  it("never reads the team directory or people data, whatever its roles (WMS-105.1)", () => {
+    for (const subject of [
+      support,
+      { isOwner: true, roles: [...ROLES], support: true },
+    ]) {
+      for (const permission of [
+        "platform.team.read",
+        "platform.session.read",
+        "platform.audit.read",
+        "platform.terminal.read",
+        "platform.billing.read",
+        "inventory.worker_performance.read",
+      ] as const) {
+        expect(can(subject, permission)).toBe(false);
+      }
+    }
+  });
+
   it("does not add anything even with more roles or the titular flag", () => {
     const loaded = { isOwner: true, roles: [...ROLES], support: true };
     expect(can(loaded, "platform.subscription.create")).toBe(false);

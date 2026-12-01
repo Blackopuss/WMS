@@ -1,11 +1,9 @@
 import "server-only";
-
 import {
   listPlatformEvents,
   recordPlatformEventSafely,
 } from "@/platform/audit";
 import { db } from "@/server";
-
 import {
   isStaffRole,
   staffRoleCan,
@@ -13,18 +11,10 @@ import {
   type StaffRole,
 } from "./permissions";
 import { requestTrace } from "./trace";
-
-/**
- * Who is platform staff and with what role (WMS-105, ADR 0096). Read from
- * the database on every call: a role taken away by the command line stops
- * working on the next request. No module-level values come from other
- * platform areas (they import each other through notifications and
- * authorization; ES modules resolve that only if nothing runs at load).
- */
-
-export type StaffMember = { userId: string; role: StaffRole };
-
-/** The active staff row of the account, or null. */
+export type StaffMember = {
+  userId: string;
+  role: StaffRole;
+};
 export async function getStaffMember(
   userId: string,
 ): Promise<StaffMember | null> {
@@ -36,13 +26,9 @@ export async function getStaffMember(
   if (!row || !isStaffRole(row.role)) return null;
   return { userId: row.userId, role: row.role };
 }
-
-/** Whether the account is active platform staff (any role). */
 export async function isPlatformStaff(userId: string): Promise<boolean> {
   return (await getStaffMember(userId)) !== null;
 }
-
-/** Whether the account is active staff and its role has the permission. */
 export async function staffMay(
   userId: string,
   permission: StaffPermission,
@@ -50,16 +36,13 @@ export async function staffMay(
   const member = await getStaffMember(userId);
   return member !== null && staffRoleCan(member.role, permission);
 }
-
-/**
- * The check every console service makes again, whatever the page did. A
- * refusal leaves a DENIED event (who, what permission, about which
- * company), written on its own so it stays even if the caller fails.
- */
 export async function assertStaffPermission(
   userId: string,
   permission: StaffPermission,
-  about: { organizationId?: string | null; action?: string } = {},
+  about: {
+    organizationId?: string | null;
+    action?: string;
+  } = {},
 ): Promise<StaffMember | null> {
   const member = await getStaffMember(userId);
   if (member && staffRoleCan(member.role, permission)) return member;
@@ -73,15 +56,7 @@ export async function assertStaffPermission(
   });
   return null;
 }
-
-/** The same refusal of the same person within this time is logged once. */
 export const DENIAL_REPEAT_MS = 10 * 60 * 1000;
-
-/**
- * Logs a refusal (ADR 0096), once per person, kind and permission within
- * `DENIAL_REPEAT_MS`, so nobody can bury the log under repeated attempts.
- * The permission goes in the target (indexed with the person and time).
- */
 export async function recordDenial(input: {
   userId: string;
   role: StaffRole | null;
@@ -119,7 +94,6 @@ export async function recordDenial(input: {
     metadata: { permiso: input.permission, operacion: input.operation ?? null },
   });
 }
-
 export type StaffListRow = {
   userId: string;
   name: string;
@@ -129,8 +103,6 @@ export type StaffListRow = {
   createdAt: Date;
   disabledAt: Date | null;
 };
-
-/** The staff and their roles (`console.staff.read`); [] for anyone else. */
 export async function listStaff(viewerUserId: string): Promise<StaffListRow[]> {
   if (!(await assertStaffPermission(viewerUserId, "console.staff.read"))) {
     return [];
@@ -158,11 +130,6 @@ export async function listStaff(viewerUserId: string): Promise<StaffListRow[]> {
       disabledAt: row.disabledAt,
     }));
 }
-
-/**
- * One page of the platform audit log, only for `console.audit.read`
- * (checked here too, ADR 0096); an empty page for anyone else.
- */
 export async function listPlatformLog(
   viewerUserId: string,
   options: Parameters<typeof listPlatformEvents>[0],

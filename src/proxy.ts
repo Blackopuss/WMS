@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import {
   FILE_CONTENT_SECURITY_POLICY,
+  REQUEST_ID_HEADER,
   contentSecurityPolicy,
   newNonce,
 } from "@/lib";
@@ -78,6 +79,7 @@ export default function proxy(request: NextRequest) {
       });
   const headers = new Headers(request.headers);
   headers.set("x-nonce", nonce);
+  headers.set(REQUEST_ID_HEADER, crypto.randomUUID());
   headers.set("Content-Security-Policy", policy);
   const response = NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", policy);

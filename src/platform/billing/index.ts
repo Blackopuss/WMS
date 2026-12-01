@@ -84,6 +84,7 @@ export {
   DEMO_PREPARE_JOB,
   claimDemoPreparation,
   createDemoCompany,
+  createDemoCompanyWithConfirmation,
   demoValidUntil,
   finishDemoPreparation,
   getDemoCompany,
@@ -91,6 +92,7 @@ export {
   previewDemoAccount,
 } from "./demo";
 export type {
+  ConfirmedDemoResult,
   CreateDemoResult,
   DemoCompanyView,
   DemoField,

@@ -134,10 +134,6 @@ export async function revokeSupportAccess(
   }, LOCKING_TRANSACTION);
 }
 
-/**
- * Companies whose titular keeps support access open, for the console (staff
- * who may see companies, ADR 0096; [] for anyone else).
- */
 export async function listOpenSupportAccess(
   viewerUserId: string,
 ): Promise<{ organizationId: string; name: string; until: Date }[]> {

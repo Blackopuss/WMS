@@ -1,5 +1,4 @@
 import "server-only";
-
 import { recordPlatformEventSafely } from "@/platform/audit";
 import {
   getEntitlements,
@@ -12,19 +11,7 @@ import {
   staffMay,
 } from "@/platform/staff";
 import { db } from "@/server";
-
 import { RENEWAL_NOTICE_DAYS } from "./validity";
-
-/**
- * Companies as the internal console sees them (MOD-09, WMS-105, ADR 0096):
- * their commercial state, never their business data. All companies share
- * one installation; "state" here is the plan, not a server.
- *
- * The plan of a company is its `active_products` limit (provisioning always
- * writes it; one row per company): no row = no plan; no end or an end in
- * the future = in force; an end in the past = ended (read-only, MOD-11).
- */
-
 export const COMPANY_STATES = [
   "vigente",
   "por_vencer",
@@ -34,7 +21,6 @@ export const COMPANY_STATES = [
   "soporte",
 ] as const;
 export type CompanyState = (typeof COMPANY_STATES)[number];
-
 export const COMPANY_STATE_LABELS: Record<CompanyState, string> = {
   vigente: "Con plan vigente",
   por_vencer: "Por vencer",
@@ -43,35 +29,21 @@ export const COMPANY_STATE_LABELS: Record<CompanyState, string> = {
   demostracion: "Demostraciones",
   soporte: "Con soporte abierto",
 };
-
 export function isCompanyState(value: unknown): value is CompanyState {
   return (
     typeof value === "string" &&
     (COMPANY_STATES as readonly string[]).includes(value)
   );
 }
-
-const DAY_MS = 86_400_000;
+const DAY_MS = 86400000;
 const MEXICO_OFFSET_MS = 6 * 60 * 60 * 1000;
-
-/**
- * First instant after the warning window: the start (central Mexico, UTC-6
- * without daylight saving) of the day after the 15th day from today. A plan
- * ending before it is "por vencer", as `renewalDaysLeft` counts.
- */
 export function renewalWindowEnd(now: Date): Date {
   const startOfToday =
     Math.floor((now.getTime() - MEXICO_OFFSET_MS) / DAY_MS) * DAY_MS +
     MEXICO_OFFSET_MS;
   return new Date(startOfToday + (RENEWAL_NOTICE_DAYS + 1) * DAY_MS);
 }
-
 const PLAN = { kind: "LIMIT" as const, key: "active_products" };
-
-/**
- * The one condition of each state: the dashboard counts with it and the
- * list filters with it, so a number always opens exactly its companies.
- */
 export function companyStateWhere(state: CompanyState, now: Date) {
   switch (state) {
     case "vigente":
@@ -111,30 +83,23 @@ export function companyStateWhere(state: CompanyState, now: Date) {
       };
   }
 }
-
 export type CompanySummary = {
   id: string;
   name: string;
-  /** Only for staff with `console.company.contact.read`; null otherwise. */
   ownerName: string | null;
   ownerEmail: string | null;
   createdAt: Date;
-  /** Demonstration company (WMS-44). */
   isDemo: boolean;
-  /** End of the plan; null with no end; undefined without a plan. */
   planEnd: Date | null | undefined;
 };
-
 export const COMPANIES_PAGE_SIZE = 25;
-
-/**
- * Companies for the console, newest first, paged in the database. The
- * search covers the name; the titular's email only for staff who may see
- * it (a support or viewer role cannot find a company by a person's email).
- */
 export async function listCompaniesForStaff(
   viewerUserId: string,
-  options: { search?: string; state?: CompanyState | null; page?: number } = {},
+  options: {
+    search?: string;
+    state?: CompanyState | null;
+    page?: number;
+  } = {},
 ): Promise<{
   rows: CompanySummary[];
   total: number;
@@ -203,14 +168,10 @@ export async function listCompaniesForStaff(
     })),
   };
 }
-
 export type ConsoleOverview = Record<CompanyState, number> & {
   total: number;
-  /** When it was counted: the dashboard says so. */
   countedAt: Date;
 };
-
-/** Counts of the dashboard, with the same conditions as the list. */
 export async function getConsoleOverview(
   viewerUserId: string,
 ): Promise<ConsoleOverview | null> {
@@ -229,30 +190,18 @@ export async function getConsoleOverview(
   ) as Record<CompanyState, number>;
   return { ...byState, total: total ?? 0, countedAt: now };
 }
-
 export type CompanyPlan = Omit<CompanySummary, "planEnd"> & {
   modules: string[];
   productLimit: number | null;
   productsUsed: number;
   users: number | null;
-  /** Warehouses the plan includes; null when it does not say (1). */
   facilities: number | null;
-  /** GB of files the plan includes (the default when it does not say). */
   storageGb: number;
-  /** KiB of files kept now. */
   storageUsedKib: number;
   activeMembers: number;
-  /** Earliest end date among what is in force; null = no end date. */
   validUntil: Date | null;
-  /** When the plan already ended (read-only), its end; null otherwise. */
   endedAt: Date | null;
 };
-
-/**
- * Current plan of one company, for the console. Null if it does not exist
- * or the viewer may not see companies. Opening it is logged in the platform
- * audit log (who of the staff looked at which company, ADR 0096).
- */
 export async function getCompanyPlan(
   viewerUserId: string,
   organizationId: string,

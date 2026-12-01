@@ -24,12 +24,6 @@ export async function openSupportAccess(
   return row ? { id: row.id, until: row.expiresAt } : null;
 }
 
-/**
- * Whether this person may look into the company as support right now:
- * active staff whose role enters companies (`console.support.enter`,
- * ADR 0096) and an open window. Read on every request, so taking the role
- * away ends it at once even while the window stays open.
- */
 export async function supportWindowFor(
   organizationId: string,
   userId: string,

@@ -1,24 +1,12 @@
 import { ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-
 import { ThemeToggle } from "@/components/theme-toggle";
 import { STAFF_ROLE_LABELS, requireStaff } from "@/platform/staff";
-
 import { ConsoleNav, type ConsoleNavItem } from "./console-nav";
-
-// No title here: a 404 for someone who is not staff would carry it and tell
-// them the console exists (WMS-87). Each page sets its own <title> inside its
-// body, which only renders for staff.
 export const metadata: Metadata = {
   robots: { index: false },
 };
-
-/**
- * Internal console (MOD-09, WMS-105): only platform staff with MFA get past
- * here. The sections come from the permissions of the role (ADR 0096);
- * support, monitoring and knowledge appear when their deliveries exist.
- */
 export default async function InternoLayout({
   children,
 }: LayoutProps<"/interno">) {
@@ -62,7 +50,6 @@ export default async function InternoLayout({
         ]
       : []),
   ];
-
   return (
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <aside className="border-b bg-card lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col lg:border-r lg:border-b-0">

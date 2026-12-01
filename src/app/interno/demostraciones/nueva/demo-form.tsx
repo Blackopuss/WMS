@@ -8,6 +8,7 @@ import { useFocusFirstError } from "@/components/focus-first-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+import { StepUpFields } from "../../step-up-fields";
 import type { DemoState } from "../actions";
 
 export function DemoForm({
@@ -93,6 +94,11 @@ export function DemoForm({
             ). Esa cuenta quedará ligada a la demostración: su empresa real
             tendrá que crearse con otra cuenta.
           </p>
+          <StepUpFields
+            idPrefix="demo"
+            state={state}
+            key={`demo-${JSON.stringify(state)}`}
+          />
         </>
       )}
       <Button type="submit" disabled={pending}>

@@ -12,7 +12,13 @@ import {
 import { demoCompanyEmail, sendEmail } from "@/platform/email";
 import { enqueueJob } from "@/platform/jobs";
 import { ensureDefaultLocation } from "@/platform/locations";
-import { assertStaffPermission, requestTrace } from "@/platform/staff";
+import {
+  assertStaffPermission,
+  confirmStaffAction,
+  requestTrace,
+  staffMay,
+} from "@/platform/staff";
+import { type StepUpField } from "@/platform/auth";
 import {
   LOCKING_TRANSACTION,
   db,
@@ -498,4 +504,57 @@ export async function getDemoCompany(
     select: demoSelect,
   });
   return row ? viewOf(row) : null;
+}
+
+export type ConfirmedDemoResult =
+  | CreateDemoResult
+  | { ok: false; stepUpError: string; stepUpField?: StepUpField };
+
+export async function createDemoCompanyWithConfirmation(
+  registry: ModuleRegistry,
+  staffUserId: string,
+  input: DemoInput,
+  options: { datasets: readonly string[] },
+  confirmation: { password: string; code: string },
+  headers: Headers,
+): Promise<ConfirmedDemoResult> {
+  if (!(await staffMay(staffUserId, "console.demo.create"))) {
+    return createDemoCompany(registry, staffUserId, input, options);
+  }
+  const parsed = demoSchema.safeParse({
+    email: String(input.email ?? ""),
+    name: String(input.name ?? ""),
+    dataset: String(input.dataset ?? ""),
+  });
+  if (!parsed.success) {
+    const fieldErrors: Partial<Record<DemoField, string>> = {};
+    for (const issue of parsed.error.issues) {
+      fieldErrors[issue.path[0] as DemoField] ??= issue.message;
+    }
+    return { ok: false, fieldErrors };
+  }
+  if (!options.datasets.includes(parsed.data.dataset)) {
+    return {
+      ok: false,
+      fieldErrors: { dataset: "Ese juego de datos no existe." },
+    };
+  }
+  const account = await previewDemoAccount(staffUserId, {
+    email: parsed.data.email,
+  });
+  if (!account.ok) return { ok: false, fieldErrors: account.fieldErrors };
+  const confirmed = await confirmStaffAction(
+    staffUserId,
+    "console.demo.create",
+    confirmation,
+    headers,
+  );
+  if (!confirmed.ok) {
+    return {
+      ok: false,
+      stepUpError: confirmed.error,
+      stepUpField: confirmed.field,
+    };
+  }
+  return createDemoCompany(registry, staffUserId, input, options);
 }
