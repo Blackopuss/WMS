@@ -128,6 +128,31 @@ Riesgos que quedan:
 - Los adjuntos quedan guardados sin revisar hasta que exista un escáner;
   ocupan espacio del plan de la empresa.
 
+## Base de conocimiento (WMS-110, ADR 0100)
+
+| Amenaza | Control |
+| --- | --- |
+| Una empresa lee artículos internos o las ligas de sus tickets | Ninguna pantalla, Server Action ni ruta de la empresa o de la API lee `kb_article`, `kb_article_version` ni `support_ticket_article`; `getCompanyTicket` no las incluye (prueba). La sesión de soporte dentro de una empresa no da acceso a la consola. |
+| Cobranza o Consulta cambian artículos | `console.kb.manage` solo para ADMIN y SUPPORT; cada servicio vuelve a llamar `assertStaffPermission`, que deja `DENIED`. |
+| Quien solo lee ve borradores con información a medio revisar | Sin `console.kb.manage`, un borrador o un archivado «no existe» (lista, ficha, búsqueda). |
+| Inyección de HTML o scripts en el cuerpo de un artículo | El cuerpo es texto; `parseArticleBody` lo convierte en bloques que React pinta como texto; nada de `dangerouslySetInnerHTML` (una prueba revisa los archivos de la pantalla). |
+| Enlaces de un artículo que llevan fuera (phishing) o con `javascript:` | Solo `[texto](/ruta)` con `isInternalHref`; al guardar se rechaza cualquier otro y, si llegara a la base, se pinta como texto. |
+| Comodines en la búsqueda (`%`, `_`, `\`) recorren toda la tabla o encuentran de más | Se escapan antes de `contains`; hasta 6 palabras y 100 caracteres; tope de 20 resultados en `searchArticles`. |
+| Se pierde o se reescribe lo que decía un artículo | Las versiones son inmutables y el artículo no se borra (disparadores); la clave, el autor y la fecha de creación no cambian; editar un publicado crea versión nueva con motivo. |
+| Dos personas editan a la vez y una pisa a la otra | Candado de la fila del artículo y versión esperada: la segunda recibe «Alguien publicó otra versión mientras editabas». |
+| El personal liga artículos a tickets de otra empresa cambiando el formulario | La empresa sale de la fila del ticket; la liga se escribe con `forOrganization(ticket.organizationId)`, el evento con `platformAuditWriterOf` y desligar busca la liga solo dentro de ese ticket. |
+| Secretos o datos personales de clientes en un artículo | Lo dice la pantalla de edición y el ADR; no hay detección automática. La bitácora nunca guarda el cuerpo. |
+
+Riesgos que quedan:
+
+- Lo que alguien escriba por error (un secreto, un dato de cliente) queda
+  en el historial inmutable aunque se corrija con una versión nueva;
+  quitarlo exige una decisión del fundador y un paso propio.
+- Que el artículo siga publicado se revisa justo antes de ligarlo: si se
+  archiva en ese instante, queda ligado un artículo archivado (se ve
+  marcado y se puede desligar).
+- No se revisó en navegador ni con axe (`verify:ui`, `verify:a11y`).
+
 ## WMS-107: revisión independiente (2026-12-01)
 
 Veredicto «unir», sin críticos ni mayores. Seis menores:

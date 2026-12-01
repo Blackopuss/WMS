@@ -103,6 +103,14 @@ export const AREAS = [
     ],
   },
   {
+    id: "knowledge",
+    title: "Plataforma › Base de conocimiento",
+    doc: "knowledge",
+    summary:
+      "Artículos internos del personal con versiones inmutables (no son tablas de empresa) y las ligas de cada ticket con los artículos que sirvieron, que se desligan sin borrarse (WMS-110, ADR 0100). La empresa no ve ninguna.",
+    models: ["KbArticle", "KbArticleVersion", "SupportTicketArticle"],
+  },
+  {
     id: "entitlements",
     title: "Plataforma › Derechos y cupos",
     doc: "entitlements",

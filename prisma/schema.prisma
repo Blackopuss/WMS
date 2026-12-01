@@ -229,6 +229,7 @@ model Organization {
   supportTicketMessages        SupportTicketMessage[]
   supportTicketTimeEntries     SupportTicketTimeEntry[]
   supportTicketAttachments     SupportTicketAttachment[]
+  supportTicketArticles        SupportTicketArticle[]
   evidencePhotos               EvidencePhoto[]
   equipmentTypes               EquipmentType[]
   equipment                    Equipment[]
@@ -5958,6 +5959,7 @@ model SupportTicket {
   messages             SupportTicketMessage[]
   timeEntries          SupportTicketTimeEntry[]
   attachments          SupportTicketAttachment[]
+  articles             SupportTicketArticle[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, number])
@@ -6019,4 +6021,80 @@ model SupportTicketAttachment {
   @@unique([organizationId, fileId])
   @@index([organizationId, ticketId, messageId])
   @@map("support_ticket_attachment")
+}
+
+enum KbArticleCategory {
+  ACCESS
+  INVENTORY
+  PURCHASING
+  PRODUCTION
+  QUALITY
+  BILLING
+  INTEGRATIONS
+  CONSOLE
+  OTHER
+}
+
+enum KbArticleStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model KbArticle {
+  id              String                 @id @db.Char(36)
+  key             String                 @unique @db.VarChar(80)
+  title           String                 @db.VarChar(160)
+  category        KbArticleCategory
+  status          KbArticleStatus        @default(DRAFT)
+  body            String                 @db.Text
+  versionCount    Int                    @default(0)
+  createdByUserId String                 @db.Char(36)
+  updatedByUserId String                 @db.Char(36)
+  createdAt       DateTime               @default(now()) @db.DateTime(3)
+  updatedAt       DateTime               @default(now()) @db.DateTime(3)
+  publishedAt     DateTime?              @db.DateTime(3)
+  archivedAt      DateTime?              @db.DateTime(3)
+  versions        KbArticleVersion[]
+  ticketLinks     SupportTicketArticle[]
+
+  @@index([status, updatedAt, id])
+  @@index([category, status, updatedAt, id])
+  @@map("kb_article")
+}
+
+model KbArticleVersion {
+  id           String    @id @db.Char(36)
+  articleId    String    @db.Char(36)
+  article      KbArticle @relation(fields: [articleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  number       Int
+  title        String    @db.VarChar(160)
+  body         String    @db.Text
+  authorUserId String    @db.Char(36)
+  reason       String    @db.VarChar(300)
+  createdAt    DateTime  @default(now()) @db.DateTime(3)
+
+  @@unique([articleId, number])
+  @@map("kb_article_version")
+}
+
+model SupportTicketArticle {
+  id               String        @id @db.Char(36)
+  organizationId   String        @db.Char(36)
+  organization     Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  ticketId         String        @db.Char(36)
+  ticket           SupportTicket @relation(fields: [organizationId, ticketId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  articleId        String        @db.Char(36)
+  article          KbArticle     @relation(fields: [articleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  activeKey        String?       @db.Char(36)
+  linkedByUserId   String        @db.Char(36)
+  linkedAt         DateTime      @default(now()) @db.DateTime(3)
+  unlinkedByUserId String?       @db.Char(36)
+  unlinkedAt       DateTime?     @db.DateTime(3)
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, ticketId, activeKey])
+  @@index([organizationId, ticketId, linkedAt, id])
+  @@index([articleId])
+  @@map("support_ticket_article")
 }

@@ -31,6 +31,15 @@ export default async function InternoLayout({
           },
         ]
       : []),
+    ...(staff.can("console.kb.read")
+      ? [
+          {
+            href: "/interno/conocimiento",
+            label: "Conocimiento",
+            icon: "knowledge" as const,
+          },
+        ]
+      : []),
     ...(staff.can("console.demo.read")
       ? [
           {

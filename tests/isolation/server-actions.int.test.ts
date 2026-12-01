@@ -1761,6 +1761,43 @@ const REVIEWED: Record<string, Review> = {
       "sesión de personal con console.ticket.manage (requireStaff); el tiempo queda a nombre de la sesión, nunca del formulario",
     coveredBy: "tests/platform/support-tickets.int.test.ts",
   },
+  linkTicketArticleAction: {
+    input: "ids del ticket y del artículo (fijados por la página)",
+    identity:
+      "sesión de personal con console.ticket.manage (requireStaff); el servicio exige además console.kb.read, solo liga artículos publicados y escribe en la empresa de la fila del ticket, nunca del formulario",
+    coveredBy: "tests/platform/knowledge-base.int.test.ts",
+  },
+  unlinkTicketArticleAction: {
+    input: "ids del ticket y de la liga (fijados por la página)",
+    identity:
+      "sesión de personal con console.ticket.manage (requireStaff); el servicio exige además console.kb.read y busca la liga solo dentro de ese ticket y su empresa",
+    coveredBy: "tests/platform/knowledge-base.int.test.ts",
+  },
+  createArticleAction: {
+    input: "título, categoría, contenido, motivo y si se publica",
+    identity:
+      "sesión de personal con console.kb.manage (requireStaff, ADR 0100); el servicio lo vuelve a comprobar con assertStaffPermission y el autor sale de la sesión; la base de conocimiento no es de ninguna empresa",
+    coveredBy: "tests/platform/knowledge-base.int.test.ts",
+  },
+  saveArticleAction: {
+    input:
+      "id del artículo (fijado por la página), título, categoría, contenido, motivo, versión que se editó y qué hacer (guardar borrador, publicar o versión nueva)",
+    identity:
+      "sesión de personal con console.kb.manage (requireStaff); el servicio lo vuelve a comprobar y bloquea el artículo antes de decidir",
+    coveredBy: "tests/platform/knowledge-base.int.test.ts",
+  },
+  archiveArticleAction: {
+    input: "id del artículo (fijado por la página)",
+    identity:
+      "sesión de personal con console.kb.manage (requireStaff); el servicio lo vuelve a comprobar y bloquea el artículo",
+    coveredBy: "tests/platform/knowledge-base.int.test.ts",
+  },
+  restoreArticleAction: {
+    input: "id del artículo (fijado por la página)",
+    identity:
+      "sesión de personal con console.kb.manage (requireStaff); el servicio lo vuelve a comprobar y bloquea el artículo",
+    coveredBy: "tests/platform/knowledge-base.int.test.ts",
+  },
   // WMS-60 (ADR 0058): API keys and webhook destinations.
   createApiKeyAction: {
     input:
