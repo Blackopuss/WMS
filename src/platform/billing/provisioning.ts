@@ -40,9 +40,6 @@ export { isPlatformStaff };
  */
 
 /**
- * Guard for the internal console and its actions: session, MFA already on,
- * platform staff and the permission of the screen (ADR 0096). Anyone else
- * gets "not found": the console does not announce itself.
  */
 export async function requirePlatformStaff(
   permission: StaffPermission = "console.dashboard.read",
@@ -127,9 +124,7 @@ export type ProvisionInput = {
 export type ProvisionField = keyof ProvisionInput;
 
 export type ProvisionOptions = {
-  /** What a module would leave halfway in the company (from the modules). */
   openWork?: (moduleId: string, organizationId: string) => Promise<string[]>;
-  /** The person saw that work and removes the modules anyway. */
   acceptOpenWork?: boolean;
 };
 
@@ -186,9 +181,6 @@ export async function setEntitlement(
 }
 
 /**
- * What can refuse a plan without writing (ADR 0096): the form, the modules
- * and their dependencies, and the work halfway of what is removed. The
- * console checks it before asking for a code, and `provisionCompany` again.
  */
 async function checkProvision(
   registry: ModuleRegistry,
@@ -261,11 +253,6 @@ async function checkProvision(
   return { ok: true, data: parsed.data, modules };
 }
 
-/**
- * Assigns the plan of a company: limits, modules and validity. The set of
- * modules must contain the base and the dependencies of each one; modules
- * left out are closed (their data stays).
- */
 export async function provisionCompany(
   registry: ModuleRegistry,
   staffUserId: string,
@@ -414,10 +401,6 @@ export type ConfirmedProvisionResult =
   | ProvisionResult
   | { ok: false; stepUpError: string; stepUpField?: StepUpField };
 
-/**
- * Assigns the plan after confirming who is at the keyboard (ADR 0096): the
- * only way the console screens call `provisionCompany`.
- */
 export async function provisionCompanyWithConfirmation(
   registry: ModuleRegistry,
   staffUserId: string,
@@ -427,10 +410,6 @@ export async function provisionCompanyWithConfirmation(
   confirmation: { password: string; code: string },
   headers: Headers,
 ): Promise<ConfirmedProvisionResult> {
-  // Everything that refuses without writing is checked before a code is
-  // spent: a typo, a missing dependency or the warning of work halfway
-  // must not cost the person a code of their app. Only staff with the
-  // permission get that far (the answer would tell nothing to others).
   if (!(await staffMay(staffUserId, "console.plan.manage"))) {
     return provisionCompany(
       registry,

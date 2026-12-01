@@ -1,7 +1,6 @@
 import { Building2, ChevronRight, Search } from "lucide-react";
 import Form from "next/form";
 import Link from "next/link";
-
 import { EmptyState, PageContainer, PageHeader } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,10 +14,8 @@ import {
   type CompanySummary,
 } from "@/platform/billing";
 import { requireStaff } from "@/platform/staff";
-
 import { FilterSelect } from "../../(app)/inventario/filter-select";
 import { Pager } from "../pager";
-
 function planText(company: CompanySummary, now: Date): string {
   if (company.planEnd === undefined) return "Sin plan";
   if (company.planEnd === null) return "Plan sin fecha de término";
@@ -26,12 +23,6 @@ function planText(company: CompanySummary, now: Date): string {
     ? `Venció el ${formatDate(company.planEnd)}`
     : `Plan hasta el ${formatDate(company.planEnd)}`;
 }
-
-/**
- * Companies of the platform (MOD-09, WMS-105): search, filter by
- * commercial state (the same conditions as the dashboard) and pages in the
- * database. The titular's contact only for roles that may see it.
- */
 export default async function EmpresasInternoPage({
   searchParams,
 }: PageProps<"/interno/empresas">) {
@@ -56,7 +47,6 @@ export default async function EmpresasInternoPage({
     const text = query.toString();
     return `/interno/empresas${text ? `?${text}` : ""}`;
   };
-
   return (
     <PageContainer>
       <title>Empresas · Consola interna</title>

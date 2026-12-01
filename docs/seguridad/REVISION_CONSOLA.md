@@ -53,21 +53,44 @@ lo que se hizo:
 7. `volver` a una versión anterior y alta de personal ahí: queda `VIEWER`.
    **Documentado** en `docs/DESPLIEGUE.md`.
 
+## WMS-105.1 a WMS-105.4 (2026-12-01)
+
+- **Directorio de usuarios y soporte (105.1).** Al revisarlo en el código se
+  comprobó que la sesión de soporte usa el rol Consulta, que no tiene
+  `platform.team.read`, `platform.session.read` ni `platform.audit.read`: el
+  directorio con correos **no** era visible por el acceso de soporte. El
+  riesgo anotado en la primera versión de este documento (tomado del
+  revisor) era incorrecto. Aun así se cerró por diseño: `SUPPORT_NEVER` en
+  `policy.ts` quita a una sesión de soporte el equipo, las sesiones, la
+  bitácora, las terminales, el cobro y el rendimiento por persona, sin
+  importar el rol que lleve, y `listTeamMembers` exige `platform.team.read`
+  en el servicio (antes solo la pantalla). Probado con una ventana de
+  soporte real, también contra una persona de otra empresa. Los nombres que
+  aparecen junto a operaciones (quién registró un movimiento o tiene una
+  tarea) siguen visibles para soporte: son parte del rastro de la
+  operación, sin correos; si el fundador quiere ocultarlos, es un paso
+  propio.
+- **Demostraciones con contraseña y código (105.2).** `console.demo.create`
+  es crítica; la pantalla usa `createDemoCompanyWithConfirmation`, que antes
+  de pedir el código revisa el rol, el formulario, el juego de datos y la
+  cuenta. Probado: contraseña y código equivocados, código repetido, rol sin
+  permiso, formulario y cuenta inválidos sin gastar el código.
+- **Correlación (105.3).** `src/proxy.ts` pone en cada petición la cabecera
+  `x-wms-request-id` (siempre la sobrescribe: lo que mande el navegador no
+  cuenta) y `requestTrace` la lee; sin ella, cada evento lleva su propio id.
+  Así todos los eventos de una página o de una Server Action comparten el
+  mismo identificador. Probado (`console-correlation.int.test.ts`).
+- **Bitácora (105.4).** Sin cambios en sus protecciones: tabla separada,
+  disparadores contra cambio y borrado, sin secretos, rechazos sin duplicar.
+
 ## Riesgos que quedan
 
 - **La bitácora se protege de la aplicación, no de quien administra
-  MySQL:** con acceso directo a la base se pueden quitar los disparadores.
-  Mitigación propuesta: copia diaria inmutable fuera de la base (S3 Object
-  Lock) o cadena de huellas, a evaluar con costos en WMS-109.
-- **Correlación:** dentro de una Server Action, los eventos de una misma
-  petición pueden llevar identificadores distintos (el de la página sí es
-  uno). Se correlacionan hoy por persona y hora.
-- **Soporte dentro de una empresa:** con la ventana del titular abierta,
-  quien tiene `console.support.enter` lee la empresa como Consulta, lo que
-  incluye la lista de su equipo con correos (ADR 0029, ya existía). Si el
-  fundador quiere que soporte nunca vea datos personales, es un paso propio.
-- Las pantallas nuevas no se revisaron en navegador (`verify:ui`,
-  `verify:a11y`).
+  MySQL:** con acceso directo a la base se pueden quitar los disparadores y
+  reescribir eventos. Solo una copia externa inmutable (por ejemplo S3
+  Object Lock) lo cubre; se evalúa con costos en WMS-109 y no se activó.
+- Las pantallas de la consola se revisaron en navegador en WMS-105.5 (ver
+  el informe de esa entrega); lo que no se pudo revisar queda anotado ahí.
 
 ## Respuesta a incidentes (personal)
 

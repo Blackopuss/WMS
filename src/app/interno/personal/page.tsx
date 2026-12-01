@@ -1,5 +1,4 @@
 import { Users } from "lucide-react";
-
 import { EmptyState, PageContainer, PageHeader } from "@/components/states";
 import { formatDate } from "@/lib";
 import {
@@ -10,16 +9,9 @@ import {
   listStaff,
   requireStaff,
 } from "@/platform/staff";
-
-/**
- * The platform staff and what each role may do (WMS-105, ADR 0096).
- * Read-only on purpose: roles change only from the command line, so nobody
- * can raise their own privileges from the application.
- */
 export default async function PersonalInternoPage() {
   const staff = await requireStaff("console.staff.read");
   const people = await listStaff(staff.userId);
-
   return (
     <PageContainer>
       <title>Personal · Consola interna</title>

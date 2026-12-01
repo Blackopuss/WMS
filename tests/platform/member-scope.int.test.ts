@@ -178,9 +178,9 @@ describe("setMemberScope", () => {
     expect(await scopeRows(worker.userId)).toEqual([
       { facilityId: facilityB, locationId: zoneB },
     ]);
-    const listed = (await listTeamMembers(owner.organizationId)).find(
-      (each) => each.userId === worker.userId,
-    );
+    const listed = (
+      await listTeamMembers(owner.organizationId, owner.userId)
+    ).find((each) => each.userId === worker.userId);
     expect(listed?.limitedTo).toEqual([
       {
         facilityId: facilityB,

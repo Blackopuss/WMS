@@ -58,3 +58,4 @@ export {
   serviceWorkerSource,
   shortHash,
 } from "./pwa";
+export { REQUEST_ID_HEADER, requestIdFrom } from "./request-id";

@@ -5,7 +5,7 @@ import { recordAuditEvent, recordSecurityEvent } from "@/platform/audit";
 import { terminalUserOfRequest } from "@/platform/auth";
 import { db, forOrganization } from "@/server";
 
-import { modulesOf } from "./access";
+import { assertAllowed, modulesOf } from "./access";
 import { isRole, type Role } from "./catalog";
 import {
   buildScope,
@@ -452,10 +452,11 @@ export type TeamMember = {
   joinedAt: Date;
 };
 
-/** Everyone in the company: titular first, then by name (USR-08). */
 export async function listTeamMembers(
   organizationId: string,
+  viewerUserId: string,
 ): Promise<TeamMember[]> {
+  await assertAllowed(organizationId, viewerUserId, "platform.team.read");
   const [organization, memberships] = await Promise.all([
     db.organization.findUnique({
       where: { id: organizationId },

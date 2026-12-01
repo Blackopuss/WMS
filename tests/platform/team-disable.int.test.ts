@@ -184,7 +184,7 @@ describe("disableMember", () => {
       ),
     ).toBe(true);
     // Their name is still there to show next to what they did.
-    const member = (await listTeamMembers(org)).find(
+    const member = (await listTeamMembers(org, owner)).find(
       (m) => m.userId === userId,
     );
     expect(member).toMatchObject({

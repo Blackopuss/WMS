@@ -57,7 +57,7 @@ export default async function PersonaPage({
   const { id } = await params;
   const organizationId = access.organization.id;
   const [members, view] = await Promise.all([
-    listTeamMembers(organizationId),
+    listTeamMembers(organizationId, access.user.id),
     listMemberSessions(organizationId, access.user.id, id, access.sessionId),
   ]);
   const member = members.find((each) => each.userId === id);

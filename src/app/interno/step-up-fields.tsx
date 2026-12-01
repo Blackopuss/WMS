@@ -1,20 +1,11 @@
 "use client";
-
 import { FormField } from "@/components/form-field";
 import { PasswordInput } from "@/components/password-input";
 import { Input } from "@/components/ui/input";
-
-/** What a critical console form answers when the confirmation fails. */
 export type StepUpState = {
   stepUpError?: string;
   stepUpField?: "password" | "code";
 };
-
-/**
- * Password and two-step code of a critical console operation (ADR 0096).
- * The server checks them in the same submission; nothing is remembered,
- * so each operation asks again (a code works once).
- */
 export function StepUpFields({
   idPrefix,
   state,

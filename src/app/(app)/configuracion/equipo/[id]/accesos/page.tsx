@@ -40,7 +40,7 @@ export default async function AccesosPersonaPage({
   const organizationId = access.organization.id;
   const { pagina } = await searchParams;
   const [members, history] = await Promise.all([
-    listTeamMembers(organizationId),
+    listTeamMembers(organizationId, access.user.id),
     listMemberAccessHistory(
       organizationId,
       access.user.id,

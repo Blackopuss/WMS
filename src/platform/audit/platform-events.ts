@@ -1,43 +1,25 @@
 import "server-only";
-
 import { log, newId } from "@/lib";
 import { db } from "@/server";
-
 import { sanitizeMetadata, type AuditMetadata } from "./sanitize";
-
-/**
- * Platform audit log (WMS-105, ADR 0096): what the platform staff does in
- * the internal console. Kept apart from `audit_event`, which belongs to one
- * company and its people read it. Append-only (database triggers reject
- * UPDATE and DELETE for every user, the application included).
- *
- * Written with the client of the operation when there is a transaction (the
- * change and its record exist together), and on its own for refusals and
- * failures, which must not roll back with the operation.
- */
-
 const ACTION = /^[a-z][a-z_]*(\.[a-z][a-z_]*)+$/;
 const ID = /^[0-9a-f-]{36}$/i;
-
 export type PlatformAuditOutcome = "SUCCESS" | "DENIED" | "FAILED";
-
 export type PlatformEventInput = {
-  /** Null for the command line or the system. */
   actorUserId: string | null;
   actorRole?: string | null;
-  /** Dotted name, e.g. "console.plan_assigned". */
   action: string;
   outcome: PlatformAuditOutcome;
-  target?: { type: string; id: string };
-  /** Company the event is about, when there is one. */
+  target?: {
+    type: string;
+    id: string;
+  };
   organizationId?: string | null;
   reason?: string | null;
-  /** Same value for everything one request did. */
   correlationId?: string | null;
   metadata?: AuditMetadata;
   ipAddress?: string | null;
 };
-
 type PlatformEventData = {
   id: string;
   actorUserId: string | null;
@@ -52,14 +34,11 @@ type PlatformEventData = {
   metadata?: NonNullable<ReturnType<typeof sanitizeMetadata>>;
   ipAddress: string | null;
 };
-
-/** A transaction or the client: anything that can create the rows. */
 type PlatformEventWriter = {
   platformAuditEvent: {
     create(args: { data: PlatformEventData }): PromiseLike<unknown>;
   };
 };
-
 export async function recordPlatformEvent(
   client: PlatformEventWriter,
   event: PlatformEventInput,
@@ -91,12 +70,6 @@ export async function recordPlatformEvent(
     },
   });
 }
-
-/**
- * Records an event on its own, never failing the caller: a refusal must be
- * answered even if the log cannot be written (the error goes to the server
- * log, which the operations alerts watch).
- */
 export async function recordPlatformEventSafely(
   event: PlatformEventInput,
 ): Promise<void> {
@@ -106,7 +79,6 @@ export async function recordPlatformEventSafely(
     log.error("platform_audit.write_failed", error, { action: event.action });
   }
 }
-
 export type PlatformEventRow = {
   id: string;
   actorUserId: string | null;
@@ -125,13 +97,7 @@ export type PlatformEventRow = {
   ipAddress: string | null;
   createdAt: Date;
 };
-
 export const PLATFORM_EVENTS_PAGE_SIZE = 50;
-
-/**
- * One page of the platform log, newest first (stable order ending in id).
- * Who may read it is decided by the caller (`console.audit.read`).
- */
 export async function listPlatformEvents(options: {
   page?: number;
   outcome?: PlatformAuditOutcome | null;
@@ -209,8 +175,6 @@ export async function listPlatformEvents(options: {
     })),
   };
 }
-
-/** What each platform action means, for the console (Spanish). */
 export const PLATFORM_ACTION_LABELS: Record<string, string> = {
   "console.company_viewed": "Abrió la ficha de una empresa",
   "console.access_denied": "Intentó abrir una pantalla sin permiso",
@@ -227,7 +191,6 @@ export const PLATFORM_ACTION_LABELS: Record<string, string> = {
   "staff.role_changed": "Cambio de rol del personal (línea de comandos)",
   "staff.removed": "Retiro de personal (línea de comandos)",
 };
-
 export function describePlatformAction(action: string): string {
   return PLATFORM_ACTION_LABELS[action] ?? action;
 }

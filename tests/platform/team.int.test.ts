@@ -230,7 +230,7 @@ describe("listTeamMembers", () => {
     const company = await newCompany("Ferretería Chica");
     const disabled = await addMember(company.org, ["buyer"], "DISABLED");
     const both = await addMember(company.org, ["warehouse", "buyer"]);
-    const members = await listTeamMembers(company.org);
+    const members = await listTeamMembers(company.org, company.owner);
     expect(members).toHaveLength(3);
     expect(members[0]).toMatchObject({
       userId: company.owner,

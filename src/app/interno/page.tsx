@@ -1,6 +1,5 @@
 import { LifeBuoy } from "lucide-react";
 import Link from "next/link";
-
 import { PageContainer, PageHeader } from "@/components/states";
 import { formatDateTime } from "@/lib";
 import { listOpenSupportAccess } from "@/platform/authorization";
@@ -11,9 +10,7 @@ import {
 } from "@/platform/billing";
 import { checkHealth, type CheckState, type Health } from "@/platform/ops";
 import { requireStaff } from "@/platform/staff";
-
 import { EnterSupport } from "./enter-support";
-
 const CHECK_LABELS: Record<keyof Health["checks"], string> = {
   database: "Base de datos",
   worker: "Worker de la cola",
@@ -22,20 +19,16 @@ const CHECK_LABELS: Record<keyof Health["checks"], string> = {
   errors: "Errores del servidor",
   storage: "Almacenamiento de archivos",
 };
-
 const STATE_TEXT: Record<CheckState, string> = {
   ok: "Correcto",
   falla: "Falla",
   sin_configurar: "Sin configurar",
 };
-
 const STATE_CLASS: Record<CheckState, string> = {
   ok: "text-success",
   falla: "text-destructive",
   sin_configurar: "text-muted-foreground",
 };
-
-/** Order of the company indicators; each opens the list with its filter. */
 const INDICATORS: CompanyState[] = [
   "vigente",
   "por_vencer",
@@ -44,12 +37,6 @@ const INDICATORS: CompanyState[] = [
   "demostracion",
   "soporte",
 ];
-
-/**
- * Dashboard of the internal console (WMS-105, ADR 0096): commercial state
- * of the companies counted in the database and the health of the shared
- * installation, each with the moment it was read. No invented figures.
- */
 export default async function InternoPage() {
   const staff = await requireStaff("console.dashboard.read");
   const seesCompanies = staff.can("console.company.read");
@@ -61,7 +48,6 @@ export default async function InternoPage() {
     entersSupport ? listOpenSupportAccess(staff.userId) : [],
   ]);
   const healthAt = new Date();
-
   return (
     <PageContainer>
       <title>Inicio · Consola interna</title>

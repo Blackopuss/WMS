@@ -60,7 +60,7 @@ cruza con los permisos de empresa (la prueba lo comprueba).
 | `console.payment.record` | Registrar pago (**crítica**) | sí | — | sí | — |
 | `console.payment.reverse` | Anular pago (**crítica**) | sí | — | sí | — |
 | `console.demo.read` | Ver demostraciones | sí | — | sí | — |
-| `console.demo.create` | Crear demostración | sí | — | sí | — |
+| `console.demo.create` | Crear demostración (**crítica**, desde WMS-105.2) | sí | — | sí | — |
 | `console.support.enter` | Entrar como soporte (ventana del titular) | sí | sí | — | — |
 | `console.health.read` | Salud de la instalación | sí | sí | — | sí |
 | `console.audit.read` | Bitácora de plataforma | sí | — | — | — |
@@ -196,6 +196,19 @@ La bitácora de cada empresa sigue recibiendo lo que el cliente debe ver
   MySQL. Se evalúa con costos en WMS-109.
 - Aviso al titular cuando el personal cambie su plan (pendiente desde
   ADR 0009).
-- Reautenticación para crear demostraciones (hoy solo dos envíos y permiso:
-  no toca empresas existentes ni dinero).
 - Tickets, SLA, monitoreo, conocimiento y búsqueda: WMS-106 a WMS-111.
+
+## Cambios posteriores (2026-12-01)
+
+- **WMS-105.1:** una sesión de soporte nunca recibe `platform.team.read`,
+  `platform.session.read`, `platform.audit.read`, `platform.terminal.read`,
+  `platform.billing.read` ni `inventory.worker_performance.read`, aunque su
+  sujeto lleve otro rol (`SUPPORT_NEVER` en `policy.ts`), y el servicio del
+  directorio (`listTeamMembers`) exige `platform.team.read`.
+- **WMS-105.2:** crear una demostración es crítica: contraseña y código en
+  el mismo envío con `createDemoCompanyWithConfirmation`; lo que se rechaza
+  sin escribir se revisa antes de gastar el código.
+- **WMS-105.3:** el identificador de correlación sale de la cabecera
+  `x-wms-request-id`, que `src/proxy.ts` pone en cada petición.
+- **Sin comentarios en el código** (fundador, 2026-12-01): el código de la
+  consola no lleva comentarios; las razones viven en este ADR.

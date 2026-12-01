@@ -53,7 +53,7 @@ export default async function EquipoPage() {
 
   const organizationId = access.organization.id;
   const [members, seats, scopeOptions, invitations] = await Promise.all([
-    listTeamMembers(organizationId),
+    listTeamMembers(organizationId, access.user.id),
     getSeatUsage(organizationId),
     // Warehouses and zones this person may hand out (WMS-20).
     listScopeOptions(organizationId, access.user.id),

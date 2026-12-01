@@ -1,5 +1,3 @@
-// Public API of platform/staff: roles and permissions of the platform staff
-// in the internal console (WMS-105, ADR 0096).
 export { requireStaff } from "./guard";
 export type { StaffContext } from "./guard";
 export {
