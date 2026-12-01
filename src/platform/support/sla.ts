@@ -2,17 +2,21 @@ import "server-only";
 
 import { z } from "zod";
 
-import { newId } from "@/lib";
+import { log, newId } from "@/lib";
 import { recordPlatformEvent } from "@/platform/audit";
 import {
   assertStaffPermission,
   confirmStaffAction,
   requestTrace,
+  staffMay,
 } from "@/platform/staff";
 import { LOCKING_TRANSACTION, db, forOrganization } from "@/server";
 
 import {
+  NoBusinessTimeError,
+  addBusinessMinutes,
   formatLocalDate,
+  guaranteedBusinessMinutes,
   isValidTimeZone,
   localDateOf,
   nextLocalDate,
@@ -197,6 +201,35 @@ export function parseTemplateInput(
   } else if (holidays.length > SLA_HOLIDAYS_MAX) {
     fieldErrors.holidays = "Puedes registrar hasta 60 días festivos.";
   }
+  if (Object.keys(fieldErrors).length === 0) {
+    const calendar: BusinessCalendar = {
+      timeZone,
+      workDays: [...workDays].map(Number),
+      startMinute: startMinute!,
+      endMinute: endMinute!,
+      holidays,
+    };
+    const reachable = guaranteedBusinessMinutes(calendar);
+    const longest = Math.max(...Object.values(minutes));
+    let fits = longest <= reachable;
+    if (fits) {
+      try {
+        addBusinessMinutes(new Date(), longest, calendar);
+      } catch (error) {
+        if (!(error instanceof NoBusinessTimeError)) throw error;
+        fits = false;
+      }
+    }
+    if (!fits) {
+      const message = `Con este horario solo se pueden medir ${reachable.toLocaleString("es-MX")} minutos hábiles. Baja el tiempo o amplía el horario.`;
+      for (const [field, value] of Object.entries(minutes)) {
+        if (value > reachable) fieldErrors[field as SlaMinutesField] = message;
+      }
+      if (Object.keys(fieldErrors).length === 0) {
+        fieldErrors.endTime = message;
+      }
+    }
+  }
   if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors };
   return {
     ok: true,
@@ -343,6 +376,28 @@ export async function saveSlaTemplate(
   }
 }
 
+async function precheckTemplate(
+  templateId: string | null,
+  name: string,
+): Promise<SlaFailure | null> {
+  if (templateId) {
+    const exists = await db.supportSlaTemplate.findUnique({
+      where: { id: templateId },
+      select: { id: true },
+    });
+    if (!exists) return { ok: false, formError: "Esa plantilla no existe." };
+  } else if ((await db.supportSlaTemplate.count()) >= SLA_TEMPLATES_MAX) {
+    return {
+      ok: false,
+      formError: "Ya hay 100 plantillas. Edita una de las que existen.",
+    };
+  }
+  if (await nameTaken(db, name, templateId)) {
+    return { ok: false, fieldErrors: NAME_TAKEN };
+  }
+  return null;
+}
+
 export async function saveSlaTemplateWithConfirmation(
   viewerUserId: string,
   templateId: string | null,
@@ -350,19 +405,14 @@ export async function saveSlaTemplateWithConfirmation(
   confirmation: StaffConfirmation,
   headers: Headers,
 ): Promise<SlaTemplateResult | StepUpFailure> {
-  const parsed = parseTemplateInput(input);
-  if (!parsed.ok) return saveSlaTemplate(viewerUserId, templateId, input);
-  const wantedId = templateId ? String(templateId).slice(0, 36) : null;
-  if (wantedId) {
-    const exists = await db.supportSlaTemplate.findUnique({
-      where: { id: wantedId },
-      select: { id: true },
-    });
-    if (!exists) return saveSlaTemplate(viewerUserId, templateId, input);
-  }
-  if (await nameTaken(db, parsed.data.name, wantedId)) {
+  if (!(await staffMay(viewerUserId, "console.sla.manage"))) {
     return saveSlaTemplate(viewerUserId, templateId, input);
   }
+  const parsed = parseTemplateInput(input);
+  if (!parsed.ok) return parsed;
+  const wantedId = templateId ? String(templateId).slice(0, 36) : null;
+  const refused = await precheckTemplate(wantedId, parsed.data.name);
+  if (refused) return refused;
   const confirmed = await confirmStaffAction(
     viewerUserId,
     "console.sla.manage",
@@ -656,7 +706,7 @@ async function precheckContract(
   organizationId: string,
   contractId: string | null,
   data: ParsedContract,
-): Promise<boolean> {
+): Promise<SlaFailure | null> {
   const [company, template, contracts] = await Promise.all([
     db.organization.findUnique({
       where: { id: organizationId },
@@ -671,13 +721,26 @@ async function precheckContract(
       select: { id: true, startsOn: true, endsOn: true },
     }),
   ]);
-  if (!company || !template) return false;
-  if (contractId && !contracts.some((contract) => contract.id === contractId)) {
-    return false;
+  if (!company) return { ok: false, formError: "Esa empresa no existe." };
+  if (!template) {
+    return {
+      ok: false,
+      fieldErrors: { templateId: "Esa plantilla no existe." },
+    };
   }
-  if (!contractId && contracts.length >= CONTRACTS_PER_COMPANY_MAX)
-    return false;
-  return overlapping(contracts, data, contractId) === null;
+  if (contractId && !contracts.some((contract) => contract.id === contractId)) {
+    return { ok: false, formError: "Ese contrato no existe." };
+  }
+  if (!contractId && contracts.length >= CONTRACTS_PER_COMPANY_MAX) {
+    return {
+      ok: false,
+      formError: "Esta empresa ya tiene 200 contratos registrados.",
+    };
+  }
+  const clash = overlapping(contracts, data, contractId);
+  return clash
+    ? { ok: false, fieldErrors: { startsOn: overlapMessage(clash) } }
+    : null;
 }
 
 export async function saveSupportContract(
@@ -785,13 +848,13 @@ export async function saveSupportContractWithConfirmation(
 ): Promise<ContractResult | StepUpFailure> {
   const companyId = String(organizationId ?? "").slice(0, 36);
   const wantedId = contractId ? String(contractId).slice(0, 36) : null;
-  const parsed = parseContractInput(input);
-  if (
-    !parsed.ok ||
-    !(await precheckContract(companyId, wantedId, parsed.data))
-  ) {
+  if (!(await staffMay(viewerUserId, "console.sla.manage"))) {
     return saveSupportContract(viewerUserId, companyId, wantedId, input);
   }
+  const parsed = parseContractInput(input);
+  if (!parsed.ok) return parsed;
+  const refused = await precheckContract(companyId, wantedId, parsed.data);
+  if (refused) return refused;
   const confirmed = await confirmStaffAction(
     viewerUserId,
     "console.sla.manage",
@@ -1002,11 +1065,15 @@ export type TicketForSla = {
   closedAt: Date | null;
 };
 
-export type TicketSlaView = TicketSla & {
+type TicketSlaTemplate = {
   templateId: string;
   templateName: string;
   contractual: boolean;
 };
+
+export type TicketSlaView =
+  | (TicketSla & TicketSlaTemplate & { unavailable: false })
+  | (TicketSlaTemplate & { unavailable: true });
 
 export type TicketSlaSummary = {
   state: SlaClockState;
@@ -1093,23 +1160,39 @@ export async function measureTickets(
       result.set(ticket.id, null);
       continue;
     }
-    const sla = ticketSla(
-      { ...ticket, history: changesOf.get(ticket.id) ?? [] },
-      template.rules,
-      now,
-    );
-    result.set(ticket.id, {
-      ...sla,
+    const meta = {
       templateId: template.row.id,
       templateName: template.row.name,
       contractual: template.row.contractual,
-    });
+    };
+    try {
+      const sla = ticketSla(
+        { ...ticket, history: changesOf.get(ticket.id) ?? [] },
+        template.rules,
+        now,
+      );
+      result.set(ticket.id, { ...sla, ...meta, unavailable: false });
+    } catch (error) {
+      if (!(error instanceof NoBusinessTimeError)) throw error;
+      log.warn("support.sla_unmeasurable", {
+        ticketId: ticket.id,
+        templateId: template.row.id,
+      });
+      result.set(ticket.id, { ...meta, unavailable: true });
+    }
   }
   return result;
 }
 
 export function summarize(sla: TicketSlaView | null): TicketSlaSummary | null {
   if (!sla) return null;
+  if (sla.unavailable) {
+    return {
+      state: "unknown",
+      label: SLA_CLOCK_STATE_LABELS.unknown,
+      dueAt: null,
+    };
+  }
   const running = [sla.firstResponse, sla.resolution]
     .filter((clock) => clock.stoppedAt === null && clock.dueAt !== null)
     .filter((clock) => clock.state === sla.overall)

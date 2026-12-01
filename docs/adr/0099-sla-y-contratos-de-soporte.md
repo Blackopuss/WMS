@@ -108,9 +108,22 @@ siembra y no se puede quitar la marca sin dársela a otra) el ticket queda
 - Una hora local que se repite por un cambio de horario se toma la primera
   vez; una que no existe (el salto de primavera) se recorre lo que dura el
   salto (02:30 pasa a 03:30). Con horarios de oficina no ocurre.
-- Si en 3,700 días no hay ningún minuto hábil (por ejemplo, todos los días
-  marcados festivos) la función lanza un error en vez de quedarse en un
-  ciclo.
+- Sumar tiempo hábil recorre como mucho 3,700 días (`DAY_SCAN_MAX`); si la
+  meta no se alcanza ahí, lanza `NoBusinessTimeError` en vez de quedarse en
+  un ciclo. Por eso **al guardar una plantilla se rechaza toda meta que el
+  horario no alcance en ese rango**: `guaranteedBusinessMinutes` calcula lo
+  que cualquier día de inicio alcanza seguro (semanas completas del rango
+  menos una de margen, por días hábiles, menos los festivos, por los
+  minutos del día menos lo que cambie el reloj de la zona en el año) y,
+  además, se prueba la meta más larga desde hoy. El mensaje dice cuántos
+  minutos hábiles se pueden medir con ese horario (por ejemplo, de 09:00 a
+  09:20 de lunes a viernes no se puede pedir una resolución de 100,000
+  minutos).
+- Si aun así una plantilla guardada no alcanza (alguien la cambió en la
+  base, o una regla futura cambia), la medición de ese ticket atrapa el
+  error, lo registra (`support.sla_unmeasurable`) y la consola muestra
+  «No se puede calcular» en ese ticket; la lista, la ficha y el Inicio
+  siguen funcionando, y ese ticket no cuenta como vencido ni por vencer.
 
 ### Relojes
 
@@ -125,12 +138,19 @@ siembra y no se puede quitar la marca sin dársela a otra) el ticket queda
   `support_ticket_status_change` (de empresa, inmutable, nunca se borra:
   disparadores). Lo escriben **disparadores de la base** `AFTER INSERT` y
   `AFTER UPDATE` de `support_ticket` cada vez que cambia el estado (al
-  crear, con su `createdAt`; al cambiar, con la hora de la base, `NOW(3)`):
+  crear, con su `createdAt`; al cambiar, con la hora UTC de la base,
+  `UTC_TIMESTAMP(3)`, como el resto del repositorio):
   así todo camino que cambie el estado (la
   empresa o el personal) deja su renglón sin tocar los servicios de
-  WMS-107. El disparador solo inserta en una tabla nueva cuya llave foránea
-  apunta a la fila que ya está bloqueada por la misma operación: no toma
-  candados nuevos. Los tickets abiertos antes de esta migración reciben un
+  WMS-107. El disparador solo inserta en una tabla nueva y no lee otras
+  tablas, pero sus llaves foráneas sí toman candados compartidos: la
+  compuesta hacia `support_ticket`, cuya fila ya está bloqueada en exclusivo
+  por la misma operación, y la de `organizationId` hacia `organization`,
+  un candado compartido de la fila de la empresa. Ningún servicio que
+  cambia un ticket toma después la empresa en exclusivo, y quien la toma en
+  exclusivo (equipo, titularidad, contratos de soporte, pagos) no bloquea
+  tickets, así que no hay ciclo; la revisión independiente tampoco
+  encontró uno. Los tickets abiertos antes de esta migración reciben un
   renglón «Abierto» a su creación y, si hoy están en otro estado, otro a su
   `updatedAt` (aproximación anotada).
 
@@ -139,8 +159,9 @@ siembra y no se puede quitar la marca sin dársela a otra) el ticket queda
 Por reloj: **A tiempo** (corre y le queda más de 25 % del tiempo),
 **Por vencer** (corre y le queda 25 % o menos), **Vencido** (se pasó, corra o
 no), **En pausa** (resolución en «Esperando al cliente» sin haberse pasado),
-**Cumplido** (se detuvo dentro del tiempo) y **No aplica** (primera respuesta
-de un ticket que la empresa cerró sin respuesta, dentro del tiempo). El
+**Cumplido** (se detuvo dentro del tiempo), **No aplica** (primera respuesta
+de un ticket que la empresa cerró sin respuesta, dentro del tiempo) y **No
+se puede calcular** (la plantilla no alcanza sus metas; ver arriba). El
 estado de un ticket en la lista es el peor de sus dos relojes. El
 vencimiento de un reloj que corre es `addBusinessMinutes(ahora, restante)`.
 
@@ -173,9 +194,12 @@ qué ticket ni qué persona.
 omisión y registrar o corregir contratos piden contraseña y código en el
 mismo envío (`confirmStaffAction`). Los envoltorios
 `saveSlaTemplateWithConfirmation` y `saveSupportContractWithConfirmation`
-validan primero todo lo que se puede rechazar (forma, fechas, plantilla que
-existe, contratos encimados) y solo entonces gastan el código; el núcleo
-vuelve a validar bajo el candado. `src/app` no importa los núcleos.
+validan primero todo lo que se puede rechazar (forma, metas alcanzables,
+fechas, plantilla que existe, nombre libre, tope de 100 plantillas, contrato
+de esa empresa, tope de contratos y encime) y, si algo falla, **devuelven
+ese error sin llamar al núcleo**; solo con todo en orden gastan el código y
+llaman al núcleo, que vuelve a validar bajo el candado. A quien no tiene
+`console.sla.manage` el núcleo lo rechaza sin escribir y deja `DENIED`. `src/app` no importa los núcleos.
 
 - Las pantallas de plantillas empiezan con
   `requireStaff("console.sla.read")`; la pestaña «Soporte» de la empresa

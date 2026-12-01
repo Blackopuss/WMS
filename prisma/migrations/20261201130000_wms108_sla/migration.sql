@@ -114,7 +114,7 @@ CREATE TRIGGER `support_ticket_status_changed` AFTER UPDATE ON `support_ticket` 
 BEGIN
     IF NEW.`status` <> OLD.`status` THEN
         INSERT INTO `support_ticket_status_change` (`id`, `organizationId`, `ticketId`, `fromStatus`, `toStatus`, `changedAt`)
-        VALUES (UUID(), NEW.`organizationId`, NEW.`id`, OLD.`status`, NEW.`status`, GREATEST(NOW(3), NEW.`createdAt`));
+        VALUES (UUID(), NEW.`organizationId`, NEW.`id`, OLD.`status`, NEW.`status`, GREATEST(UTC_TIMESTAMP(3), NEW.`createdAt`));
     END IF;
 END;
 

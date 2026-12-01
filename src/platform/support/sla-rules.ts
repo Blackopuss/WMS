@@ -16,7 +16,7 @@ export type SlaTemplateRules = {
 };
 
 export type SlaClockState =
-  "on_time" | "at_risk" | "breached" | "paused" | "met" | "none";
+  "on_time" | "at_risk" | "breached" | "paused" | "met" | "none" | "unknown";
 
 export const SLA_CLOCK_STATE_LABELS: Record<SlaClockState, string> = {
   on_time: "A tiempo",
@@ -25,6 +25,7 @@ export const SLA_CLOCK_STATE_LABELS: Record<SlaClockState, string> = {
   paused: "En pausa",
   met: "Cumplido",
   none: "No aplica",
+  unknown: "No se puede calcular",
 };
 
 export type SlaClock = {
@@ -67,6 +68,7 @@ const SEVERITY: Record<SlaClockState, number> = {
   paused: 2,
   met: 1,
   none: 0,
+  unknown: 0,
 };
 
 export function worstState(states: SlaClockState[]): SlaClockState {

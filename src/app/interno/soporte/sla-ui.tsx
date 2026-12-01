@@ -25,6 +25,7 @@ const VARIANT: Record<
   paused: "secondary",
   met: "outline",
   none: "secondary",
+  unknown: "warning",
 };
 
 export function SlaBadge({
@@ -80,10 +81,14 @@ export function TicketSlaPanel({ sla }: { sla: TicketSlaView | null }) {
         <h2 id="sla" className="font-medium">
           SLA
         </h2>
-        {sla && <SlaBadge state={sla.overall} />}
+        {sla && <SlaBadge state={sla.unavailable ? "unknown" : sla.overall} />}
         {sla && !sla.contractual && <ProvisionalBadge />}
       </div>
-      {sla ? (
+      {sla?.unavailable ? (
+        <p className="text-sm text-muted-foreground">
+          {`No se puede calcular con la plantilla «${sla.templateName}»: su horario no alcanza los tiempos que pide. Corrige la plantilla.`}
+        </p>
+      ) : sla ? (
         <>
           <p className="text-sm text-muted-foreground">
             Plantilla: {sla.templateName}. «Esperando al cliente» y «Resuelto»

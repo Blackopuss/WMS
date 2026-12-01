@@ -339,6 +339,29 @@ describe("templates", () => {
     expect(await db.supportSlaTemplate.count()).toBe(before);
   });
 
+  it("refuses targets the business hours cannot reach, without writing", async () => {
+    const name = `Inalcanzable ${stamp}`;
+    const refused = await saveSlaTemplate(
+      admin,
+      null,
+      templateInput(name, {
+        startTime: "09:00",
+        endTime: "09:20",
+        minutes: { ...templateInput("").minutes, p4Resolution: "100000" },
+      }),
+    );
+    expect(refused).toMatchObject({
+      ok: false,
+      fieldErrors: {
+        p4Resolution: expect.stringContaining("solo se pueden medir"),
+      },
+    });
+    expect(
+      (refused as { fieldErrors: Record<string, string> }).fieldErrors.p1First,
+    ).toBeUndefined();
+    expect(await db.supportSlaTemplate.count({ where: { name } })).toBe(0);
+  });
+
   it("keeps holidays sorted and without repeats, and records the change", async () => {
     const id = await template(
       admin,
@@ -606,6 +629,42 @@ describe("confirmation with password and code", () => {
       ok: false,
       fieldErrors: { startsOn: expect.any(String) },
     });
+    const taken = await saveSlaTemplateWithConfirmation(
+      billing.userId,
+      null,
+      templateInput(`Por omisión ${stamp}`),
+      { password: "", code: "" },
+      billing.headers,
+    );
+    expect(taken).toEqual({
+      ok: false,
+      fieldErrors: { name: "Ya existe una plantilla con ese nombre." },
+    });
+    await saveSupportContract(admin, owner.organizationId, null, {
+      templateId: defaultTemplate,
+      startsOn: "2025-01-01",
+      endsOn: "2025-12-31",
+      includedHours: "",
+      notes: "",
+    });
+    const clash = await saveSupportContractWithConfirmation(
+      billing.userId,
+      owner.organizationId,
+      null,
+      {
+        templateId: defaultTemplate,
+        startsOn: "2025-06-01",
+        endsOn: "2025-07-01",
+        includedHours: "",
+        notes: "",
+      },
+      { password: "", code: "" },
+      billing.headers,
+    );
+    expect(clash).toMatchObject({
+      ok: false,
+      fieldErrors: { startsOn: expect.stringContaining("Se encima") },
+    });
     expect(await eventsOf(billing.userId, "console.step_up_failed")).toEqual(
       [],
     );
@@ -682,9 +741,68 @@ describe("measuring tickets", () => {
         closedAt: null,
       },
     ]);
-    expect(measured.get(created.ticketId)?.resolution.state).not.toBe(
-      "on_time",
-    );
+    const sla = measured.get(created.ticketId);
+    expect(sla).toMatchObject({ unavailable: false });
+    if (sla && !sla.unavailable) {
+      expect(sla.resolution.state).not.toBe("on_time");
+    }
+  });
+
+  it("shows «No se puede calcular» instead of failing when a template cannot reach its targets", async () => {
+    const { owner } = await company(["inventory"]);
+    const narrow = await template(admin, templateInput(`Angosta ${stamp}`));
+    await db.supportSlaTemplate.update({
+      where: { id: narrow },
+      data: {
+        startMinute: 540,
+        endMinute: 560,
+        p4FirstResponseMinutes: 100000,
+        p4ResolutionMinutes: 100000,
+      },
+    });
+    await saveSupportContract(admin, owner.organizationId, null, {
+      templateId: narrow,
+      startsOn: dayOffset(-60),
+      endsOn: "",
+      includedHours: "",
+      notes: "",
+    });
+    const id = newId();
+    await db.supportTicket.create({
+      data: {
+        id,
+        organizationId: owner.organizationId,
+        number: 950,
+        subject: "Plantilla imposible",
+        category: "OTHER",
+        priority: "P4",
+        createdByUserId: owner.userId,
+      },
+    });
+    const support = await staffRow("SUPPORT");
+    expect((await getTicketForStaff(support, id))?.sla).toMatchObject({
+      unavailable: true,
+      templateId: narrow,
+    });
+    const companyName = (
+      await db.organization.findUniqueOrThrow({
+        where: { id: owner.organizationId },
+      })
+    ).name;
+    const listed = await listTicketsForStaff(support, { company: companyName });
+    expect(listed.rows.find((row) => row.id === id)?.sla).toMatchObject({
+      state: "unknown",
+      label: "No se puede calcular",
+    });
+    expect(
+      (
+        await listTicketsForStaff(support, {
+          company: companyName,
+          sla: "breached",
+        })
+      ).rows,
+    ).toEqual([]);
+    await expect(countSlaAlerts(support)).resolves.not.toBeNull();
   });
 
   it("marks an old unanswered ticket as breached and lists it under «Vencidos»", async () => {
