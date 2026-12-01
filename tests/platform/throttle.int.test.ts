@@ -176,6 +176,9 @@ describe("client IP", () => {
     // The client forged the first entry; the proxy appended the real one.
     expect(clientIp(from("1.2.3.4, 198.51.100.9"))).toBe("198.51.100.9");
     expect(clientIp(new Headers())).toBe("unknown");
+    expect(clientIp(new Headers({ "x-real-ip": "203.0.113.7" }))).toBe(
+      "unknown",
+    );
   });
 });
 

@@ -217,6 +217,7 @@ almacen storage:copy --from disk --to s3 --verify     # copia y comprueba; repet
 sudo nano /srv/almacen/shared/.env.local              # FILE_STORAGE_DRIVER=s3
 sudo systemctl restart almacen-web almacen-worker
 almacen storage:copy --from disk --to s3 --verify     # lo subido mientras tanto
+sudo /usr/local/lib/almacen/sellar-copiador           # copiador de respaldos, solo de root
 sudo nano /etc/almacen/respaldo.env                   # ARCHIVOS=externo
 sudo systemctl start almacen-respaldo.service         # copia al bucket de respaldo
 curl -s localhost:3000/api/salud                      # "storage":"ok" en unos minutos
@@ -224,7 +225,9 @@ curl -s localhost:3000/api/salud                      # "storage":"ok" en unos m
 
 El comando sale con error y lista cada archivo si algo falta o no coincide. Unos días después, cuando todo funcione, libera el disco: `almacen storage:copy --from disk --to s3 --verify --remove-source` (solo borra lo que comprobó en R2). **Para volver al disco:** `almacen storage:copy --from s3 --to disk --verify`, `FILE_STORAGE_DRIVER=disk`, reinicia, **vuelve a correr la misma copia** (lo subido a R2 entre la copia y el reinicio) y pon `ARCHIVOS=disco`. Para ver objetos del bucket sin archivo en la base: `almacen storage:copy --audit --to s3` (no borra nada).
 
-Con `ARCHIVOS=externo`, cada respaldo copia al bucket de respaldo lo que la base referencia, antes y después de volcar la base (nunca borra ni reemplaza nada allá), y vuelve a leer lo que copió; lo que ya estaba se confirma por su `sha256` sin descargarlo. Las credenciales del respaldo las lee root de `/etc/almacen/archivos-respaldo.env` y se las pasa al copiador; la app nunca las tiene. Si falla, el respaldo queda fallido y llega el aviso; el copiador dice qué hacer con cada archivo que reporte. Lo borrado en la app sigue en el respaldo. Para revisar todo el respaldo de vez en cuando (lento: lo descarga entero): `sudo bash -c 'almacen storage:copy --from s3 --to backup --verify-all --backup-env-stdin < /etc/almacen/archivos-respaldo.env'`.
+Con `ARCHIVOS=externo`, cada respaldo copia al bucket de respaldo lo que la base referencia, antes y después de volcar la base (nunca borra ni reemplaza nada allá), y vuelve a leer lo que copió; lo que ya estaba se confirma por su `sha256` sin descargarlo. Las credenciales del respaldo las lee root de `/etc/almacen/archivos-respaldo.env` y se las pasa al copiador; la app nunca las tiene. Si falla, el respaldo queda fallido y llega el aviso; el copiador dice qué hacer con cada archivo que reporte. Lo borrado en la app sigue en el respaldo. Para revisar todo el respaldo de vez en cuando (lento: lo descarga entero): `sudo /usr/local/lib/almacen/copiar-archivos --from s3 --to backup --verify-all`.
+
+**Copiador sellado (WMS-100, ADR 0104):** lo que toca el bucket de respaldo no corre desde la versión activa (que la cuenta `almacen` puede escribir), sino desde una copia que solo root puede cambiar, en `/usr/local/lib/almacen/copiador`. La hace `sudo /usr/local/lib/almacen/sellar-copiador` (el instalador la hace sola la primera vez) e imprime su `sha256`, que debe coincidir con la línea «Copiador: sha256 …» del registro del workflow «Desplegar» de ese commit. Un despliegue **no** la cambia: si un paso dice que cambió el copiador, después de desplegarlo vuelve a correr `sellar-copiador` y compara la suma. Para usar el bucket de respaldo a mano, siempre `sudo /usr/local/lib/almacen/copiar-archivos …` (pasa las credenciales sola); nunca `almacen storage:copy` con `--backup-env-stdin`. La configuración no cambió.
 
 Tras un despliegue o un `volver` mientras se subían o borraban archivos, el contador del cupo puede quedar distinto de lo guardado: `almacen storage:copy --recount` muestra las diferencias por empresa sin corregir nada.
 
@@ -281,7 +284,7 @@ sudo shred -u /root/llave.txt
 
 El script pide escribir `RESTAURAR`, detiene la app, reemplaza la base y los archivos, y la vuelve a arrancar.
 
-Con los archivos en R2 (`ARCHIVOS=externo`) no se indica el archivo `archivos-FECHA.tar.gz.age`: después de la base, el script regresa del bucket de respaldo lo que falte en el principal (`storage:copy --from backup --to s3 --verify`).
+Con los archivos en R2 (`ARCHIVOS=externo`) no se indica el archivo `archivos-FECHA.tar.gz.age`: después de la base, el script regresa del bucket de respaldo lo que falte en el principal (`copiar-archivos --from backup --to s3 --verify`, con el copiador sellado).
 
 ## Actualizar los scripts del servidor
 

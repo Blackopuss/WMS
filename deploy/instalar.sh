@@ -286,7 +286,7 @@ chown root:root "$ARCHIVOS_RESPALDO_ENV"
 chmod 600 "$ARCHIVOS_RESPALDO_ENV"
 
 paso "Scripts de operación y servicios"
-for script in desplegar volver respaldo restaurar almacen; do
+for script in desplegar volver respaldo restaurar almacen copiar-archivos sellar-copiador; do
   install -m 755 -o root -g root "$AQUI/bin/$script" "$LIB/$script"
 done
 ln -sfn "$LIB/almacen" /usr/local/bin/almacen
@@ -298,6 +298,12 @@ visudo -cf /etc/sudoers.d/almacen >/dev/null || falla "sudoers inválido."
 systemctl daemon-reload
 systemctl enable almacen-web.service almacen-worker.service almacen-respaldo.timer
 systemctl start almacen-respaldo.timer
+
+install -d -o root -g root -m 755 "$LIB/copiador"
+if [[ "$(cat /proc/sys/kernel/yama/ptrace_scope 2>/dev/null || echo 0)" -lt 1 ]]; then
+  echo "kernel.yama.ptrace_scope = 1" > /etc/sysctl.d/60-almacen-ptrace.conf
+  sysctl -q -p /etc/sysctl.d/60-almacen-ptrace.conf || true
+fi
 
 paso "Caddy para https://$DOMINIO"
 TLS=""
@@ -364,6 +370,9 @@ if [[ -z "$REPO" && ! -L "$BASE/current" ]]; then
   [[ -n "$LLAVE_CI" ]] || echo "  (Falta --llave-ci: vuelve a correr con la llave pública que usa GitHub.)"
   exit 0
 fi
+if [[ -L "$BASE/current" && ! -f "$LIB/copiador/copiador.mjs" ]]; then
+  "$LIB/sellar-copiador" || true
+fi
 if [[ -L "$BASE/current" ]]; then
   # Reinstalación: la versión activa sigue; desplegar es aparte.
   printf '\n\033[1;32mServidor actualizado.\033[0m Para una versión nueva: sudo -u almacen %s/desplegar\n' "$LIB"
@@ -371,4 +380,5 @@ if [[ -L "$BASE/current" ]]; then
 fi
 paso "Primer despliegue"
 sudo -u almacen "$LIB/desplegar"
+"$LIB/sellar-copiador"
 printf '\n\033[1;32mListo:\033[0m https://%s\n' "$DOMINIO"

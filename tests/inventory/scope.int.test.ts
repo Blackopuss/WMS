@@ -4,6 +4,7 @@ import { newId } from "@/lib";
 import { runGlobalSearch } from "@/platform/search";
 import {
   cancelInspection,
+  decideInspection,
   getInspection,
   getInspectionStart,
   startInspection,
@@ -130,6 +131,12 @@ import {
   takeWaveTasks,
   reachesTask,
   uploadTaskPhoto,
+  OUTBOUND_IMPORT_COLUMNS,
+  cancelOutboundImport,
+  confirmOutboundImport,
+  listOutboundImports,
+  reviewOutboundImport,
+  startOutboundImport,
 } from "@/modules/inventory";
 import {
   acceptProductionRequest,
@@ -180,7 +187,7 @@ import { setMemberScope, type Role } from "@/platform/authorization";
 import { provisionCompany } from "@/platform/billing";
 import { archiveProduct, createProduct } from "@/platform/catalog";
 import { createSupplier } from "@/platform/contacts";
-import { createFileLink, readSpreadsheet } from "@/platform/files";
+import { buildCsv, createFileLink, readSpreadsheet } from "@/platform/files";
 import {
   archiveFacility,
   createFacility,
@@ -289,7 +296,7 @@ beforeAll(async () => {
     staff,
     created.organizationId,
     {
-      productLimit: 20,
+      productLimit: 40,
       users: 10,
       facilities: 3,
       modules: ["inventory", "purchasing", "production"],
@@ -2554,5 +2561,210 @@ describe("PC-12: photos of a task (WMS-37B)", () => {
         owners: evidenceOwners,
       }),
     ).toEqual({ ok: false, reason: "not_found" });
+  });
+});
+
+describe("PC-12: imports of outbound orders (WMS-100)", () => {
+  const headers = OUTBOUND_IMPORT_COLUMNS.map((column) => column.header);
+  const keys = OUTBOUND_IMPORT_COLUMNS.map((column) => column.key);
+  type Row = Partial<Record<(typeof keys)[number], string>>;
+  const upload = async (actor: InventoryActor, rows: Row[]) => {
+    const started = await startOutboundImport(actor, {
+      name: "pedidos.csv",
+      bytes: buildCsv(
+        [headers, ...rows.map((row) => keys.map((key) => row[key] ?? ""))],
+        { neutralize: false },
+      ),
+      decimalSeparator: ".",
+    });
+    if (!started.ok) throw new Error(started.error);
+    return started.importId;
+  };
+
+  it("a file of A does not exist from B, and its orders are not named there", async () => {
+    await switchFacility(owner, facilityA);
+    const inA = await upload(owner, [
+      {
+        order: "IMP-ALC-A",
+        recipient: "Destinatario de A",
+        sku: "ALC-1",
+        quantity: "1",
+      },
+    ]);
+    await switchFacility(owner, facilityB);
+    const inB = await upload(owner, [
+      {
+        order: "IMP-ALC-B",
+        recipient: "Destinatario de B",
+        sku: "ALC-1",
+        quantity: "1",
+      },
+    ]);
+
+    const seenFromB = (await listOutboundImports(limited)).map((row) => row.id);
+    expect(seenFromB).toContain(inB);
+    expect(seenFromB).not.toContain(inA);
+    const seenByFree = (await listOutboundImports(free)).map((row) => row.id);
+    expect(seenByFree).toEqual(expect.arrayContaining([inA, inB]));
+
+    expect(await reviewOutboundImport(limited, inA)).toMatchObject({
+      ok: false,
+      reason: "not_found",
+    });
+    expect(await confirmOutboundImport(limited, inA)).toMatchObject({
+      ok: false,
+      reason: "not_found",
+    });
+    expect(await cancelOutboundImport(limited, inA)).toMatchObject({
+      ok: false,
+      reason: "not_found",
+    });
+    expect(await reviewOutboundImport(limited, inB)).toMatchObject({
+      ok: true,
+      facilityName: "Bodega B",
+    });
+
+    expect(await confirmOutboundImport(owner, inA)).toMatchObject({
+      ok: true,
+      orders: 1,
+    });
+    const order = await db.outboundOrder.findFirstOrThrow({
+      where: { organizationId: owner.organizationId, importId: inA },
+    });
+    expect(order.facilityId).toBe(facilityA);
+
+    const again = await upload(limited, [
+      {
+        order: "IMP-ALC-A",
+        recipient: "Otro",
+        sku: "ALC-1",
+        quantity: "1",
+      },
+    ]);
+    const review = await reviewOutboundImport(limited, again);
+    if (!review.ok || !review.check) throw new Error(JSON.stringify(review));
+    const said = review.check.issues.map((issue) => issue.message).join(" ");
+    expect(said).toContain("ya se importó");
+    expect(said).not.toMatch(/PS-/);
+    expect(await cancelOutboundImport(owner, inB)).toMatchObject({ ok: true });
+    expect(await cancelOutboundImport(limited, again)).toMatchObject({
+      ok: true,
+    });
+    await switchFacility(owner, facilityA);
+  });
+});
+
+describe("PC-12: places outside the zone in production and Calidad (WMS-100)", () => {
+  it("the report and the verification name no location outside the zone", async () => {
+    await switchFacility(owner, facilityA);
+    for (const [settingKey, value] of [
+      ["production.materials.mode", "direct"],
+      ["production.report.photo", "optional"],
+    ]) {
+      await updateOperationSetting(
+        owner,
+        operationSettings,
+        settingKey!,
+        value!,
+      );
+    }
+    const zone = await createLocation(owner, {
+      level: 1,
+      name: "Zona producción A",
+    });
+    if (!zone.ok) throw new Error(JSON.stringify(zone));
+    const area = await createLocation(owner, {
+      level: 2,
+      name: "Línea dentro de la zona",
+      type: "PRODUCTION",
+      parentId: zone.locationId,
+    });
+    if (!area.ok) throw new Error(JSON.stringify(area));
+    const outsideShelf = await shelf("Estante fuera de la zona");
+    const material = await createProduct(owner, {
+      sku: "ALC-MAT-Z",
+      name: "Material fuera de la zona",
+    });
+    if (!material.ok) throw new Error(JSON.stringify(material));
+    const entered = await registerEntry(owner, {
+      acceptRepeat: true,
+      productId: material.productId,
+      locationId: outsideShelf,
+      quantity: "2",
+    });
+    if (!entered.ok) throw new Error(JSON.stringify(entered));
+    const box = await createProduct(owner, {
+      sku: "ALC-CAJA-Z",
+      name: "Caja de la zona",
+    });
+    if (!box.ok) throw new Error(JSON.stringify(box));
+    const recipe = await createRecipe(owner, box.productId, {
+      baseQuantity: "1",
+    });
+    if (!recipe.ok) throw new Error(JSON.stringify(recipe));
+    await setRecipeInput(owner, recipe.versionId, {
+      productId: material.productId,
+      quantity: "1",
+    });
+    await activateRecipeVersion(owner, recipe.versionId);
+    const made = await createProductionOrder(owner, {
+      productId: box.productId,
+      quantity: "1",
+      areaLocationId: area.locationId,
+    });
+    if (!made.ok) throw new Error(JSON.stringify(made));
+    expect(await releaseProductionOrder(owner, made.orderId)).toMatchObject({
+      ok: true,
+    });
+    const done = await reportProduction(owner, made.orderId, {
+      good: "1",
+      idempotencyKey: newId(),
+    });
+    if (!done.ok) throw new Error(JSON.stringify(done));
+
+    const zoned = await member(owner.organizationId, "administrator");
+    const scoped = await setMemberScope(owner.organizationId, owner.userId, {
+      userId: zoned.userId,
+      facilities: [{ facilityId: facilityA, zoneIds: [zone.locationId] }],
+    });
+    if (!scoped.ok) throw new Error(JSON.stringify(scoped));
+
+    const full = await getProductionReport(owner, done.reportId);
+    expect(full?.inputs[0]?.placeName).toBe("Estante fuera de la zona");
+    const seen = await getProductionReport(zoned, done.reportId);
+    expect(seen).not.toBeNull();
+    expect(seen!.inputs[0]?.placeName).toBe("otra ubicación");
+    expect(JSON.stringify(seen)).not.toContain("Estante fuera de la zona");
+
+    const line = await db.productionReportLine.findFirstOrThrow({
+      where: { reportId: done.reportId, kind: "OUTPUT" },
+    });
+    const started = await startInspection(owner, {
+      productId: box.productId,
+      locationId: area.locationId,
+      origin: "PRODUCTION",
+      lineId: line.id,
+      idempotencyKey: newId(),
+    });
+    if (!started.ok) throw new Error(JSON.stringify(started));
+    expect(
+      await decideInspection(owner, {
+        inspectionId: started.inspectionId,
+        idempotencyKey: newId(),
+        outcomes: [
+          { status: "AVAILABLE", quantity: "1", toLocationId: outsideShelf },
+        ],
+      }),
+    ).toMatchObject({ ok: true });
+    const decidedFull = await getInspection(owner, started.inspectionId);
+    expect(decidedFull?.decided?.results[0]?.place).toContain(
+      "Estante fuera de la zona",
+    );
+    const decidedSeen = await getInspection(zoned, started.inspectionId);
+    expect(decidedSeen?.decided?.results[0]?.place).toBe("otra ubicación");
+    expect(JSON.stringify(decidedSeen)).not.toContain(
+      "Estante fuera de la zona",
+    );
+    expect(await reconcileStock(owner.organizationId)).toEqual([]);
   });
 });

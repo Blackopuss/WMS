@@ -1442,6 +1442,13 @@ export async function getInspection(
         select: { quantity: true, defect: { select: { name: true } } },
       }),
     ]);
+    const outside = new Set(
+      await locationsOutOfScope(
+        client,
+        actor.userId,
+        results.flatMap((each) => (each.location ? [each.location.id] : [])),
+      ),
+    );
     decided = {
       by: null,
       at: row.decidedAt,
@@ -1459,7 +1466,9 @@ export async function getInspection(
         reason: each.reason,
         place:
           each.location && each.location.id !== row.locationId
-            ? locationPath(each.location)
+            ? outside.has(each.location.id)
+              ? "otra ubicación"
+              : locationPath(each.location)
             : null,
       })),
       answers: answers

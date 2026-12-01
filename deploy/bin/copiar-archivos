@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+COPIADOR=/usr/local/lib/almacen/copiador/copiador.mjs
+CREDENCIALES=/etc/almacen/archivos-respaldo.env
+falla() { echo "Error: $*" >&2; exit 1; }
+
+[[ $EUID -eq 0 ]] || falla "córrelo como root: sudo $0 --from … --to …"
+[[ -f "$COPIADOR" ]] || falla "falta el copiador sellado: sudo /usr/local/lib/almacen/sellar-copiador"
+for ruta in "$COPIADOR" "$(dirname "$COPIADOR")" /usr/local/lib/almacen; do
+  [[ "$(stat -c '%u' "$ruta")" == 0 && "$(( 8#$(stat -c '%a' "$ruta") & 8#022 ))" == 0 ]] ||
+    falla "$ruta no es solo de root: sudo /usr/local/lib/almacen/sellar-copiador"
+done
+
+CORRER=(runuser -u almacen -- env -i -C /srv/almacen/current
+  PATH=/usr/local/bin:/usr/bin:/bin NODE_ENV=production
+  /usr/local/bin/node "$COPIADOR")
+
+ARGUMENTOS=()
+RESPALDO=0
+for argumento in "$@"; do
+  [[ "$argumento" == "--backup-env-stdin" ]] && continue
+  [[ "$argumento" == "backup" ]] && RESPALDO=1
+  ARGUMENTOS+=("$argumento")
+done
+
+if [[ $RESPALDO -eq 1 ]]; then
+  [[ -r "$CREDENCIALES" ]] || falla "falta $CREDENCIALES (credenciales del bucket de respaldo)."
+  exec "${CORRER[@]}" "${ARGUMENTOS[@]}" --backup-env-stdin < "$CREDENCIALES"
+fi
+exec "${CORRER[@]}" "${ARGUMENTOS[@]}"

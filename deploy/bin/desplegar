@@ -94,6 +94,7 @@ else
   cd "$NUEVA"
   npm ci --include=dev --no-audit --no-fund --loglevel=error
   NODE_ENV=production npm run build
+  node scripts/build-storage-copier.mjs .next/copiador.mjs
 fi
 
 paso "Respaldo antes de migrar"

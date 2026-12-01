@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+BASE=/srv/almacen
+DESTINO=/usr/local/lib/almacen/copiador
+MAXIMO=$((64 * 1024 * 1024))
+falla() { echo "Error: $*" >&2; exit 1; }
+
+[[ $EUID -eq 0 ]] || falla "córrelo como root: sudo $0"
+ACTIVA="$(readlink -e "$BASE/current" 2>/dev/null || true)"
+[[ -n "$ACTIVA" ]] || falla "todavía no hay una versión activa: despliega primero."
+
+como_almacen() { runuser -u almacen -- head -c "$MAXIMO" -- "$1"; }
+
+install -d -o root -g root -m 755 "$DESTINO"
+NUEVO="$(mktemp "$DESTINO/.copiador.XXXXXX")"
+trap 'rm -f "$NUEVO"' EXIT
+como_almacen "$ACTIVA/.next/copiador.mjs" > "$NUEVO" 2>/dev/null ||
+  falla "la versión activa no trae el copiador: despliega una versión más nueva."
+[[ -s "$NUEVO" ]] || falla "el copiador de la versión activa está vacío."
+COMMIT="$(como_almacen "$ACTIVA/.commit" 2>/dev/null | head -c 40 || true)"
+[[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || COMMIT="desconocido"
+SUMA="$(sha256sum "$NUEVO" | cut -d' ' -f1)"
+
+chown root:root "$NUEVO"
+chmod 644 "$NUEVO"
+mv -f "$NUEVO" "$DESTINO/copiador.mjs"
+printf 'version=%s\ncommit=%s\nsha256=%s\nsellado=%s\n' \
+  "$(basename "$ACTIVA")" "$COMMIT" "$SUMA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$DESTINO/origen"
+chmod 644 "$DESTINO/origen"
+echo "Copiador sellado desde $(basename "$ACTIVA") (commit $COMMIT)."
+echo "sha256 $SUMA"
+echo "Compáralo con «Copiador: sha256 …» del registro del workflow «Desplegar» de ese commit."

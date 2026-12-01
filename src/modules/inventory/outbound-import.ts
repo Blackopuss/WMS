@@ -2,6 +2,7 @@ import "server-only";
 
 import { newId } from "@/lib";
 import { recordAuditEvent } from "@/platform/audit";
+import { loadScope, type Scope } from "@/platform/authorization";
 import { assertModulePermission } from "@/platform/billing";
 import { parseQuantity } from "@/platform/catalog";
 import {
@@ -16,6 +17,7 @@ import {
 import {
   ARCHIVED_FACILITY_MESSAGE,
   activeFacilityOf,
+  facilityInScope,
   holdOpenFacility,
 } from "@/platform/locations";
 import { LOCKING_TRANSACTION, forOrganization, lockRows } from "@/server";
@@ -264,7 +266,7 @@ export function validateOutboundRows(
     decimalSeparator: DecimalSeparator;
     products: OutboundImportProduct[];
     /** Orders of the company that came from a file: «PS-0004» by key. */
-    imported: Map<string, number>;
+    imported: Map<string, number | null>;
   },
 ): OutboundRowsValidation {
   const { headers, mapping } = options;
@@ -328,7 +330,9 @@ export function validateOutboundRows(
       if (existing !== undefined) {
         issue(
           "order",
-          `El pedido «${orderText}» ya se importó como ${formatOutboundNumber(existing)}. Quita sus filas del archivo.`,
+          existing === null
+            ? `El pedido «${orderText}» ya se importó. Quita sus filas del archivo.`
+            : `El pedido «${orderText}» ya se importó como ${formatOutboundNumber(existing)}. Quita sus filas del archivo.`,
         );
       }
       draft = drafts.get(key);
@@ -693,7 +697,9 @@ export async function startOutboundImport(
     );
   }
   const importId = newId();
-  await forOrganization(organizationId).outboundImport.create({
+  const client = forOrganization(organizationId);
+  const facility = await activeFacilityOf(client, userId);
+  await client.outboundImport.create({
     data: {
       id: importId,
       organizationId,
@@ -701,6 +707,7 @@ export async function startOutboundImport(
       decimalSeparator: separator,
       dataRows: table.data.length,
       createdByUserId: userId,
+      facilityId: facility.id,
     },
   });
   return { ok: true, importId };
@@ -724,9 +731,29 @@ type ImportFailure = {
   error: string;
 };
 
+const NOT_FOUND: ImportFailure = {
+  ok: false,
+  reason: "not_found",
+  error: "Esta importación ya no existe.",
+};
+
+function reachesImport(scope: Scope | null, facilityId: string | null) {
+  return (
+    scope === null ||
+    (facilityId !== null && facilityInScope(scope, facilityId))
+  );
+}
+
+function importScopeWhere(scope: Scope | null) {
+  return scope === null
+    ? {}
+    : { facilityId: { in: [...scope.facilities.keys()] } };
+}
+
 type CheckedOutboundImport = {
   ok: true;
   importId: string;
+  facilityId: string | null;
   status: OutboundImportStatus;
   fileName: string;
   totalRows: number;
@@ -735,19 +762,24 @@ type CheckedOutboundImport = {
 
 type Client = ReturnType<typeof forOrganization>;
 
-/** Imported orders of the company with these keys: number by key. */
 async function importedByKey(
   client: Pick<Client, "outboundOrder">,
   keys: string[],
-): Promise<Map<string, number>> {
-  const found = new Map<string, number>();
+  scope: Scope | null,
+): Promise<Map<string, number | null>> {
+  const found = new Map<string, number | null>();
   for (let start = 0; start < keys.length; start += CHUNK) {
     const rows = await client.outboundOrder.findMany({
       where: { sourceKey: { in: keys.slice(start, start + CHUNK) } },
-      select: { sourceKey: true, number: true },
+      select: { sourceKey: true, number: true, facilityId: true },
     });
     for (const row of rows) {
-      if (row.sourceKey) found.set(row.sourceKey, row.number);
+      if (row.sourceKey) {
+        found.set(
+          row.sourceKey,
+          reachesImport(scope, row.facilityId) ? row.number : null,
+        );
+      }
     }
   }
   return found;
@@ -762,25 +794,21 @@ async function checkOutboundImport(
   actor: InventoryActor,
   importId: string,
 ): Promise<CheckedOutboundImport | ImportFailure> {
-  const { organizationId } = actor;
+  const { organizationId, userId } = actor;
   const client = forOrganization(organizationId);
+  const scope = await loadScope(client, userId);
   const row = await client.outboundImport.findFirst({
     where: { id: String(importId ?? "").slice(0, 36) },
     select: {
       id: true,
       status: true,
       fileId: true,
+      facilityId: true,
       decimalSeparator: true,
       file: { select: { name: true } },
     },
   });
-  if (!row) {
-    return {
-      ok: false,
-      reason: "not_found",
-      error: "Esta importación ya no existe.",
-    };
-  }
+  if (!row || !reachesImport(scope, row.facilityId)) return NOT_FOUND;
   const file = await readStoredFile(organizationId, row.fileId);
   const content = file ? readSpreadsheet(file.name, file.bytes) : null;
   const table = content?.ok ? shape(content.rows) : null;
@@ -836,11 +864,13 @@ async function checkOutboundImport(
   const imported = await importedByKey(
     client,
     column("order").map(outboundSourceKey),
+    scope,
   );
 
   return {
     ok: true,
     importId: row.id,
+    facilityId: row.facilityId,
     status: row.status,
     fileName: row.file.name,
     totalRows: table.data.length,
@@ -863,6 +893,7 @@ export type OutboundImportReview =
       id: string;
       status: OutboundImportStatus;
       fileName: string;
+      facilityName: string | null;
       createdAt: Date;
       /** What the file says now; only while it can still be confirmed. */
       check: {
@@ -904,12 +935,16 @@ export async function reviewOutboundImport(
     userId,
     "inventory.outbound.read",
   );
-  const row = await forOrganization(organizationId).outboundImport.findFirst({
+  const client = forOrganization(organizationId);
+  const scope = await loadScope(client, userId);
+  const row = await client.outboundImport.findFirst({
     where: { id: String(importId ?? "").slice(0, 36) },
     select: {
       id: true,
       status: true,
       createdAt: true,
+      facilityId: true,
+      facility: { select: { name: true } },
       file: { select: { name: true } },
       orders: {
         orderBy: { number: "asc" },
@@ -917,13 +952,7 @@ export async function reviewOutboundImport(
       },
     },
   });
-  if (!row) {
-    return {
-      ok: false,
-      reason: "not_found",
-      error: "Esta importación ya no existe.",
-    };
-  }
+  if (!row || !reachesImport(scope, row.facilityId)) return NOT_FOUND;
   let check: Extract<OutboundImportReview, { ok: true }>["check"] = null;
   if (row.status === "READY") {
     const checked = await checkOutboundImport(actor, row.id);
@@ -958,6 +987,7 @@ export async function reviewOutboundImport(
     id: row.id,
     status: row.status,
     fileName: row.file.name,
+    facilityName: row.facility?.name ?? null,
     createdAt: row.createdAt,
     check,
     created: row.orders.map((order) => ({
@@ -1007,11 +1037,9 @@ export async function confirmOutboundImport(
   if (!checked.ok) return checked;
   const { orders, invalidRows } = checked.result;
   const ready = orders.length > 0 && invalidRows === 0;
-  // The orders leave from the warehouse of who confirms (WMS-18).
-  const facility = await activeFacilityOf(
-    forOrganization(organizationId),
-    userId,
-  );
+  const facilityId =
+    checked.facilityId ??
+    (await activeFacilityOf(forOrganization(organizationId), userId)).id;
 
   for (let attempt = 0; ; attempt++) {
     try {
@@ -1054,7 +1082,7 @@ export async function confirmOutboundImport(
         }
         // WMS-82 (ADR 0077): the warehouse of the orders, shared; archiving
         // it takes it in exclusive and sees these orders.
-        if (!(await holdOpenFacility(tx, facility.id))) {
+        if (!(await holdOpenFacility(tx, facilityId))) {
           throw new Rejected({
             ok: false,
             reason: "not_ready",
@@ -1066,6 +1094,7 @@ export async function confirmOutboundImport(
         const taken = await importedByKey(
           tx,
           orders.map((order) => order.sourceKey),
+          null,
         );
         const productIds = [
           ...new Set(
@@ -1140,7 +1169,7 @@ export async function confirmOutboundImport(
             createdByUserId: userId,
             importId: row.id,
             sourceKey: order.sourceKey,
-            facilityId: facility.id,
+            facilityId,
           });
           order.lines.forEach((line, index) =>
             lineRows.push({
@@ -1216,10 +1245,10 @@ export async function cancelOutboundImport(
     const row = id
       ? await tx.outboundImport.findFirst({
           where: { id },
-          select: { id: true, status: true },
+          select: { id: true, status: true, facilityId: true },
         })
       : null;
-    if (!row) {
+    if (!row || !reachesImport(await loadScope(tx, userId), row.facilityId)) {
       return {
         ok: false as const,
         reason: "not_found" as const,
@@ -1262,9 +1291,10 @@ export async function listOutboundImports(
     actor.userId,
     "inventory.outbound.read",
   );
-  const rows = await forOrganization(
-    actor.organizationId,
-  ).outboundImport.findMany({
+  const client = forOrganization(actor.organizationId);
+  const scope = await loadScope(client, actor.userId);
+  const rows = await client.outboundImport.findMany({
+    where: importScopeWhere(scope),
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: 10,
     select: {

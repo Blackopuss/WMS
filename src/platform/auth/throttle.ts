@@ -199,7 +199,7 @@ export function clientIp(headers: Headers): string {
     .filter(Boolean);
   const hops = Math.max(1, Number(process.env.TRUSTED_PROXY_HOPS) || 1);
   const forwarded = entries[Math.max(0, entries.length - hops)];
-  const ip = forwarded || headers.get("x-real-ip")?.trim() || "unknown";
+  const ip = forwarded || "unknown";
   return ip.slice(0, 64);
 }
 

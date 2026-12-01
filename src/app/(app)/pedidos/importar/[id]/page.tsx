@@ -94,7 +94,11 @@ export default async function PedidosImportadosPage({
       {moduleState === "read_only" && <ReadOnlyNotice module="Inventario" />}
       <PageHeader
         title="Revisión de tus pedidos"
-        description={review.fileName}
+        description={
+          review.facilityName
+            ? `${review.fileName} · ${review.facilityName}`
+            : review.fileName
+        }
       />
 
       {check && (

@@ -1811,6 +1811,8 @@ async function leftInAreaOf(
   return result;
 }
 
+const OTHER_LOCATION = "otra ubicación";
+
 /** One report, or null when its order does not exist for the person. */
 export async function getProductionReport(
   actor: ProductionActor,
@@ -1862,6 +1864,7 @@ export async function getProductionReport(
               lotId: true,
               lot: { select: { code: true } },
               product: { select: { name: true } },
+              locationId: true,
               location: { select: { name: true } },
             },
           },
@@ -1908,6 +1911,13 @@ export async function getProductionReport(
   const costOf = (value: { toString(): string } | null) =>
     costs ? (value ? value.toString() : null) : undefined;
   const inputs = row.movement.lines.filter((line) => line.direction === "OUT");
+  const outside = new Set(
+    await locationsOutOfScope(
+      client,
+      actor.userId,
+      inputs.map((line) => line.locationId),
+    ),
+  );
   // WMS-92: the value counts only the materials with a known cost; it is
   // unknown when no material of the order had one when reporting (saved
   // with the report: the lines alone cannot tell it, since what was made
@@ -1967,7 +1977,9 @@ export async function getProductionReport(
     inputs: inputs.map((line) => ({
       productName: line.product.name,
       quantityText: formatStock(line.baseQuantity.toString(), line.unitCode),
-      placeName: line.location.name,
+      placeName: outside.has(line.locationId)
+        ? OTHER_LOCATION
+        : line.location.name,
       lotCode: line.lot?.code ?? null,
       serials: (serials.get(line.id) ?? []).map((unit) => unit.serial),
       ...(costs ? { unitCost: costOf(line.unitCost) } : {}),

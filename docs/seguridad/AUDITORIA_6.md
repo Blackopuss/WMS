@@ -27,13 +27,13 @@
 | WMS-SEC-06 | Media | El workflow «Desplegar» lanzado a mano construía y desplegaba cualquier rama, sin exigir CI en verde. | **WMS-98:** un trabajo sin secretos resuelve la ref, exige que esté en `pruebas` con CI en verde (o que lo posterior solo sean `.md`) y el trabajo con la llave construye exactamente ese commit. |
 | WMS-SEC-07 | Media | La etiqueta de un bulto mostraba el destinatario del pedido a roles sin permiso para ver pedidos (Montacarguista, Comprador, Producción, Calidad). | **WMS-99:** la etiqueta de un bulto exige `inventory.outbound.read` y el almacén del pedido en el alcance, como la de «bultos» (ADR 0047). Prueba en `labels.int.test.ts`. |
 
-## Pendientes (prioridad baja, sin corregir)
+## Prioridad baja (WMS-100, 2026-12-01, ADR 0104)
 
-| ID | Hallazgo |
-| --- | --- |
-| WMS-SEC-08 | La lista y la revisión de importaciones de pedidos no filtran por almacén: una persona limitada ve destinatarios de pedidos importados en otro almacén. |
-| WMS-SEC-09 | Las fichas del reporte de producción y de una verificación de Calidad nombran ubicaciones fuera del alcance de quien mira. |
-| WMS-SEC-10 | El token del bucket de respaldo se entrega a código que la cuenta `almacen` puede reescribir (riesgo ya aceptado en WMS-67; requiere antes ejecutar código como `almacen`). |
+| ID | Hallazgo | Corrección |
+| --- | --- | --- |
+| WMS-SEC-08 | La lista y la revisión de importaciones de pedidos no filtran por almacén: una persona limitada ve destinatarios de pedidos importados en otro almacén. | **Corregido:** `outbound_import.facilityId` (almacén activo de quien sube; la migración llena el de las confirmadas con el de sus pedidos); lista, revisión, confirmación y cancelación responden «no existe» fuera del alcance; los pedidos se crean en el almacén de la importación; el aviso «ya se importó» solo da el número de un pedido del alcance. Prueba en `scope.int.test.ts`. |
+| WMS-SEC-09 | Las fichas del reporte de producción y de una verificación de Calidad nombran ubicaciones fuera del alcance de quien mira. | **Corregido:** cada ubicación que la persona no alcanza se muestra como «otra ubicación» (`locationsOutOfScope`), sin contar nada de fuera. Prueba en `scope.int.test.ts`. |
+| WMS-SEC-10 | El token del bucket de respaldo se entrega a código que la cuenta `almacen` puede reescribir (riesgo ya aceptado en WMS-67; requiere antes ejecutar código como `almacen`). | **Reducido:** el copiador se arma en un solo archivo, root lo sella en `/usr/local/lib/almacen/copiador` (`sellar-copiador`) y `respaldo`/`restaurar` lo corren con `copiar-archivos` como `almacen`, sin poder alterarlo; un despliegue no vuelve a sellar. Queda el momento de sellar (se compara el `sha256` con el de «Desplegar»). Prueba en el workflow «Despliegue de prueba». |
 
 ## Descartado
 
@@ -47,3 +47,19 @@ Las 58 notas de los cazadores (filtro de registros de Caddy para `?t=`,
 `ReadWritePaths` del código activo, `clientIp` que cae a `X-Real-IP`, cola de
 trabajos sin reparto entre empresas, entre otras) quedan en el plan de
 corrección de la auditoría y no se aplicaron en este cambio.
+
+WMS-100 (2026-12-01) aplicó las dos que son cambios chicos y comprobables:
+
+- **`clientIp` ya no cae a `X-Real-IP`:** sin `X-Forwarded-For` la IP es
+  «unknown». Caddy siempre pone `X-Forwarded-For` y deja pasar un
+  `X-Real-IP` escrito por el cliente, que servía para elegir la IP de los
+  límites si alguna vez faltaba el primero (`throttle.int.test.ts`).
+- **Caddy redacta `?t=`:** el enlace de baja de avisos
+  (`/baja-de-avisos?t=…`, WMS-88) ya no queda en claro en el registro ni en
+  el `Referer` (paso «Endurecimiento» de «Despliegue de prueba»).
+
+No se aplicaron, por no ser chicas o no poder comprobarse aquí:
+`ReadWritePaths` del código activo (cambia cómo corre el servicio y el
+despliegue; pide su propia prueba en un servidor), el reparto de la cola de
+trabajos entre empresas (cambia el worker y su orden), y las demás notas, que
+siguen en el plan de corrección de la auditoría.

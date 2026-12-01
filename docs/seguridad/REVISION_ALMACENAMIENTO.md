@@ -38,7 +38,7 @@ implementó el paso y corregida tras la revisión independiente (ver «Hallazgos
 | Un error del almacenamiento escondido como «no existe» | Al leer, un error sube como error (500), no como 404 | «an error of the storage when reading…» |
 | Un respaldo sobrescrito por un objeto dañado o borrado en el principal | La copia al respaldo nunca reemplaza ni borra; las llaves no se repiten | «the backup bucket is never overwritten…» |
 | Borrar el origen antes de tener la copia | `--remove-source` solo desde disco, exige `--verify` y borra cada archivo después de leer su copia | «disk → s3, repeatable…» |
-| Root ejecuta algo plantado por la app | `respaldo` y `restaurar` leen `ARCHIVOS` de `/etc/almacen/respaldo.env` como `CLAVE=VALOR`; la copia corre como la cuenta `almacen` con `almacen storage:copy` | `bash -n`; flujo «Despliegue de prueba» con `ARCHIVOS=disco` |
+| Root ejecuta algo plantado por la app | `respaldo` y `restaurar` leen `ARCHIVOS` de `/etc/almacen/respaldo.env` como `CLAVE=VALOR`; la copia corre como la cuenta `almacen` desde el copiador sellado por root (`copiar-archivos`, WMS-100) | `bash -n`; flujo «Despliegue de prueba» con `ARCHIVOS=disco` |
 | Qué ve Cloudflare | Bytes, tamaños, fechas y llaves de UUID; ni nombres, ni empresas, ni personas; cifrado en reposo de R2. Cifrado del lado de la app: fuera de este paso | — |
 
 ## Hallazgos de la revisión independiente (2026-11-16) y su corrección
@@ -55,6 +55,7 @@ implementó el paso y corregida tras la revisión independiente (ver «Hallazgos
 | B5: `--remove-source` con la app aún en disco | Se rechaza; la vuelta atrás repite la copia | «B5: the disk is not emptied…» |
 | B6: lo atorado detenía lo nuevo, sin aviso | Espera creciente hasta un día, primero lo de menos intentos; `storage` en `falla` con anotaciones de más de un día | «B6: what keeps failing…», `health.int.test.ts` |
 | B7: desfase del contador y ventana del respaldo | `--recount` (muestra, no corrige); copia antes y después del volcado | «B7: the recount…» |
+| WMS-SEC-10 (auditoría 6): el copiador que recibe el token corría desde código que `almacen` puede escribir | WMS-100 (ADR 0104): `sellar-copiador` (root) copia el copiador armado con esbuild a `/usr/local/lib/almacen/copiador` (root, 644) leyéndolo con los permisos de `almacen`; `copiar-archivos` (root) solo lo corre si nadie más que root puede escribirlo, como `almacen`, con entorno vacío, y le pasa el token por la entrada estándar; un despliegue no vuelve a sellar. Queda: quien ya es `almacen` al momento de sellar (se compara el `sha256` con el de «Desplegar») | «Despliegue de prueba», paso «Copiador de archivos sellado (WMS-100)» |
 | Notas | Token con permiso de listar (documentado); ayuda por tipo de problema en el copiador; `listCompanyKeys` falla en vez de cortar; servidor falso exige `x-amz-content-sha256` firmada y ordena la consulta por llave y valor | `file-storage.int.test.ts` |
 
 ## Pendiente
