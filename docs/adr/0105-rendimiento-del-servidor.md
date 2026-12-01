@@ -71,6 +71,21 @@ todas dentro del periodo, en una sola ubicación):
    tope de 20,000 productos con existencias (`KPI_IDLE_SCAN_MAX`) sigue
    igual. Cuando no hay existencias se hace igual (una consulta más en ese
    caso; los topes de consultas de las pruebas no cambian).
+   **Ya no se limita a los productos con existencias:** agrupa todas las
+   líneas del lugar en la ventana (de 30 a 180 días, `inventory.kpi.idle_days`),
+   así que su costo crece con las líneas de la ventana, no con la historia.
+   Se comprobó con `EXPLAIN ANALYZE` sobre una copia de la tabla (mismos
+   índices, sin disparadores) con 365,000 líneas repartidas en un año, 80
+   ubicaciones y dos almacenes: MySQL usa `(organizationId, locationId,
+   createdAt)` y lee solo las líneas de la ventana (45,004 de 365,000 con
+   90 días y 40 ubicaciones en el almacén; ≈350–550 ms en caliente). Con las
+   80 ubicaciones en un mismo almacén y 90 días (90,000 líneas en la
+   ventana) tarda ≈1.6 s: un almacén con ese volumen no llega a la meta en
+   Indicadores y lo que manda es el volumen de la ventana (la versión
+   anterior leía las mismas líneas de los productos con existencias, más la
+   lista `IN`). Ahí no se usa el índice nuevo `(organizationId, createdAt)`:
+   MySQL lo elige solo cuando el lugar tiene pocas ubicaciones y el periodo
+   es angosto (punto 5).
 2. **Resumen del día con un solo agrupado de movimientos** por tipo y autor
    (antes dos): los documentos de entradas, salidas y recepciones son la
    suma por tipo y los movimientos de cada persona la suma por autor, de las
@@ -94,7 +109,10 @@ todas dentro del periodo, en una sola ubicación):
      0 filas y 0.05 ms. Cuando el periodo abarca casi todo (como en la prueba
      de carga, donde todo pasó hoy) MySQL sigue eligiendo el recorrido de
      siempre, así que en la prueba no cambia nada; existe para la historia
-     real. Cuesta una entrada más por línea al escribir un movimiento.
+     real con pocas ubicaciones (como una empresa que todo lo tiene en
+     «General»); con muchas ubicaciones MySQL ya acota por
+     `(organizationId, locationId, createdAt)` y no lo usa. Cuesta una
+     entrada más por línea al escribir un movimiento.
 6. **Lo que se probó y no se queda:** un pool de 10 conexiones en lugar de
    5 (`DATABASE_POOL_SIZE`) no mejoró nada con 2 núcleos (empeoró: es
    contención de CPU, no de conexiones), así que el valor por omisión sigue
@@ -141,12 +159,16 @@ Servicio de Indicadores (sin la página), una persona: ≈700 ms → ≈160–21
 ms, con las mismas 67 consultas. Inicio pasó de lecturas en serie a una
 sola espera; Inventario de ≈250–290 a ≈130–160 ms.
 
-**Con 20 personas el p95 de 40 lecturas por persona es ruidoso** (es la
-segunda lectura más lenta de unas 35): en una corrida después de este paso
-todas las pantallas quedaron bajo 500 ms (peor, Indicadores con 448), y en
-otra, tres quedaron entre 503 y 642 ms. Con 100 lecturas por persona
-(≈90 por pantalla) todas quedan bajo la meta; la peor es «Indicadores por
-almacén», con 432 ms. Antes, con el mismo script, Indicadores, Inicio e
+**Cuál corrida cuenta para la meta de PIL-06.** Con 20 personas, el p95 de
+40 lecturas por persona es ruidoso (es la segunda lectura más lenta de unas
+35 por pantalla): en una corrida después de este paso todas las pantallas
+quedaron bajo 500 ms (peor, Indicadores con 448), y en la de la tabla,
+cuatro quedaron sobre la meta (Inicio 503, Movimientos de un producto 519,
+«Por almacén» 626 e Indicadores 90 días 642). **Para la meta cuenta la
+corrida con 100 lecturas por persona** (≈90 por pantalla, columna
+«real (100)»), donde todas quedan bajo 500 ms; la peor es «Indicadores por
+almacén», con 432 ms. Con 40 lecturas el resultado depende de la corrida y
+no basta para afirmar ni negar la meta. Antes, con el mismo script, Indicadores, Inicio e
 Inventario pasaban de 700 ms a 1.2 s.
 Con 100 y 1,000 productos, después de este paso todo queda bajo 340 ms de
 p95 con 20 personas.

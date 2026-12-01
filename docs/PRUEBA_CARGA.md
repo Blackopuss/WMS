@@ -84,7 +84,8 @@ Reubicaciones. p95 en ms con 10,000 productos:
 
 «Después · real» es una corrida con 100 lecturas por persona (≈90 por
 pantalla): con 40 (≈35 por pantalla) el p95 es ruidoso y, según la corrida,
-todo quedó bajo 500 ms o tres pantallas quedaron entre 503 y 642 ms. Las
+todo quedó bajo 500 ms o cuatro pantallas quedaron entre 503 y 642 ms; para la
+meta cuenta la de 100 lecturas. Las
 demás pantallas quedaron bajo 450 ms en todas las corridas; la tabla
 completa está en el ADR 0105. Con 100 y 1,000 productos, todo bajo 340 ms
 de p95 con 20 personas.
