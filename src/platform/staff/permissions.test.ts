@@ -54,6 +54,8 @@ describe("staff permission matrix", () => {
       expect(staffRoleCan("SUPPORT", permission)).toBe(false);
     }
     expect(staffRoleCan("SUPPORT", "console.support.enter")).toBe(true);
+    expect(staffRoleCan("SUPPORT", "console.company.export")).toBe(false);
+    expect(staffRoleCan("SUPPORT", "console.company.config.read")).toBe(true);
   });
   it("BILLING never enters a company nor reads the health or the log", () => {
     expect(staffRoleCan("BILLING", "console.support.enter")).toBe(false);
@@ -61,6 +63,7 @@ describe("staff permission matrix", () => {
     expect(staffRoleCan("BILLING", "console.audit.read")).toBe(false);
     expect(staffRoleCan("BILLING", "console.staff.read")).toBe(false);
     expect(staffRoleCan("BILLING", "console.payment.reverse")).toBe(true);
+    expect(staffRoleCan("BILLING", "console.company.config.read")).toBe(false);
   });
   it("only ADMIN reads the platform log and the staff", () => {
     for (const role of STAFF_ROLES) {

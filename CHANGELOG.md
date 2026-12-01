@@ -6,6 +6,17 @@ su commit en `pruebas` y su ADR cuando tiene. El detalle de cada paso está en
 anteriores); la arquitectura, en `docs/arquitectura/`. Se agrega una línea al
 cerrar cada paso.
 
+## 2026-12-01
+
+- **WMS-106** Ficha de la empresa en la consola por pestañas (Resumen,
+  Plan y pagos, Configuración, Consumo, Historial), sin directorio de
+  usuarios; listado con filtros combinables, orden y descarga en CSV
+  (ADR 0097).
+- **WMS-105.1 a 105.5** Soporte nunca recibe el directorio de usuarios;
+  crear una demostración pide contraseña y código; un identificador por
+  petición correlaciona la bitácora de plataforma; consola verificada en
+  navegador con los cuatro roles; código sin comentarios (ADR 0096).
+
 ## 2026-11-30
 
 - **WMS-105** Base del centro de operaciones en `/interno`: roles del

@@ -11,6 +11,10 @@ export const STAFF_PERMISSIONS = {
   "console.company.read":
     "Ver empresas: estado comercial, plan, módulos, cupos y vigencia",
   "console.company.contact.read": "Ver nombre y correo del titular",
+  "console.company.config.read": "Ver la configuración de una empresa",
+  "console.company.history.read":
+    "Ver el historial administrativo de una empresa",
+  "console.company.export": "Descargar la lista de empresas",
   "console.plan.manage": "Asignar plan y módulos",
   "console.payment.read": "Ver pagos",
   "console.payment.record": "Registrar pagos",
@@ -34,6 +38,8 @@ export const STAFF_ROLE_PERMISSIONS: Record<
   SUPPORT: [
     "console.dashboard.read",
     "console.company.read",
+    "console.company.config.read",
+    "console.company.history.read",
     "console.support.enter",
     "console.health.read",
   ],
@@ -41,6 +47,8 @@ export const STAFF_ROLE_PERMISSIONS: Record<
     "console.dashboard.read",
     "console.company.read",
     "console.company.contact.read",
+    "console.company.history.read",
+    "console.company.export",
     "console.plan.manage",
     "console.payment.read",
     "console.payment.record",

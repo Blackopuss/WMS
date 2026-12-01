@@ -93,13 +93,106 @@ export type CompanySummary = {
   planEnd: Date | null | undefined;
 };
 export const COMPANIES_PAGE_SIZE = 25;
+export const COMPANY_SORTS = ["recientes", "antiguas", "nombre"] as const;
+export type CompanySort = (typeof COMPANY_SORTS)[number];
+
+export function isCompanySort(value: unknown): value is CompanySort {
+  return (
+    typeof value === "string" &&
+    (COMPANY_SORTS as readonly string[]).includes(value)
+  );
+}
+
+export type CompanyListOptions = {
+  search?: string;
+  state?: CompanyState | null;
+  module?: string | null;
+  sort?: CompanySort | null;
+  page?: number;
+};
+
+function companyListWhere(
+  options: CompanyListOptions,
+  seesContact: boolean,
+  now: Date,
+) {
+  const text = (options.search ?? "").trim().slice(0, 120);
+  const moduleId = options.module ? String(options.module).slice(0, 40) : null;
+  return {
+    AND: [
+      text
+        ? seesContact
+          ? {
+              OR: [
+                { name: { contains: text } },
+                { owner: { email: { contains: text.toLowerCase() } } },
+              ],
+            }
+          : { name: { contains: text } }
+        : {},
+      options.state ? companyStateWhere(options.state, now) : {},
+      moduleId
+        ? {
+            entitlements: {
+              some: {
+                kind: "MODULE" as const,
+                key: moduleId,
+                validFrom: { lte: now },
+                OR: [{ validUntil: null }, { validUntil: { gt: now } }],
+              },
+            },
+          }
+        : {},
+    ],
+  };
+}
+
+function companyListOrder(sort: CompanySort | null | undefined) {
+  if (sort === "nombre")
+    return [{ name: "asc" as const }, { id: "asc" as const }];
+  if (sort === "antiguas") {
+    return [{ createdAt: "asc" as const }, { id: "asc" as const }];
+  }
+  return [{ createdAt: "desc" as const }, { id: "desc" as const }];
+}
+
+const companyRowSelect = {
+  id: true,
+  name: true,
+  createdAt: true,
+  isDemo: true,
+  owner: { select: { name: true, email: true } },
+  entitlements: { where: PLAN, select: { validUntil: true }, take: 1 },
+} as const;
+
+function summaryOf(
+  row: {
+    id: string;
+    name: string;
+    createdAt: Date;
+    isDemo: boolean;
+    owner: { name: string; email: string };
+    entitlements: { validUntil: Date | null }[];
+  },
+  seesContact: boolean,
+): CompanySummary {
+  return {
+    id: row.id,
+    name: row.name,
+    ownerName: seesContact ? row.owner.name : null,
+    ownerEmail: seesContact ? row.owner.email : null,
+    createdAt: row.createdAt,
+    isDemo: row.isDemo,
+    planEnd:
+      row.entitlements.length === 0
+        ? undefined
+        : (row.entitlements[0]!.validUntil ?? null),
+  };
+}
+
 export async function listCompaniesForStaff(
   viewerUserId: string,
-  options: {
-    search?: string;
-    state?: CompanyState | null;
-    page?: number;
-  } = {},
+  options: CompanyListOptions = {},
 ): Promise<{
   rows: CompanySummary[];
   total: number;
@@ -115,59 +208,98 @@ export async function listCompaniesForStaff(
     viewerUserId,
     "console.company.contact.read",
   );
-  const now = new Date();
-  const text = (options.search ?? "").trim().slice(0, 120);
-  const where = {
-    AND: [
-      text
-        ? seesContact
-          ? {
-              OR: [
-                { name: { contains: text } },
-                { owner: { email: { contains: text.toLowerCase() } } },
-              ],
-            }
-          : { name: { contains: text } }
-        : {},
-      options.state ? companyStateWhere(options.state, now) : {},
-    ],
-  };
+  const where = companyListWhere(options, seesContact, new Date());
   const total = await db.organization.count({ where });
   const pages = Math.max(1, Math.ceil(total / COMPANIES_PAGE_SIZE));
   const page = Math.min(Math.max(1, Math.floor(options.page ?? 1)), pages);
   const rows = await db.organization.findMany({
     where,
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    orderBy: companyListOrder(options.sort),
     skip: (page - 1) * COMPANIES_PAGE_SIZE,
     take: COMPANIES_PAGE_SIZE,
-    select: {
-      id: true,
-      name: true,
-      createdAt: true,
-      isDemo: true,
-      owner: { select: { name: true, email: true } },
-      entitlements: { where: PLAN, select: { validUntil: true }, take: 1 },
-    },
+    select: companyRowSelect,
   });
   return {
     total,
     page,
     pages,
     seesContact,
-    rows: rows.map((row) => ({
-      id: row.id,
-      name: row.name,
-      ownerName: seesContact ? row.owner.name : null,
-      ownerEmail: seesContact ? row.owner.email : null,
-      createdAt: row.createdAt,
-      isDemo: row.isDemo,
-      planEnd:
-        row.entitlements.length === 0
-          ? undefined
-          : (row.entitlements[0]!.validUntil ?? null),
-    })),
+    rows: rows.map((row) => summaryOf(row, seesContact)),
   };
 }
+
+export const COMPANIES_EXPORT_MAX = 5000;
+
+export async function exportCompaniesForStaff(
+  viewerUserId: string,
+  options: CompanyListOptions,
+): Promise<
+  | { ok: true; table: string[][]; rows: number; truncated: boolean }
+  | { ok: false }
+> {
+  const staff = await assertStaffPermission(
+    viewerUserId,
+    "console.company.export",
+    { action: "companies.export" },
+  );
+  if (!staff) return { ok: false };
+  const seesContact = await staffMay(
+    viewerUserId,
+    "console.company.contact.read",
+  );
+  const now = new Date();
+  const rows = await db.organization.findMany({
+    where: companyListWhere(options, seesContact, now),
+    orderBy: companyListOrder(options.sort),
+    take: COMPANIES_EXPORT_MAX + 1,
+    select: companyRowSelect,
+  });
+  const truncated = rows.length > COMPANIES_EXPORT_MAX;
+  const kept = rows
+    .slice(0, COMPANIES_EXPORT_MAX)
+    .map((row) => summaryOf(row, seesContact));
+  const header = [
+    "Empresa",
+    "Identificador",
+    "Demostración",
+    "Fin del plan",
+    "Creada",
+    ...(seesContact ? ["Titular", "Correo del titular"] : []),
+  ];
+  const table = [
+    header,
+    ...kept.map((row) => [
+      row.name,
+      row.id,
+      row.isDemo ? "Sí" : "No",
+      row.planEnd === undefined
+        ? "Sin plan"
+        : row.planEnd === null
+          ? "Sin fecha de término"
+          : row.planEnd.toISOString().slice(0, 10),
+      row.createdAt.toISOString().slice(0, 10),
+      ...(seesContact ? [row.ownerName ?? "", row.ownerEmail ?? ""] : []),
+    ]),
+  ];
+  const trace = await requestTrace();
+  await recordPlatformEventSafely({
+    actorUserId: viewerUserId,
+    actorRole: staff.role,
+    action: "console.companies_exported",
+    outcome: "SUCCESS",
+    correlationId: trace.correlationId,
+    ipAddress: trace.ip,
+    metadata: {
+      filas: kept.length,
+      estado: options.state ?? null,
+      modulo: options.module ?? null,
+      conContacto: seesContact,
+      incompleta: truncated,
+    },
+  });
+  return { ok: true, table, rows: kept.length, truncated };
+}
+
 export type ConsoleOverview = Record<CompanyState, number> & {
   total: number;
   countedAt: Date;

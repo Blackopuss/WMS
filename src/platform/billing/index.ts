@@ -42,18 +42,24 @@ export type {
   ProvisionResult,
 } from "./provisioning";
 export {
+  COMPANIES_EXPORT_MAX,
   COMPANIES_PAGE_SIZE,
+  COMPANY_SORTS,
   COMPANY_STATES,
   COMPANY_STATE_LABELS,
   companyStateWhere,
+  exportCompaniesForStaff,
   getCompanyPlan,
   getConsoleOverview,
+  isCompanySort,
   isCompanyState,
   listCompaniesForStaff,
   renewalWindowEnd,
 } from "./companies";
 export type {
+  CompanyListOptions,
   CompanyPlan,
+  CompanySort,
   CompanyState,
   CompanySummary,
   ConsoleOverview,
@@ -99,3 +105,18 @@ export type {
   DemoInput,
   DemoPreviewResult,
 } from "./demo";
+export {
+  ADMIN_ACTIONS,
+  COMPANY_HISTORY_LIMIT,
+  getCompanyConfiguration,
+  getCompanyHistory,
+  getCompanySummaryExtras,
+  getCompanyUsage,
+} from "./company-insights";
+export type {
+  CompanyConfiguration,
+  CompanyHistoryEntry,
+  CompanySettingView,
+  CompanySummaryExtras,
+  CompanyUsage,
+} from "./company-insights";

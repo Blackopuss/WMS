@@ -6,11 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatDate } from "@/lib";
+import { moduleRegistry } from "@/modules/registry";
 import {
   COMPANY_STATES,
   COMPANY_STATE_LABELS,
+  isCompanySort,
   isCompanyState,
   listCompaniesForStaff,
+  type CompanySort,
   type CompanySummary,
 } from "@/platform/billing";
 import { requireStaff } from "@/platform/staff";
@@ -30,23 +33,36 @@ export default async function EmpresasInternoPage({
   const params = await searchParams;
   const search = typeof params.q === "string" ? params.q.slice(0, 120) : "";
   const state = isCompanyState(params.estado) ? params.estado : null;
+  const moduleId =
+    typeof params.modulo === "string" && moduleRegistry.has(params.modulo)
+      ? params.modulo
+      : null;
+  const sort: CompanySort | null = isCompanySort(params.orden)
+    ? params.orden
+    : null;
   const requested = Number(
     typeof params.pagina === "string" ? params.pagina : "1",
   );
   const list = await listCompaniesForStaff(staff.userId, {
     search,
     state,
+    module: moduleId,
+    sort,
     page: Number.isFinite(requested) ? requested : 1,
   });
   const now = new Date();
+  const filters = new URLSearchParams();
+  if (search) filters.set("q", search);
+  if (state) filters.set("estado", state);
+  if (moduleId) filters.set("modulo", moduleId);
+  if (sort) filters.set("orden", sort);
   const href = (page: number) => {
-    const query = new URLSearchParams();
-    if (search) query.set("q", search);
-    if (state) query.set("estado", state);
+    const query = new URLSearchParams(filters);
     if (page > 1) query.set("pagina", String(page));
     const text = query.toString();
     return `/interno/empresas${text ? `?${text}` : ""}`;
   };
+  const filtered = Boolean(search || state || moduleId);
   return (
     <PageContainer>
       <title>Empresas · Consola interna</title>
@@ -83,12 +99,36 @@ export default async function EmpresasInternoPage({
           }))}
           className="sm:max-w-60"
         />
+        <FilterSelect
+          id="modulo"
+          name="modulo"
+          label="Módulo"
+          value={moduleId ?? ""}
+          allLabel="Todos los módulos"
+          options={moduleRegistry.available.map((module) => ({
+            id: module.id,
+            name: module.name,
+          }))}
+          className="sm:max-w-52"
+        />
+        <FilterSelect
+          id="orden"
+          name="orden"
+          label="Orden"
+          value={sort ?? ""}
+          allLabel="Más recientes"
+          options={[
+            { id: "antiguas", name: "Más antiguas" },
+            { id: "nombre", name: "Por nombre" },
+          ]}
+          className="sm:max-w-48"
+        />
         <Button type="submit" variant="outline">
           <Search aria-hidden="true" data-icon="inline-start" />
           Buscar
         </Button>
       </Form>
-      {(search || state) && (
+      {filtered && (
         <p className="text-sm text-muted-foreground">
           {list.total.toLocaleString("es-MX")}{" "}
           {list.total === 1 ? "empresa" : "empresas"} ·{" "}
@@ -106,8 +146,8 @@ export default async function EmpresasInternoPage({
           icon={Building2}
           title="Sin resultados"
           description={
-            search || state
-              ? "No hay empresas con esa búsqueda o ese estado."
+            filtered
+              ? "No hay empresas con esa búsqueda o esos filtros."
               : "Todavía no hay empresas registradas."
           }
         />
@@ -147,6 +187,16 @@ export default async function EmpresasInternoPage({
             href={href}
           />
         </section>
+      )}
+      {staff.can("console.company.export") && list.total > 0 && (
+        <p>
+          <a
+            href={`/interno/empresas/descargar${filters.toString() ? `?${filters.toString()}` : ""}`}
+            className="inline-flex min-h-11 items-center text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          >
+            Descargar la lista (CSV)
+          </a>
+        </p>
       )}
     </PageContainer>
   );
