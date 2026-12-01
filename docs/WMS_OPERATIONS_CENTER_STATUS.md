@@ -20,6 +20,24 @@ fundador, 2026-11-30). Se pone al día al cerrar cada entrega.
 | WMS-110 Base de conocimiento interna | Pendiente | — | — |
 | WMS-111 Búsqueda de la consola | Hecha; **falta la fuente de artículos de WMS-110** | 0102 | ver historial de la rama |
 
+## Chats abiertos (2026-12-01, 03:46 UTC)
+
+Por indicación del fundador, cada paso lo implementa un chat nuevo con Opus
+5.5 en esfuerzo medio, en su propia rama desde `claude/focused-johnson-vv8mzp`
+(`2fa43cf`); reporta a quien coordina (`session_01QMjUPTrCDPf1WUzCyXHrsh`),
+pasa por un revisor independiente y quien coordina lo une.
+
+| Paso | Sesión | Rama | ADR |
+| --- | --- | --- | --- |
+| WMS-108 SLA y contratos | `session_01QMjUPWrWPeZJDiseY6fcJG` | `claude/wms-108-sla` | 0099 |
+| WMS-110 Base de conocimiento | `session_01QMjUPUTAeBwdN6DQ3muDmR` | `claude/wms-110-conocimiento` | 0100 |
+| WMS-109 Monitoreo (preparación sin credenciales) | `session_01QMjUPUpBS8iQDdoyBEHo9R` | `claude/wms-109-monitoreo` | 0101 |
+| WMS-111 Búsqueda de la consola | `session_01QMjUPVT4Dp8JK2N1VkE81z` | `claude/wms-111-busqueda-consola` | 0102 |
+
+Orden de unión previsto: WMS-108 y WMS-110 primero (en el orden en que
+lleguen), después WMS-111 (agrega la fuente de artículos si WMS-110 ya está),
+y WMS-109 cuando llegue.
+
 ## Verificación en navegador (WMS-105.5, 2026-12-01)
 
 Con `npm run dev` y Chromium (Playwright), la cuenta demo como personal con
