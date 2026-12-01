@@ -229,3 +229,17 @@ export {
   productionForOutboundOrder,
 } from "./make-to-order";
 export type { LineProduction, OutboundLink } from "./make-to-order";
+export {
+  PRODUCTION_KPI_GROUPS_MAX,
+  PRODUCTION_KPI_LINES_MAX,
+  PRODUCTION_KPI_ORDERS_MAX,
+  PRODUCTION_KPI_TOP,
+  getProductionIndicators,
+  type ProductionIndicators,
+  type ProductionKpiAreaRow,
+  type ProductionKpiHeadline,
+  type ProductionKpiMaterialRow,
+  type ProductionKpiProductRow,
+  type ProductionKpiScrapRow,
+  type ProductionKpiTimes,
+} from "./indicators";

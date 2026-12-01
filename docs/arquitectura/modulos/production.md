@@ -179,7 +179,7 @@ línea, solo a quien las lee y alcanza el área).
 `production.recipe.read|manage`, `production.order.read|create|release|cancel|close`,
 `production.request.read|create|decide`, `production.report.create|reverse`,
 `production.scrap.create`, `production.shift.manage`,
-`production.output.verify`. Quién recibe cada uno: `docs/MATRIZ_ROLES_PERMISOS.md`
+`production.output.verify`, `production.kpi.read` (WMS-33). Quién recibe cada uno: `docs/MATRIZ_ROLES_PERMISOS.md`
 (sección «Producción») y ADR 0062. WMS-27 usa los de recetas; WMS-28,
 `production.order.read|create|release|cancel` (`close` lo usa WMS-31) y
 `production.report.create` solo para saber a quién se puede asignar;
@@ -232,7 +232,26 @@ orden, `/produccion/[id]/reportar`, `/produccion/[id]/merma`,
 `/produccion/reportes/[id]` (reporte, fotos, proceso del lote, revertir) y
 `/configuracion/lotes-de-produccion`. Cierre (WMS-31):
 `/produccion/[id]/cerrar` (conciliación y «Cerrar orden»; con la orden
-cerrada, el resumen del cierre).
+cerrada, el resumen del cierre). Indicadores (WMS-33):
+`/produccion/indicadores`, enlace «Indicadores de producción» bajo el título de
+Producción (no es sección del menú).
+
+## Indicadores (WMS-33, ADR 0106)
+
+`getProductionIndicators(actor, { preset, from, to, facilityId, compare,
+now })` (`indicators.ts`, permiso `production.kpi.read`): solo lectura,
+todo derivado en la consulta. Periodo con las reglas puras de Inventario
+(`resolvePeriod`, `previousPeriod`, `windowOf`, `timeFigures`,
+`shareOf`, `shippedOnTime`), un almacén del alcance y las órdenes cuya
+área está en el alcance. Devuelve las cifras principales (órdenes
+cerradas, completas, a tiempo, canceladas, reportes, merma, tiempos de
+liberación a cierre y al primer reporte) con las del periodo anterior, y
+tablas por producto (buenas, malas, rendimiento y, con
+`inventory.cost.read`, valor y costo por unidad), merma de material,
+material contra receta (órdenes cerradas) y por área. Topes
+`PRODUCTION_KPI_ORDERS_MAX`, `PRODUCTION_KPI_GROUPS_MAX` y
+`PRODUCTION_KPI_LINES_MAX` con `truncated`; un número fijo de consultas
+(menos de 50).
 
 ## Ajustes y trabajos
 
@@ -269,7 +288,8 @@ con órdenes abiertas o solicitudes por atender de ese almacén.
 0062 (roles y permisos de producción y calidad), 0066 (recetas), 0073
 (órdenes de producción), 0075 (solicitudes de producción), 0087
 (reporte de producción), 0093 (cierre de la orden y producto a su lugar),
-0094 (pedido del cliente ligado a producción).
+0094 (pedido del cliente ligado a producción), 0106 (indicadores de
+producción y calidad).
 
 ## Pruebas
 
@@ -277,6 +297,9 @@ con órdenes abiertas o solicitudes por atender de ese almacén.
 `tests/production/recipes.int.test.ts` (servicio, base, ciclos y
 activaciones simultáneas, roles, solo lectura, entre empresas) y
 `tests/production/module-guard.int.test.ts` (guarda del módulo),
+`tests/production/indicators.int.test.ts` (indicadores: escenario con
+resultado conocido, periodo anterior, alcance, roles, costos, módulo y
+consultas),
 `tests/production/close.int.test.ts` (cierre, conciliación, acomodo de lo
 aprobado y «Se guardó"), `tests/production/make-to-order.int.test.ts`
 (pedido ligado a producción, WMS-79) y

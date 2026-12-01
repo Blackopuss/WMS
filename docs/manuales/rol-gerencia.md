@@ -19,6 +19,11 @@ Inicio, Tareas, Recepción, Pedidos, Producción (si está contratada), Inventar
 8. **Planes de inspección y defectos** (si Calidad está contratada): el bloque **Inspección** de la ficha del producto y **Configuración › Defectos**.
 9. **Configuración:** puedes leer **Equipo** (personas y sus sesiones), **Terminales compartidas**, **Bitácora** y **Mi plan** (vigencia y cupos).
 
+## Indicadores de producción y calidad
+Si la empresa tiene Producción: **Producción › Indicadores de producción** (enlace **Indicadores de producción** bajo el título de Producción): de un periodo (**7 días**, **30 días**, **90 días**, **Este mes**, **Mes anterior**, o fechas en **Más filtros**) y de tu almacén (con varios, eliges cuál en **Más filtros**): órdenes cerradas **Completas**, **A tiempo** (contra su día de entrega) y **Completas y a tiempo**, **De liberar a cerrar**, **De liberar al primer reporte** y **Canceladas**; **Lo producido** por producto (buenas, malas y **Rendimiento**), **Merma de material**, **Material contra receta** (de las órdenes cerradas: lo que pide la receta para las buenas contra lo que se usó) y **Por área**. Arriba, **Comparado con el periodo anterior**. Solo cuentan las áreas que alcanzas. Con tu rol ves el valor de lo producido, su costo por unidad y el valor de la merma.
+
+Si además tiene Calidad: **Calidad › Indicadores de calidad** (enlace **Indicadores de calidad** en **Verificaciones** y bajo el título de Producción): de un periodo y de tu almacén, **Aprobadas a la primera** (verificaciones decididas sin rechazos ni faltantes), **Con defectos**, **Abiertas ahora**, **De iniciar a decidir** y **De reportar a decidir**; **Por origen**, **Por producto** (esperado, aprobado y no aprobado) y **Por defecto**. Arriba, **Comparado con el periodo anterior**. Solo cuentan los lugares que alcanzas.
+
 ## Automatizaciones
 
 En **Configuración › Automatizaciones** ves las reglas de la empresa («Cuando pasa algo…, entonces…») y el historial de cada una: qué pasó y qué hizo, o por qué no (si hay muchísimo por revisar, dice «No se terminó de revisar» o «No se alcanzó a revisar» y la siguiente revisión sigue donde se quedó). No las creas ni las cambias; eso lo hacen el titular y Administración. Si estás limitado a almacenes o zonas, no las ves.
@@ -35,4 +40,4 @@ Donde hay un enlace **Descargar en Excel** o **Descargar PDF** (inventario, movi
 ## Si ves algo raro
 **Reportar un problema** ([común](comun.md), sección 8) no está en tu rol; avisa a quien administra o a supervisión. (Gerencia lee incidencias.)
 
-Vigente al 2026-11-20 (indicadores: WMS-32; tableros: WMS-34; sugerencias de reubicación: WMS-65; automatizaciones: WMS-64)
+Vigente al 2026-12-01 (indicadores de producción y calidad: WMS-33; indicadores: WMS-32; tableros: WMS-34; sugerencias de reubicación: WMS-65; automatizaciones: WMS-64)

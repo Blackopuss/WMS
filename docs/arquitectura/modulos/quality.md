@@ -43,11 +43,12 @@ verificación deciden con qué permiso entran según el estado de Calidad
 | `decisionTotals`, `needsPhoto`, `outcomesFor`, `causesFor`, `INSPECTION_TRANSITIONS` | Reglas puras (`inspection-rules.ts`, `inspection-states.ts`) |
 | `qualityOpenWork` | Trabajo a medias al quitar el módulo (borradores sin publicar y verificaciones abiertas), para la consola |
 | `QUALITY_SETTINGS`, `SAMPLING_DEFAULT`, `EVIDENCE_PHOTO` | Ajustes de operación |
+| `getQualityIndicators` | Indicadores de calidad (WMS-33, ADR 0106; `quality.kpi.read`): verificaciones decididas en un periodo del calendario de la empresa, en un almacén y en las ubicaciones del alcance; aprobadas a la primera por origen y producto, defectos, tiempos de verificación, abiertas, y el periodo anterior. Solo lectura, número fijo de consultas |
 
 ## Permisos
 
 `quality.inspection.read|create|decide`, `quality.lot.release`,
-`quality.plan.read|manage`. Quién recibe cada uno: `docs/MATRIZ_ROLES_PERMISOS.md`
+`quality.plan.read|manage`, `quality.kpi.read` (WMS-33). Quién recibe cada uno: `docs/MATRIZ_ROLES_PERMISOS.md`
 (sección «Calidad») y ADR 0062. Los planes y defectos los leen el Inspector,
 Gerencia, Consulta, titular y Administración; los cambian titular y
 Administración.
@@ -81,7 +82,8 @@ Calidad no da nada.
   Configuración › «Defectos» (`/configuracion/defectos`) y, de WMS-30B,
   `/calidad/verificar` (desde «Por inspeccionar», el reporte de producción
   o la devolución), `/calidad/verificaciones` y
-  `/calidad/verificaciones/[id]`. Nada en el menú principal: la bandeja es
+  `/calidad/verificaciones/[id]`; de WMS-33, `/calidad/indicadores`
+  (enlaces en Producción y en «Verificaciones»). Nada en el menú principal: la bandeja es
   «Por inspeccionar», con su aviso en Inicio e Inventario.
 - Fotos: propósitos `quality_inspection_photo` y
   `production_verification_photo` (atadas a su verificación).
@@ -94,11 +96,13 @@ Calidad no da nada.
 ## ADR
 
 0062 (roles y permisos de producción y calidad), 0067 (planes de inspección
-y defectos) y 0091 (verificación e inspección).
+y defectos), 0091 (verificación e inspección) y 0106 (indicadores).
 
 ## Pruebas
 
 `src/modules/quality/plan-rules.test.ts` (reglas puras),
+`tests/quality/indicators.int.test.ts` (indicadores: primera pasada,
+defectos, periodo anterior, alcance, roles, módulo y consultas),
 `tests/quality/plans.int.test.ts` (versiones, inmutabilidad en servicio y
 base, publicar a la vez, permisos por rol, entre empresas, solo lectura, lo
 que lee WMS-30B), `tests/quality/defects.int.test.ts` y

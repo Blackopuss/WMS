@@ -183,6 +183,7 @@ describe("Producción without the module (MOD-05)", () => {
         "closeProductionOrder",
         "getProductionOrderClosing",
         "warnMaterialShortage",
+        "getProductionIndicators",
       ].sort(),
     );
   });

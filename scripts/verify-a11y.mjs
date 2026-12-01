@@ -172,6 +172,9 @@ const SCREENS = [
   // WMS-30B: the verifications of Calidad.
   "/calidad/verificaciones",
   "/calidad/verificaciones?vista=closed",
+  "/produccion/indicadores",
+  "/produccion/indicadores?periodo=90",
+  "/calidad/indicadores",
 ];
 /** Screens before signing in. */
 // WMS-35: the offline page (shown by the service worker) is public too.

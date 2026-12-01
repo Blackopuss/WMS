@@ -68,6 +68,16 @@ export default async function VerificacionesPage({
     <PageContainer>
       {back}
       <PageHeader title="Verificaciones" />
+      {access.can("quality.kpi.read") && quality !== "none" && (
+        <div className="-mt-2 flex flex-wrap gap-x-6 text-sm">
+          <Link
+            href="/calidad/indicadores"
+            className="inline-flex min-h-11 items-center rounded underline underline-offset-4 outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            Indicadores de calidad
+          </Link>
+        </div>
+      )}
       <nav aria-label="Qué verificaciones ver" className="-mt-2 flex gap-2">
         {(
           [
