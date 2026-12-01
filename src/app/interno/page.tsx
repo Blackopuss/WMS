@@ -11,10 +11,12 @@ import {
 import { checkHealth } from "@/platform/ops";
 import { requireStaff } from "@/platform/staff";
 import {
+  STAFF_ALERT_REASON_LABELS,
   SUPPORT_TICKET_PRIORITIES,
   SUPPORT_TICKET_PRIORITY_SHORT,
   countOpenTicketsByPriority,
   countSlaAlerts,
+  listStaffTicketAlerts,
 } from "@/platform/support";
 import { EnterSupport } from "./enter-support";
 import { HealthCard } from "./health-card";
@@ -33,12 +35,13 @@ export default async function InternoPage() {
   const entersSupport = staff.can("console.support.enter");
   const seesTickets = staff.can("console.ticket.read");
   const seesSla = seesTickets && staff.can("console.sla.read");
-  const [overview, health, support, tickets, sla] = await Promise.all([
+  const [overview, health, support, tickets, sla, alerts] = await Promise.all([
     seesCompanies ? getConsoleOverview(staff.userId) : null,
     seesHealth ? checkHealth() : null,
     entersSupport ? listOpenSupportAccess(staff.userId) : [],
     seesTickets ? countOpenTicketsByPriority(staff.userId) : null,
     seesSla ? countSlaAlerts(staff.userId) : null,
+    seesTickets ? listStaffTicketAlerts(staff.userId) : null,
   ]);
   const healthAt = new Date();
   return (
@@ -79,6 +82,62 @@ export default async function InternoPage() {
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {alerts && (
+        <section
+          aria-labelledby="por-atender"
+          className="rounded-xl border bg-card"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b p-4 sm:px-5">
+            <h2 id="por-atender" className="font-medium">
+              Por atender
+            </h2>
+            <Link
+              href="/interno/soporte/avisos"
+              className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4 sm:min-h-0"
+            >
+              Avisos por correo
+            </Link>
+          </div>
+          {alerts.rows.length === 0 ? (
+            <p className="p-4 text-sm text-muted-foreground sm:px-5">
+              Nada espera al personal en tus tickets ni en los que no tienen
+              responsable.
+            </p>
+          ) : (
+            <ul className="divide-y">
+              {alerts.rows.map((row) => (
+                <li key={row.ticketId} className="relative">
+                  <Link
+                    href={`/interno/soporte/${row.ticketId}`}
+                    className="flex flex-col gap-1 p-4 outline-none after:absolute after:inset-0 hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 sm:px-5"
+                  >
+                    <span className="font-medium [overflow-wrap:anywhere]">
+                      {row.numberText} · {row.subject}
+                    </span>
+                    <span className="text-sm [overflow-wrap:anywhere] text-muted-foreground">
+                      {STAFF_ALERT_REASON_LABELS[row.reason]} ·{" "}
+                      {SUPPORT_TICKET_PRIORITY_SHORT[row.priority]} ·{" "}
+                      {row.companyName}
+                      {row.assignedToViewer ? " · Asignado a ti" : ""}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {(alerts.total > alerts.rows.length || alerts.truncated) && (
+            <p className="border-t p-4 text-sm text-muted-foreground sm:px-5">
+              {alerts.total > alerts.rows.length
+                ? `Se muestran ${alerts.rows.length} de ${alerts.total.toLocaleString("es-MX")}. `
+                : ""}
+              {alerts.truncated
+                ? "Se revisaron los primeros 2,000 tickets sin cerrar."
+                : ""}
+            </p>
+          )}
         </section>
       )}
 

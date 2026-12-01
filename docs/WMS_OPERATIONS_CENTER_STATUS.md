@@ -19,6 +19,7 @@ fundador, 2026-11-30). Se pone al día al cerrar cada entrega.
 | WMS-109 Monitoreo con CloudWatch | Preparado y apagado (`MONITORING_DRIVER=off`): pantalla, lector y pruebas listos; **espera al fundador** para encenderlo (cuenta y región, rol IAM de solo lectura en la instancia, IMDSv2, autorización de costos; ver `docs/MONITOREO.md`) | 0101 | ver historial de la rama |
 | WMS-110 Base de conocimiento interna | Hecha (sin revisión en navegador) | 0100 | ver historial de la rama |
 | WMS-111 Búsqueda de la consola | Hecha, con la fuente de artículos de WMS-110 | 0102 | ver historial de la rama |
+| WMS-112 Avisos de soporte al personal (contador, «Por atender» y correo opcional por persona) | Hecha en `claude/wms-112-avisos-soporte`; espera revisión independiente (sin revisión en navegador) | 0108 | ver historial de la rama |
 
 ## Chats abiertos (2026-12-01, 03:46 UTC)
 

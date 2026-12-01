@@ -2182,6 +2182,30 @@ beforeAll(async () => {
         createdByUserId: supportAuthor,
       },
     });
+    const noticeStaff = await newUser(`personal-avisos-${organizationId}`);
+    await db.platformStaff.create({
+      data: { userId: noticeStaff, role: "SUPPORT" },
+    });
+    const staffNoticeId = newId();
+    await db.supportStaffNotice.create({
+      data: {
+        id: staffNoticeId,
+        organizationId,
+        ticketId: supportTicketId,
+        kind: "NEW",
+        eventKey: "new",
+      },
+    });
+    await db.supportStaffEmail.create({
+      data: {
+        id: newId(),
+        organizationId,
+        noticeId: staffNoticeId,
+        staffUserId: noticeStaff,
+        status: "SENT",
+        nextAttemptAt: new Date(),
+      },
+    });
     await db.supportAccess.create({
       data: {
         id: newId(),

@@ -315,6 +315,52 @@ export function staffStepUpLockedEmail(input: {
   };
 }
 
+export type StaffTicketNoticeKind =
+  "new" | "client_reply" | "sla_at_risk" | "sla_breached";
+
+export function staffTicketNoticeEmail(input: {
+  to: string;
+  kind: StaffTicketNoticeKind;
+  ticketNumber: string;
+  priority: string;
+  ticketUrl: string;
+  preferencesUrl: string;
+}): EmailMessage {
+  const ticket = oneLine(input.ticketNumber, 20);
+  const priority = oneLine(input.priority, 40);
+  const what: Record<StaffTicketNoticeKind, { subject: string; line: string }> =
+    {
+      new: {
+        subject: `Ticket nuevo ${ticket} (${priority})`,
+        line: `Llegó el ticket ${ticket}, prioridad ${priority}.`,
+      },
+      client_reply: {
+        subject: `La empresa respondió en ${ticket} (${priority})`,
+        line: `La empresa respondió en el ticket ${ticket}, prioridad ${priority}.`,
+      },
+      sla_at_risk: {
+        subject: `SLA por vencer en ${ticket} (${priority})`,
+        line: `El SLA del ticket ${ticket}, prioridad ${priority}, está por vencer.`,
+      },
+      sla_breached: {
+        subject: `SLA vencido en ${ticket} (${priority})`,
+        line: `El SLA del ticket ${ticket}, prioridad ${priority}, se venció.`,
+      },
+    };
+  const { subject, line } = what[input.kind];
+  return {
+    to: input.to,
+    subject: `WARESYS: ${subject}`,
+    text: [
+      line,
+      "",
+      `Ábrelo en la consola interna: ${input.ticketUrl}`,
+      "",
+      `Recibes este correo porque encendiste los avisos de soporte por correo. Para apagarlos: ${input.preferencesUrl}`,
+    ].join("\n"),
+  };
+}
+
 /**
  * Notices of the app that a person asked to also get by mail (WMS-39B,
  * ADR 0060). The texts are the notices' own (one line, nothing the person

@@ -87,14 +87,14 @@ export const AREAS = [
     doc: "staff",
     summary:
       "Personal de plataforma con su rol (ADMIN, SUPPORT, BILLING, VIEWER) y la bitácora de plataforma, solo de agregar (WMS-105, ADR 0096). No son tablas de empresa.",
-    models: ["PlatformStaff", "PlatformAuditEvent"],
+    models: ["PlatformStaff", "PlatformAuditEvent", "StaffNoticePreference"],
   },
   {
     id: "support",
     title: "Plataforma › Mesa de ayuda",
     doc: "support",
     summary:
-      "Tickets de soporte de cada empresa: conversación con el personal (las notas internas nunca llegan a la empresa), tiempo dedicado y adjuntos que no se descargan hasta pasar una revisión de seguridad (WMS-107, ADR 0098). Historial de estados, plantillas de SLA y contratos de soporte para medir los tiempos de atención (WMS-108, ADR 0099).",
+      "Tickets de soporte de cada empresa: conversación con el personal (las notas internas nunca llegan a la empresa), tiempo dedicado y adjuntos que no se descargan hasta pasar una revisión de seguridad (WMS-107, ADR 0098). Historial de estados, plantillas de SLA y contratos de soporte para medir los tiempos de atención (WMS-108, ADR 0099). Avisos al personal por correo, sin repetir el mismo hecho (WMS-112, ADR 0108).",
     models: [
       "SupportTicket",
       "SupportTicketMessage",
@@ -103,6 +103,8 @@ export const AREAS = [
       "SupportTicketStatusChange",
       "SupportSlaTemplate",
       "SupportContract",
+      "SupportStaffNotice",
+      "SupportStaffEmail",
     ],
   },
   {

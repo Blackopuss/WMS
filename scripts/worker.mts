@@ -35,6 +35,8 @@ const { runAccountRounds, runScheduledRounds } =
   await import("@/platform/jobs/rounds");
 const { retryAccessAlertEmails } =
   await import("@/platform/auth/access-history");
+const { runSupportStaffNoticeRound } =
+  await import("@/platform/support/staff-notices");
 const {
   ALERT_EVERY_MS,
   HEARTBEAT_EVERY_MS,
@@ -135,6 +137,15 @@ const alertMails = setInterval(() => {
 }, 60_000);
 const rounds = setInterval(runRounds, ROUNDS_EVERY_MS);
 
+let noticing = false;
+const staffNotices = setInterval(() => {
+  if (noticing) return;
+  noticing = true;
+  runSupportStaffNoticeRound()
+    .catch((error: unknown) => log.error("support_staff_notices_failed", error))
+    .finally(() => (noticing = false));
+}, 60_000);
+
 await runWorker(jobHandlers, {
   workerId,
   signal: stop.signal,
@@ -155,5 +166,6 @@ clearInterval(storageProbe);
 clearTimeout(firstRounds);
 clearInterval(rounds);
 clearInterval(alertMails);
+clearInterval(staffNotices);
 await db.$disconnect();
 log.info("worker_stopped", { workerId });

@@ -61,6 +61,9 @@ con actor vacío (línea de comandos). Una fila sin rol es `VIEWER`.
 `platform_staff` (con `role`) y `platform_audit_event` (solo agregar;
 disparadores rechazan `UPDATE` y `DELETE`). Ninguna es de empresa: no están
 en `TENANT_MODELS`; la empresa de un evento va en `eventOrganizationId`.
+`staff_notice_preference` (WMS-112, ADR 0108) guarda si cada persona del
+personal quiere los avisos de soporte por correo (apagado sin fila); la
+escribe solo `setStaffNoticeEmail` de `platform/support`.
 
 ## Reglas para quien agregue algo a la consola
 
@@ -77,6 +80,11 @@ en `TENANT_MODELS`; la empresa de un evento va en `eventOrganizationId`.
 - Lo que hace el personal se registra con `recordPlatformEvent` dentro de
   la transacción de la operación; los rechazos y fallos, con
   `recordPlatformEventSafely`. Su frase va en `PLATFORM_ACTION_LABELS`.
+- El personal no recibe la campana de la app (no es miembro de las
+  empresas): sus avisos son derivados en la consola o correos que manda el
+  worker, con preferencia por persona y apagados por omisión (WMS-112, ADR
+  0108). Un aviso nuevo al personal revisa el rol vigente justo antes de
+  mandarse.
 - «Monitoreo» (`/interno/monitoreo`, WMS-109) usa `console.health.read`
   y su servicio vive en `platform/ops` (`getServerMonitoring`).
 - `members.ts`, `guard.ts` y `step-up.ts` no usan al cargar valores de otras
