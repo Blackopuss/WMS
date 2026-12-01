@@ -4125,8 +4125,8 @@ De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
 | `facilityId` | `String · Char(36)` |  |  |
 | `areaLocationId` | `String · Char(36)` |  | Where it is made: a location of use «Producción» of `facilityId`. |
 | `productId` | `String · Char(36)` |  |  |
-| `kind` | `ProductionOrderKind` | `PRODUCTION` | WMS-29B (ADR 0107): a production order or a rework order; never changes. |
-| `recipeVersionId` | `String? · Char(36)` |  | The version of the recipe it copied; null in a rework order (CHECK). |
+| `kind` | `ProductionOrderKind` | `PRODUCTION` |  |
+| `recipeVersionId` | `String? · Char(36)` |  |  |
 | `quantity` | `Decimal · Decimal(12, 3)` |  | How much of the product, in `unitCode` (its unit when created). |
 | `unitCode` | `String · VarChar(12)` |  |  |
 | `dueOn` | `DateTime? · Date` |  | Day it is committed for (calendar day of the company). |
@@ -4168,7 +4168,7 @@ De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
 | `unitCode` | `String · VarChar(12)` |  |  |
 | `recipeQuantity` | `Decimal · Decimal(12, 3)` |  | What the recipe says for its base, and the expected scrap (informative). |
 | `scrapPercent` | `Decimal? · Decimal(5, 2)` |  |  |
-| `sourceStatus` | `StockStatus?` |  | WMS-29B (ADR 0107): in a rework order, where what is restored comes from (REPAIR, DAMAGED or REJECTED; CHECK); null in every other line. |
+| `sourceStatus` | `StockStatus?` |  |  |
 | `sourceLocationId` | `String? · Char(36)` |  |  |
 | `sourceLotId` | `String? · Char(36)` |  |  |
 | `createdAt` | `DateTime · DateTime(3)` | `now()` |  |
@@ -4178,8 +4178,6 @@ De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
 - Relaciones: `order` → `ProductionOrder` por (`organizationId`, `orderId`) (al borrar: Restrict); `product` → `Product` por (`organizationId`, `productId`) (al borrar: Restrict); `sourceLocation` → `Location` por (`organizationId`, `sourceLocationId`) (al borrar: Restrict); `sourceLot` → `Lot` por (`organizationId`, `sourceLotId`) (al borrar: Restrict).
 
 ### ProductionOrderLineUnit · `production_order_line_unit`
-
-WMS-29B (ADR 0107): the serials a rework order restores. Only while the order is a draft (triggers).
 
 De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
 
