@@ -294,16 +294,40 @@ export async function purgeOrphanPhotos(
   organizationId: string,
   options: { now?: Date } = {},
 ): Promise<number> {
-  const now = options.now ?? new Date();
+  return purgeUnlinkedFiles(
+    organizationId,
+    options.now ?? new Date(),
+    "evidence",
+  );
+}
+
+export async function purgeOrphanSupportAttachments(
+  organizationId: string,
+  options: { now?: Date } = {},
+): Promise<number> {
+  return purgeUnlinkedFiles(
+    organizationId,
+    options.now ?? new Date(),
+    "support",
+  );
+}
+
+async function purgeUnlinkedFiles(
+  organizationId: string,
+  now: Date,
+  kind: "evidence" | "support",
+): Promise<number> {
+  const unlinked =
+    kind === "evidence"
+      ? {
+          purpose: { in: [...EVIDENCE_PURPOSES] },
+          evidencePhoto: { is: null },
+        }
+      : { purpose: "support_attachment", supportAttachment: { is: null } };
   const before = new Date(now.getTime() - PENDING_PHOTOS_HOURS * 3600 * 1000);
   const client = forOrganization(organizationId);
   const candidates = await client.storedFile.findMany({
-    where: {
-      purpose: { in: [...EVIDENCE_PURPOSES] },
-      deletedAt: null,
-      createdAt: { lt: before },
-      evidencePhoto: { is: null },
-    },
+    where: { ...unlinked, deletedAt: null, createdAt: { lt: before } },
     orderBy: { id: "asc" },
     take: PURGE_BATCH,
     select: { id: true },
@@ -314,7 +338,7 @@ export async function purgeOrphanPhotos(
       const [id] = await lockRows(tx, "storedFile", [candidate.id]);
       if (!id) return null;
       const file = await tx.storedFile.findFirst({
-        where: { id, deletedAt: null, evidencePhoto: { is: null } },
+        where: { ...unlinked, id, deletedAt: null },
         select: { storageKey: true, size: true },
       });
       if (!file) return null;
@@ -322,8 +346,6 @@ export async function purgeOrphanPhotos(
         where: { id },
         data: { deletedAt: now },
       });
-      // WMS-67: its place in the storage of the plan comes back, and its
-      // key is written down in case the bytes cannot go now.
       const noteId = await noteRemoval(tx, organizationId, file);
       return { storageKey: file.storageKey, noteId };
     }, LOCKING_TRANSACTION);

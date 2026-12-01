@@ -21,7 +21,11 @@ import {
   purgeAutomationRuns,
   runAutomationRound,
 } from "@/platform/automations";
-import { processStorageCleanup, purgeOrphanPhotos } from "@/platform/files";
+import {
+  processStorageCleanup,
+  purgeOrphanPhotos,
+  purgeOrphanSupportAttachments,
+} from "@/platform/files";
 
 import { automationCatalog } from "./automations";
 import {
@@ -68,6 +72,7 @@ export const scheduledRounds: readonly ScheduledRound[] = [
     organizations: allOrganizations,
     run: async (organizationId) => ({
       photos: await purgeOrphanPhotos(organizationId),
+      supportAttachments: await purgeOrphanSupportAttachments(organizationId),
     }),
   },
   // WMS-67 (ADR 0070): bytes left without a live file (an upload that did

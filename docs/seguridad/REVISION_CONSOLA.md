@@ -128,6 +128,31 @@ Riesgos que quedan:
 - Los adjuntos quedan guardados sin revisar hasta que exista un escáner;
   ocupan espacio del plan de la empresa.
 
+## WMS-107: revisión independiente (2026-12-01)
+
+Veredicto «unir», sin críticos ni mayores. Seis menores:
+
+1. Una nota interna, cambiar la prioridad o asignar movían la «Última
+   actualización» que ve la empresa: ahora la empresa ve la fecha más
+   reciente entre la creación, el último mensaje que puede leer, la
+   resolución y el cierre.
+2. El tope de 200 mensajes contaba las notas internas: del lado de la
+   empresa solo cuenta los mensajes que ella ve.
+3. Asignar revisaba si la persona elegida atiende tickets antes de revisar a
+   quien asigna: ahora primero se rechaza a quien no puede asignar, sin
+   revelar nada.
+4. `platformAuditWriterOf` (SQL parametrizado, solo para la empresa de la
+   transacción) queda acotado por una prueba que falla si otro archivo de
+   `src` lo usa.
+5. Un adjunto que nunca se ligó a un ticket se borra a las 24 horas y
+   devuelve su espacio (ronda `platform.photo_orphans_cleanup`,
+   `purgeOrphanSupportAttachments`).
+6. Riesgo aceptado: el tope de 20 tickets abiertos se cuenta sin candado; dos
+   envíos a la vez pueden dejar 21. Es un tope de uso, no de seguridad.
+
+También se quitaron los comentarios que se habían agregado en
+`scripts/verify-a11y.mjs` y `scripts/verify-ui.mjs`.
+
 ## Riesgos que quedan
 
 - **La bitácora se protege de la aplicación, no de quien administra

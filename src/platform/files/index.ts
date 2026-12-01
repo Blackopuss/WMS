@@ -25,6 +25,7 @@ export {
   evidencePhotoLinks,
   evidencePhotoLinksOf,
   purgeOrphanPhotos,
+  purgeOrphanSupportAttachments,
 } from "./evidence";
 export type {
   AttachPhotosResult,

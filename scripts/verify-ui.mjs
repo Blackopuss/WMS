@@ -414,8 +414,6 @@ try {
       );
     }
 
-    // WMS-107: the titular reaches «Tickets de soporte»; an empty ticket is refused on
-    // its subject and nothing is sent.
     await page.goto(`${BASE}/configuracion`, { waitUntil: "networkidle" });
     await page.getByRole("link", { name: /^Tickets de soporte/ }).click();
     await page.waitForURL("**/configuracion/soporte");

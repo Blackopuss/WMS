@@ -340,6 +340,11 @@ export async function assignTicket(
     typeof assigneeUserId === "string" && assigneeUserId !== ""
       ? assigneeUserId.slice(0, 36)
       : null;
+  if (!(await staffMay(viewerUserId, "console.ticket.manage"))) {
+    return onLockedTicket(viewerUserId, ticketId, "ticket.assign", async () =>
+      refuse(NO_PERMISSION),
+    );
+  }
   if (wanted !== null && !(await staffMay(wanted, "console.ticket.manage"))) {
     return {
       ok: false,

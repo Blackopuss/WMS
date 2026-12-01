@@ -2,7 +2,11 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { newId } from "@/lib";
 import { grantSupportAccess, isAllowed } from "@/platform/authorization";
-import { createFileLink } from "@/platform/files";
+import {
+  createFileLink,
+  purgeOrphanSupportAttachments,
+  storeFile,
+} from "@/platform/files";
 import {
   assignTicket,
   changeTicketPriority,
@@ -585,6 +589,106 @@ describe("attachments", () => {
         where: { organizationId: owner.organizationId },
       }),
     ).toBe(0);
+  });
+});
+
+describe("findings of the independent review", () => {
+  it("an internal note never moves the last update the company sees", async () => {
+    const owner = await newCompany();
+    const created = await openTicket(owner);
+    const before = await getCompanyTicket(owner, created.ticketId);
+    const admin = await staffMember("ADMIN");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(
+      await replyAsStaff(admin, created.ticketId, {
+        body: "Nota solo para el equipo",
+        internal: true,
+      }),
+    ).toMatchObject({ ok: true });
+    expect(await assignTicket(admin, created.ticketId, admin)).toMatchObject({
+      ok: true,
+    });
+    const after = await getCompanyTicket(owner, created.ticketId);
+    expect(after?.updatedAt).toEqual(before?.updatedAt);
+    const row = (await listCompanyTickets(owner)).rows[0];
+    expect(row?.updatedAt).toEqual(before?.updatedAt);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await replyAsStaff(admin, created.ticketId, {
+      body: "Ya lo revisamos.",
+      internal: false,
+    });
+    const answered = await getCompanyTicket(owner, created.ticketId);
+    expect(answered!.updatedAt.getTime()).toBeGreaterThan(
+      before!.updatedAt.getTime(),
+    );
+  });
+
+  it("a person outside the staff never learns whether an id attends tickets", async () => {
+    const owner = await newCompany();
+    const created = await openTicket(owner);
+    const admin = await staffMember("ADMIN");
+    for (const wanted of [admin, newId()]) {
+      expect(
+        await assignTicket(
+          await staffMember("VIEWER"),
+          created.ticketId,
+          wanted,
+        ),
+      ).toMatchObject({ ok: false, formError: expect.any(String) });
+    }
+  });
+
+  it("an attachment never linked to a ticket is removed after a day and frees its space", async () => {
+    const owner = await newCompany();
+    const stored = await storeFile(owner, {
+      purpose: "support_attachment",
+      name: "suelta.png",
+      bytes: TEST_PNG,
+    });
+    expect(stored.ok).toBe(true);
+    if (!stored.ok) return;
+    const linked = await createSupportTicket(owner, ticketInput, [
+      { name: "ligada.png", bytes: TEST_PNG },
+    ]);
+    expect(linked.ok).toBe(true);
+    const later = new Date(Date.now() + 25 * 3600 * 1000);
+    expect(
+      await purgeOrphanSupportAttachments(owner.organizationId, { now: later }),
+    ).toBe(1);
+    const loose = await db.storedFile.findUniqueOrThrow({
+      where: { id: stored.fileId },
+    });
+    expect(loose.deletedAt).not.toBeNull();
+    const attached = await db.supportTicketAttachment.findMany({
+      where: { organizationId: owner.organizationId },
+      select: { file: { select: { deletedAt: true } } },
+    });
+    expect(attached.map((a) => a.file.deletedAt)).toEqual([null]);
+  });
+
+  it("only the support area writes platform events inside a company transaction", async () => {
+    const { readdirSync, readFileSync, statSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const users: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir)) {
+        const path = join(dir, entry);
+        if (statSync(path).isDirectory()) {
+          if (entry !== "generated") walk(path);
+        } else if (
+          /\.tsx?$/.test(entry) &&
+          readFileSync(path, "utf8").includes("platformAuditWriterOf")
+        ) {
+          users.push(path.replaceAll("\\", "/"));
+        }
+      }
+    };
+    walk("src");
+    expect(users.sort()).toEqual([
+      "src/platform/support/console.ts",
+      "src/server/index.ts",
+      "src/server/tenant-db.ts",
+    ]);
   });
 });
 
