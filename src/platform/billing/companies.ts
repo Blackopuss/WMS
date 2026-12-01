@@ -111,12 +111,14 @@ export type CompanyListOptions = {
   page?: number;
 };
 
+const literal = (term: string) => term.replace(/[\\%_]/g, "\\$&");
+
 function companyListWhere(
   options: CompanyListOptions,
   seesContact: boolean,
   now: Date,
 ) {
-  const text = (options.search ?? "").trim().slice(0, 120);
+  const text = literal((options.search ?? "").trim().slice(0, 120));
   const moduleId = options.module ? String(options.module).slice(0, 40) : null;
   return {
     AND: [

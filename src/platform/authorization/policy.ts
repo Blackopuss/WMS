@@ -300,6 +300,8 @@ export const SUPPORT_NEVER: ReadonlySet<Permission> = new Set<Permission>([
   "platform.terminal.read",
   "platform.billing.read",
   "inventory.worker_performance.read",
+  "inventory.summary.read",
+  "platform.automation.read",
 ]);
 
 /** Every permission of the subject: roles combine by union (USR-06). */

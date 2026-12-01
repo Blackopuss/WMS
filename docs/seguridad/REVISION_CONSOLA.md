@@ -83,6 +83,25 @@ lo que se hizo:
 - **Bitácora (105.4).** Sin cambios en sus protecciones: tabla separada,
   disparadores contra cambio y borrado, sin secretos, rechazos sin duplicar.
 
+## WMS-106 (2026-12-01)
+
+Revisor independiente sobre WMS-105.1 a WMS-106: «unir», sin críticos ni
+mayores. Cinco menores, todos corregidos con su prueba:
+
+1. El Resumen mostraba un pago como «última actividad» a Soporte y Consulta:
+   ahora la actividad excluye pagos para quien no tiene `console.payment.read`.
+2. El Historial mostraba a Soporte el motivo escrito al asignar un plan:
+   el motivo de `plan.provisioned`, `plan.changed` y `console.plan_assigned`
+   solo se ve con `console.plan.manage` o `console.payment.read`.
+3. Defensa en profundidad: `inventory.summary.read` y
+   `platform.automation.read` se agregaron a `SUPPORT_NEVER` (una sesión de
+   soporte no los lee aunque el rol de la membresía los tuviera).
+4. La búsqueda de empresas trataba `%`, `_` y `\` como comodines: ahora
+   son texto.
+5. La descarga de la lista rechaza con 404 una petición con
+   `Sec-Fetch-Site: cross-site` (además de exigir sesión, dos pasos y
+   permiso).
+
 ## Riesgos que quedan
 
 - **La bitácora se protege de la aplicación, no de quien administra

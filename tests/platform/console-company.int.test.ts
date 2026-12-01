@@ -169,6 +169,14 @@ describe("history tab (WMS-106)", () => {
     expect(supportActions).not.toContain("payment.recorded");
     expect(supportActions).not.toContain("console.payment_recorded");
     expect(supportActions).not.toContain("console.company_viewed");
+    for (const entry of forSupport!.filter((e) =>
+      ["plan.provisioned", "console.plan_assigned"].includes(e.action),
+    )) {
+      expect(entry.reason).toBeNull();
+    }
+    expect(
+      forBilling!.find((e) => e.action === "plan.provisioned")?.reason,
+    ).toBe("Plan de prueba de la ficha");
 
     const text = JSON.stringify([forBilling, forSupport]);
     expect(text).not.toContain("Persona Privada");
@@ -188,6 +196,27 @@ describe("summary (WMS-106)", () => {
     expect(extras?.planStart).toBeInstanceOf(Date);
     expect(extras?.lastActivity?.action).toBe("plan.provisioned");
     expect(await getCompanySummaryExtras(await staffRow(null), org)).toBeNull();
+  });
+
+  it("never shows a payment as the last activity to staff without payments", async () => {
+    const { org } = await company(`Ficha pago reciente ${stamp}`);
+    const paid = await recordManualPayment(admin, org, {
+      amount: "500",
+      paidOn: new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10),
+      reference: `ULT${stamp}`.slice(0, 30),
+      months: "1",
+      notes: "",
+    });
+    expect(paid.ok).toBe(true);
+    const forBilling = await getCompanySummaryExtras(
+      await staffRow("BILLING"),
+      org,
+    );
+    expect(forBilling?.lastActivity?.action).toBe("payment.recorded");
+    for (const role of ["SUPPORT", "VIEWER"] as const) {
+      const extras = await getCompanySummaryExtras(await staffRow(role), org);
+      expect(extras?.lastActivity?.action).toBe("plan.provisioned");
+    }
   });
 });
 
@@ -213,6 +242,22 @@ describe("list filters, order and export (WMS-106)", () => {
       onlyInventory.org,
       withPurchasing.org,
     ]);
+  });
+
+  it("treats %, _ and backslash in the search as text", async () => {
+    await company(`Literal ${stamp} 100%`);
+    const percent = await listCompaniesForStaff(admin, {
+      search: `${stamp} 100%`,
+    });
+    expect(percent.total).toBe(1);
+    const wildcard = await listCompaniesForStaff(admin, {
+      search: `Literal ${stamp}%`,
+    });
+    expect(wildcard.total).toBe(0);
+    const underscore = await listCompaniesForStaff(admin, {
+      search: `Literal_${stamp}`,
+    });
+    expect(underscore.total).toBe(0);
   });
 
   it("downloads for ADMIN and BILLING only, with contact only for them, and logs it", async () => {
