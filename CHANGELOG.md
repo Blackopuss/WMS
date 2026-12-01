@@ -8,6 +8,13 @@ cerrar cada paso.
 
 ## 2026-12-01
 
+- **WMS-107** Mesa de ayuda: el titular y la Administración abren tickets
+  en Configuración › Tickets de soporte (asunto, categoría, prioridad, mensaje e
+  imágenes) y siguen la conversación; el personal (ADMIN y SUPPORT) los
+  atiende en `/interno/soporte` con respuestas, notas internas que la
+  empresa nunca recibe, estados, prioridad, asignación y tiempo, todo en la
+  bitácora de plataforma. Los adjuntos no se descargan hasta que exista un
+  escáner antimalware. Aviso de privacidad `2026-12-01` (ADR 0098).
 - **WMS-106** Ficha de la empresa en la consola por pestañas (Resumen,
   Plan y pagos, Configuración, Consumo, Historial), sin directorio de
   usuarios; listado con filtros combinables, orden y descarga en CSV

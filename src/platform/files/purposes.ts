@@ -75,6 +75,7 @@ type Purpose = {
      */
     boundToOwner?: boolean;
   };
+  withheldUntilScanned?: true;
 };
 
 const PHOTO_EXTENSIONS = ["jpg", "jpeg", "png", "webp"] as const;
@@ -202,6 +203,13 @@ export const FILE_PURPOSES = {
       perOwner: 10,
       boundToOwner: true,
     },
+  },
+  support_attachment: {
+    write: "platform.support_ticket.create",
+    read: "platform.support_ticket.read",
+    maxBytes: 5 * MB,
+    extensions: PHOTO_EXTENSIONS,
+    withheldUntilScanned: true,
   },
 } as const satisfies Record<string, Purpose>;
 

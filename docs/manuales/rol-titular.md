@@ -42,6 +42,6 @@ En **Configuración › Automatizaciones** creas reglas que se leen como una fra
 - Modificar o borrar movimientos o la bitácora: nadie puede; las correcciones se hacen con un nuevo movimiento (reversa o ajuste).
 
 ## Si tienes un problema
-**Reportar un problema** (ver [común](comun.md), sección 8). Para ayuda del sistema, da acceso a soporte como se describe arriba.
+**Reportar un problema** (ver [común](comun.md), sección 8) es para problemas del almacén. Para ayuda con el sistema, abre un ticket: en **Configuración › Tickets de soporte** toca **Nuevo ticket**, escribe el **Asunto**, elige **¿De qué se trata?** y **¿Qué tan urgente es?**, cuéntanos qué pasa en **Cuéntanos qué pasa** y, si ayuda, agrega hasta 3 **Imágenes**; toca **Enviar ticket**. El ticket queda como **TK-0001** (el número sigue por empresa) y la respuesta del equipo de soporte llega a la campana (**Respuestas de soporte**). En el ticket contestas con **Enviar respuesta**, lo cierras con **Cerrar ticket** y, si quedó **Resuelto** pero el problema sigue, lo reabres con **Reabrir ticket**. Las imágenes quedan **En revisión de seguridad: todavía no se puede descargar**. Solo el titular y la Administración ven los tickets; si hace falta que soporte mire tu empresa, da acceso como se describe arriba.
 
-Vigente al 2026-11-20 (configuración inicial: WMS-43; indicadores: WMS-32; reactivar un almacén: WMS-85; tableros: WMS-34; sugerencias de reubicación: WMS-65; titularidad: WMS-90; automatizaciones: WMS-64)
+Vigente al 2026-12-01 (tickets de soporte: WMS-107; configuración inicial: WMS-43; indicadores: WMS-32; reactivar un almacén: WMS-85; tableros: WMS-34; sugerencias de reubicación: WMS-65; titularidad: WMS-90; automatizaciones: WMS-64)

@@ -71,6 +71,14 @@ describe("staff permission matrix", () => {
       expect(staffRoleCan(role, "console.staff.read")).toBe(role === "ADMIN");
     }
   });
+  it("only ADMIN and SUPPORT read and attend support tickets", () => {
+    for (const role of STAFF_ROLES) {
+      const attends = role === "ADMIN" || role === "SUPPORT";
+      expect(staffRoleCan(role, "console.ticket.read")).toBe(attends);
+      expect(staffRoleCan(role, "console.ticket.manage")).toBe(attends);
+    }
+    expect(isCriticalStaffPermission("console.ticket.manage")).toBe(false);
+  });
   it("denies by default anything unknown", () => {
     expect(staffRoleCan("OWNER", "console.dashboard.read")).toBe(false);
     expect(staffRoleCan("ADMIN", "console.nothing")).toBe(false);

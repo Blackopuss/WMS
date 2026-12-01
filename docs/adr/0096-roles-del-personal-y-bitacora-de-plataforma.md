@@ -210,5 +210,10 @@ La bitácora de cada empresa sigue recibiendo lo que el cliente debe ver
   sin escribir se revisa antes de gastar el código.
 - **WMS-105.3:** el identificador de correlación sale de la cabecera
   `x-wms-request-id`, que `src/proxy.ts` pone en cada petición.
+- **WMS-107 (ADR 0098):** permisos nuevos `console.ticket.read` y
+  `console.ticket.manage` para ADMIN y SUPPORT (mesa de ayuda); no son
+  críticos (no mueven dinero, derechos ni personal). La sección «Soporte»
+  de la barra lateral y el bloque de tickets de Inicio aparecen con
+  `console.ticket.read`.
 - **Sin comentarios en el código** (fundador, 2026-12-01): el código de la
   consola no lleva comentarios; las razones viven en este ADR.

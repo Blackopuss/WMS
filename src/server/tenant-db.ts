@@ -166,6 +166,10 @@ export const TENANT_MODELS = [
   "QualityInspectionResult",
   "QualityInspectionAnswer",
   "QualityInspectionDefect",
+  "SupportTicket",
+  "SupportTicketMessage",
+  "SupportTicketTimeEntry",
+  "SupportTicketAttachment",
 ] as const;
 
 const tenantModels = new Set<string>(TENANT_MODELS);
@@ -398,6 +402,7 @@ export const LOCKABLE = {
   productionReport: "production_report",
   productionLotNumbering: "production_lot_numbering",
   automationRule: "automation_rule",
+  supportTicket: "support_ticket",
 } as const;
 
 /**
@@ -558,4 +563,71 @@ export async function shareFacilityRow(
   );
   const row = rows[0];
   return row ? { id: row.id, archived: row.archivedAt !== null } : null;
+}
+
+type PlatformAuditRow = {
+  id: string;
+  actorUserId: string | null;
+  actorRole: string | null;
+  action: string;
+  outcome: "SUCCESS" | "DENIED" | "FAILED";
+  targetType: string | null;
+  targetId: string | null;
+  eventOrganizationId: string | null;
+  reason: string | null;
+  correlationId: string;
+  metadata?: unknown;
+  ipAddress: string | null;
+};
+
+const PLATFORM_AUDIT_INSERT =
+  "INSERT INTO `platform_audit_event` (`id`, `actorUserId`, `actorRole`, `action`, `outcome`, `targetType`, `targetId`, `eventOrganizationId`, `reason`, `correlationId`, `metadata`, `ipAddress`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+
+export function platformAuditWriterOf(tx: object): {
+  platformAuditEvent: {
+    create(args: { data: PlatformAuditRow }): Promise<unknown>;
+  };
+} {
+  const scope = (tx as Record<symbol, unknown>)[TRANSACTION] as
+    | {
+        client: {
+          $executeRawUnsafe(
+            query: string,
+            ...values: unknown[]
+          ): Promise<number>;
+        };
+        organizationId: string;
+      }
+    | undefined;
+  if (!scope) {
+    throw new TenantScopeError(
+      "platformAuditWriterOf necesita el cliente de una transacción de empresa.",
+    );
+  }
+  return {
+    platformAuditEvent: {
+      async create({ data }) {
+        if (data.eventOrganizationId !== scope.organizationId) {
+          throw new TenantScopeError(
+            "El evento de plataforma debe ser de la empresa de la transacción.",
+          );
+        }
+        await scope.client.$executeRawUnsafe(
+          PLATFORM_AUDIT_INSERT,
+          data.id,
+          data.actorUserId,
+          data.actorRole,
+          data.action,
+          data.outcome,
+          data.targetType,
+          data.targetId,
+          data.eventOrganizationId,
+          data.reason,
+          data.correlationId,
+          data.metadata === undefined ? null : JSON.stringify(data.metadata),
+          data.ipAddress,
+        );
+      },
+    },
+  };
 }

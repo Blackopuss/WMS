@@ -1706,6 +1706,61 @@ const REVIEWED: Record<string, Review> = {
       "sesión y empresa activa (requireOrganizationContext); el servicio exige platform.organization.update y el módulo de la entidad; el campo o la opción se buscan y bloquean solo en esa empresa",
     coveredBy: "tests/platform/custom-fields.int.test.ts",
   },
+  createSupportTicketAction: {
+    input: "asunto, categoría, prioridad, mensaje y hasta 3 imágenes",
+    identity:
+      "sesión y empresa activa (requireOrganizationContext); el servicio exige platform.support_ticket.create (titular o Administración) y escribe solo en esa empresa",
+    coveredBy: "tests/platform/support-tickets.int.test.ts",
+  },
+  replySupportTicketAction: {
+    input: "id del ticket (fijado por la página), mensaje y hasta 3 imágenes",
+    identity:
+      "sesión y empresa activa (requireOrganizationContext); el servicio exige platform.support_ticket.create y busca y bloquea el ticket solo en esa empresa",
+    coveredBy: "tests/platform/support-tickets.int.test.ts",
+  },
+  closeSupportTicketAction: {
+    input: "id del ticket (fijado por la página)",
+    identity:
+      "sesión y empresa activa (requireOrganizationContext); el servicio exige platform.support_ticket.create y bloquea el ticket solo en esa empresa",
+    coveredBy: "tests/platform/support-tickets.int.test.ts",
+  },
+  reopenSupportTicketAction: {
+    input: "id del ticket (fijado por la página)",
+    identity:
+      "sesión y empresa activa (requireOrganizationContext); el servicio exige platform.support_ticket.create y bloquea el ticket solo en esa empresa",
+    coveredBy: "tests/platform/support-tickets.int.test.ts",
+  },
+  staffReplyTicketAction: {
+    input: "id del ticket (fijado por la página), mensaje y si es nota interna",
+    identity:
+      "sesión de personal con console.ticket.manage (requireStaff, ADR 0096); el servicio lo vuelve a comprobar con assertStaffPermission y escribe en la empresa de la fila del ticket, nunca del formulario",
+    coveredBy: "tests/platform/support-tickets.int.test.ts",
+  },
+  staffTicketStatusAction: {
+    input: "id del ticket (fijado por la página) y estado",
+    identity:
+      "sesión de personal con console.ticket.manage (requireStaff); el servicio lo vuelve a comprobar y bloquea el ticket en la empresa de su fila",
+    coveredBy: "tests/platform/support-tickets.int.test.ts",
+  },
+  staffTicketPriorityAction: {
+    input: "id del ticket (fijado por la página) y prioridad",
+    identity:
+      "sesión de personal con console.ticket.manage (requireStaff); el servicio lo vuelve a comprobar y bloquea el ticket en la empresa de su fila",
+    coveredBy: "tests/platform/support-tickets.int.test.ts",
+  },
+  staffTicketAssignAction: {
+    input:
+      "id del ticket (fijado por la página) e id de la persona del personal (o nadie)",
+    identity:
+      "sesión de personal con console.ticket.manage (requireStaff); el servicio exige que quien recibe el ticket también tenga console.ticket.manage",
+    coveredBy: "tests/platform/support-tickets.int.test.ts",
+  },
+  staffTicketTimeAction: {
+    input: "id del ticket (fijado por la página), minutos y nota",
+    identity:
+      "sesión de personal con console.ticket.manage (requireStaff); el tiempo queda a nombre de la sesión, nunca del formulario",
+    coveredBy: "tests/platform/support-tickets.int.test.ts",
+  },
   // WMS-60 (ADR 0058): API keys and webhook destinations.
   createApiKeyAction: {
     input:

@@ -7,6 +7,7 @@ export {
   forOrganization,
   isLockBusy,
   lockRows,
+  platformAuditWriterOf,
   shareFacilityRow,
   shareOrganization,
 } from "./tenant-db";

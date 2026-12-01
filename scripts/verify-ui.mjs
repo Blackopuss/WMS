@@ -403,6 +403,7 @@ try {
       "/interno/empresas",
       "/interno/bitacora",
       "/interno/personal",
+      "/interno/soporte",
     ]) {
       const response = await page.goto(`${BASE}${path}`, {
         waitUntil: "networkidle",
@@ -412,6 +413,20 @@ try {
         `${viewport.name}: ${path} does not exist for a customer account`,
       );
     }
+
+    // WMS-107: the titular reaches «Tickets de soporte»; an empty ticket is refused on
+    // its subject and nothing is sent.
+    await page.goto(`${BASE}/configuracion`, { waitUntil: "networkidle" });
+    await page.getByRole("link", { name: /^Tickets de soporte/ }).click();
+    await page.waitForURL("**/configuracion/soporte");
+    await page.getByRole("link", { name: "Nuevo ticket" }).click();
+    await page.waitForURL("**/configuracion/soporte/nuevo");
+    await page.getByRole("button", { name: "Enviar ticket" }).click();
+    await page.locator('#subject[aria-invalid="true"]').waitFor();
+    check(
+      (await page.evaluate(() => document.activeElement?.id)) === "subject",
+      `${viewport.name}: an empty support ticket takes the focus to its subject`,
+    );
 
     // WMS-90: the titular reaches «Titularidad de la empresa»; an empty
     // offer is refused on the person's field and nothing is offered.

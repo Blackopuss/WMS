@@ -22,6 +22,15 @@ export default async function InternoLayout({
           },
         ]
       : []),
+    ...(staff.can("console.ticket.read")
+      ? [
+          {
+            href: "/interno/soporte",
+            label: "Soporte",
+            icon: "tickets" as const,
+          },
+        ]
+      : []),
     ...(staff.can("console.demo.read")
       ? [
           {

@@ -45,6 +45,8 @@ La bitácora de plataforma se escribe y lee con `recordPlatformEvent`,
 | `console.health.read` | sí | sí | — | sí |
 | `console.audit.read` | sí | — | — | — |
 | `console.staff.read` | sí | — | — | — |
+| `console.ticket.read` | sí | sí | — | — |
+| `console.ticket.manage` | sí | sí | — | — |
 
 Los roles se asignan solo con `npm run staff -- add|role|remove` (en el
 servidor `almacen staff …`); cada cambio queda en la bitácora de plataforma
