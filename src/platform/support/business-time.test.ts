@@ -4,6 +4,7 @@ import {
   NoBusinessTimeError,
   addBusinessMinutes,
   businessMinutesBetween,
+  guaranteedBusinessMinutes,
   isValidTimeZone,
   localDateOf,
   parseLocalDate,
@@ -303,5 +304,28 @@ describe("dates and zones", () => {
       "2026-11-16",
       "2026-12-25",
     ]);
+  });
+});
+
+describe("guaranteedBusinessMinutes", () => {
+  it("is what every start date reaches within the scanned days", () => {
+    const reachable = guaranteedBusinessMinutes(MEXICO, 2026);
+    expect(reachable).toBe(Math.floor((3700 - 8) / 7) * 5 * 540);
+    expect(() =>
+      addBusinessMinutes(at("2026-12-04T23:59:00Z"), reachable, MEXICO),
+    ).not.toThrow();
+  });
+
+  it("shrinks with holidays, a short day and daylight saving", () => {
+    const short = { ...MEXICO, endMinute: 560 };
+    expect(guaranteedBusinessMinutes(short, 2026)).toBe(
+      Math.floor((3700 - 8) / 7) * 5 * 20,
+    );
+    expect(
+      guaranteedBusinessMinutes({ ...MEXICO, holidays: ["2027-01-01"] }, 2026),
+    ).toBe((Math.floor((3700 - 8) / 7) * 5 - 1) * 540);
+    expect(guaranteedBusinessMinutes(NEW_YORK, 2026)).toBe(
+      Math.floor((3700 - 8) / 7) * 5 * 480,
+    );
   });
 });

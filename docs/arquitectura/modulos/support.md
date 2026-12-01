@@ -75,6 +75,15 @@ adjunto solo cambia `scanStatus`.
   empresa y comprueba el encime bajo ese candado.
 - Una lista que filtre por SLA revisa como mucho `SLA_SCAN_MAX` (2,000)
   tickets sin cerrar y lo dice si hay más.
+- Una plantilla solo se guarda si el horario alcanza todas sus metas dentro
+  del rango que recorre el cálculo (`guaranteedBusinessMinutes`); si una
+  plantilla guardada no alcanza, la medición de ese ticket da «No se puede
+  calcular» (`unavailable: true`) y la pantalla sigue.
+- Los envoltorios `…WithConfirmation` devuelven el error de su revisión
+  previa sin llamar al núcleo; el núcleo corre solo después de confirmar.
+- `support_sla_template` está en `REFERENCE_TABLES` de las pruebas: cada
+  corrida borra las plantillas que no son la sembrada y le devuelve la marca
+  de omisión.
 
 ## Pruebas
 

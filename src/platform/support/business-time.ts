@@ -9,7 +9,7 @@ export type BusinessCalendar = {
 export type LocalDate = { year: number; month: number; day: number };
 
 const MINUTE_MS = 60_000;
-const DAY_SCAN_MAX = 3_700;
+export const DAY_SCAN_MAX = 3_700;
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
@@ -257,4 +257,25 @@ export function statutoryHolidays(year: number): string[] {
     nthWeekdayOfMonth(year, 11, 1, 3),
     { year, month: 12, day: 25 },
   ].map(formatLocalDate);
+}
+
+function changesClock(timeZone: string, year: number): number {
+  const offsets = [0, 3, 6, 9].map((month) =>
+    offsetAt(Date.UTC(year, month, 1, 12), timeZone),
+  );
+  return Math.ceil((Math.max(...offsets) - Math.min(...offsets)) / MINUTE_MS);
+}
+
+export function guaranteedBusinessMinutes(
+  calendar: BusinessCalendar,
+  year: number = new Date().getUTCFullYear(),
+): number {
+  const workDays = new Set(calendar.workDays).size;
+  const fullWeeks = Math.floor((DAY_SCAN_MAX - 8) / 7);
+  const days = fullWeeks * workDays - new Set(calendar.holidays).size;
+  const perDay =
+    calendar.endMinute -
+    calendar.startMinute -
+    changesClock(calendar.timeZone, year);
+  return Math.max(0, days) * Math.max(0, perDay);
 }

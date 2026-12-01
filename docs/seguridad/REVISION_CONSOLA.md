@@ -165,7 +165,8 @@ También se quitaron los comentarios que se habían agregado en
 | Alguien reescribe el historial de estados para esconder un SLA vencido | `support_ticket_status_change` lo escriben solo disparadores de `support_ticket`; otros disparadores rechazan `UPDATE` y `DELETE`. |
 | Cobranza o Consulta ven tickets por la puerta del SLA | El estado del SLA solo se calcula dentro de las pantallas de tickets (que piden `console.ticket.read`) y además pide `console.sla.read`; la pestaña «Soporte» de la empresa muestra a BILLING solo el total de horas del mes, nunca tickets, personas ni textos. |
 | La empresa ve compromisos que no son contractuales | La empresa no ve el SLA en esta entrega; la plantilla sembrada se marca «Provisional, no contractual» en cada pantalla de la consola. |
-| Un cálculo de tiempo hábil se queda en un ciclo o tumba la consola | El calendario exige al menos un día hábil y apertura antes del cierre (servicio y `CHECK`); sumar tiempo hábil se detiene a los 3,700 días; el filtro «Vencidos» y los conteos de Inicio revisan como mucho 2,000 tickets sin cerrar y lo dicen si hay más. |
+| Un cálculo de tiempo hábil se queda en un ciclo o tumba la consola | El calendario exige al menos un día hábil y apertura antes del cierre (servicio y `CHECK`); sumar tiempo hábil se detiene a los 3,700 días; al guardar se rechazan las metas que el horario no alcanza en ese rango (`guaranteedBusinessMinutes`); si aun así un ticket no se puede medir, muestra «No se puede calcular» y la pantalla sigue; el filtro «Vencidos» y los conteos de Inicio revisan como mucho 2,000 tickets sin cerrar y lo dicen si hay más. |
+| Se gasta o se salta la confirmación por un cambio entre la revisión previa y la escritura | Si la revisión previa ve un rechazo, el envoltorio devuelve ese error sin llamar al núcleo; el núcleo solo corre después de confirmar y vuelve a validar bajo candado. |
 
 Riesgos que quedan:
 
@@ -174,8 +175,9 @@ Riesgos que quedan:
   cuándo, no los valores anteriores.
 - Los tickets abiertos antes de la migración tienen un historial
   aproximado (su creación y, si cambiaron, su última actualización).
-- La hora del historial la pone el reloj de la base y la de creación el de
-  la aplicación; en la misma máquina la diferencia es de milisegundos.
+- La hora del historial la pone el reloj de la base (`UTC_TIMESTAMP(3)`) y
+  la de creación la del ticket; en la misma máquina la diferencia es de
+  milisegundos.
 
 ## Riesgos que quedan
 

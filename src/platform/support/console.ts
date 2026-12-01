@@ -574,7 +574,7 @@ export async function listTicketsForStaff(
     measured = await measureTickets(scanned);
     const breached = scanned.filter((row) => {
       const sla = measured.get(row.id);
-      return sla ? isBreached(sla) : false;
+      return sla && !sla.unavailable ? isBreached(sla) : false;
     });
     total = breached.length;
     pages = Math.max(1, Math.ceil(total / TICKETS_PAGE_SIZE));
@@ -652,7 +652,7 @@ export async function countSlaAlerts(
   let atRisk = 0;
   for (const ticket of scanned) {
     const sla = measured.get(ticket.id);
-    if (!sla) continue;
+    if (!sla || sla.unavailable) continue;
     if (isBreached(sla)) breached += 1;
     else if (isAtRisk(sla)) atRisk += 1;
   }

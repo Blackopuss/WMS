@@ -62,7 +62,11 @@ export default async function SoporteTicketInternoPage({
       <div className="flex flex-wrap items-center gap-2">
         <TicketStatusBadge status={ticket.status} />
         <TicketPriorityBadge priority={ticket.priority} />
-        {ticket.sla && <SlaBadge state={ticket.sla.overall} />}
+        {ticket.sla && (
+          <SlaBadge
+            state={ticket.sla.unavailable ? "unknown" : ticket.sla.overall}
+          />
+        )}
         <span className="text-sm text-muted-foreground">
           {SUPPORT_TICKET_CATEGORY_LABELS[ticket.category]}
         </span>
