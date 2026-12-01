@@ -13,7 +13,7 @@ fundador, 2026-11-30). Se pone al día al cerrar cada entrega.
 | WMS-105.3 Correlación por petición | Hecha | 0096 | ver historial de la rama |
 | WMS-105.4 Revisión de bitácora y riesgos | Hecha | 0096 | ver historial de la rama |
 | WMS-105.5 Verificación en navegador | Hecha (ver abajo) | — | — |
-| WMS-106 Ficha completa de empresa | En curso | 0097 | — |
+| WMS-106 Ficha completa de empresa | Hecha | 0097 | ver historial de la rama |
 | WMS-107 Mesa de ayuda | Pendiente | — | — |
 | WMS-108 SLA y contratos | Pendiente | — | — |
 | WMS-109 Monitoreo con CloudWatch | Pendiente; **necesita datos y autorización del fundador** | — | — |
@@ -40,6 +40,15 @@ Demostraciones, Nueva demostración, Bitácora y Personal:
   `/interno`, `/interno/empresas`, `/interno/bitacora`, `/interno/personal`
   y `/interno/demostraciones` (pendiente de WMS-87, cerrado).
 - No probado: lector de pantalla real (solo axe y teclado).
+
+## Verificación en navegador de WMS-106 (2026-12-01)
+
+Mismo recorrido con los cuatro roles sobre las cinco pestañas de la ficha,
+el listado con filtros combinados y la descarga: axe en 0 violaciones; cada
+rol ve solo sus pestañas (ADMIN: las cinco; SUPPORT: Resumen, Configuración,
+Consumo e Historial; BILLING: Resumen, Plan y pagos, Consumo e Historial;
+VIEWER: Resumen y Consumo); la descarga responde 200 a ADMIN y BILLING y 404
+a los demás; solo ADMIN y BILLING ven pagos y el correo del titular.
 
 ## Dependencias externas
 

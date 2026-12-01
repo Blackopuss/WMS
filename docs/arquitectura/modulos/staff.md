@@ -32,12 +32,15 @@ La bitácora de plataforma se escribe y lee con `recordPlatformEvent`,
 | `console.dashboard.read` | sí | sí | sí | sí |
 | `console.company.read` | sí | sí | sí | sí |
 | `console.company.contact.read` | sí | — | sí | — |
+| `console.company.config.read` | sí | sí | — | — |
+| `console.company.history.read` | sí | sí | sí | — |
+| `console.company.export` | sí | — | sí | — |
 | `console.plan.manage` (crítica) | sí | — | sí | — |
 | `console.payment.read` | sí | — | sí | — |
 | `console.payment.record` (crítica) | sí | — | sí | — |
 | `console.payment.reverse` (crítica) | sí | — | sí | — |
 | `console.demo.read` | sí | — | sí | — |
-| `console.demo.create` | sí | — | sí | — |
+| `console.demo.create` (crítica) | sí | — | sí | — |
 | `console.support.enter` | sí | sí | — | — |
 | `console.health.read` | sí | sí | — | sí |
 | `console.audit.read` | sí | — | — | — |
