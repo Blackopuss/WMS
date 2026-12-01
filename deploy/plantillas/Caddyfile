@@ -28,8 +28,8 @@
 		format filter {
 			wrap json
 			fields {
-				request>uri regexp "reset-password/[^&?/]+|[?&]token=[^&?/]+" "[redactado]"
-				request>headers>Referer regexp "reset-password/[^&?/]+|[?&]token=[^&?/]+" "[redactado]"
+				request>uri regexp "reset-password/[^&?/]+|[?&]token=[^&?/]+|[?&]t=[^&?/]+" "[redactado]"
+				request>headers>Referer regexp "reset-password/[^&?/]+|[?&]token=[^&?/]+|[?&]t=[^&?/]+" "[redactado]"
 			}
 		}
 	}

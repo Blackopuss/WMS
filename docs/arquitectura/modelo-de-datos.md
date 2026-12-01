@@ -3424,12 +3424,13 @@ De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
 | `confirmedAt` | `DateTime? · DateTime(3)` |  |  |
 | `confirmedByUserId` | `String? · Char(36)` |  |  |
 | `createdByUserId` | `String · Char(36)` |  |  |
+| `facilityId` | `String? · Char(36)` |  |  |
 | `createdAt` | `DateTime · DateTime(3)` | `now()` |  |
 | `updatedAt` | `DateTime · DateTime(3)` |  | Prisma la actualiza en cada cambio |
 
 - Únicas: (`organizationId`, `id`).
-- Índices: (`organizationId`, `createdAt`).
-- Relaciones: `file` → `StoredFile` por (`organizationId`, `fileId`) (al borrar: Restrict).
+- Índices: (`organizationId`, `createdAt`); (`organizationId`, `facilityId`, `createdAt`).
+- Relaciones: `file` → `StoredFile` por (`organizationId`, `fileId`) (al borrar: Restrict); `facility` → `Facility` por (`organizationId`, `facilityId`) (al borrar: Restrict).
 
 #### Enumeraciones de Inventario › Importaciones
 

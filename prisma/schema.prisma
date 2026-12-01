@@ -339,6 +339,7 @@ model Facility {
   /// Purchase requests and orders of this warehouse (WMS-57).
   purchaseRequests   PurchaseRequest[]
   purchaseOrders     PurchaseOrder[]
+  outboundImports    OutboundImport[]
   /// API keys that work in this warehouse (WMS-60).
   apiKeys            ApiKey[]
   /// Automation rules limited to this warehouse (WMS-64).
@@ -3350,12 +3351,15 @@ model OutboundImport {
   confirmedAt       DateTime?            @db.DateTime(3)
   confirmedByUserId String?              @db.Char(36)
   createdByUserId   String               @db.Char(36)
+  facilityId        String?              @db.Char(36)
+  facility          Facility?            @relation(fields: [organizationId, facilityId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
   createdAt         DateTime             @default(now()) @db.DateTime(3)
   updatedAt         DateTime             @updatedAt @db.DateTime(3)
   orders            OutboundOrder[]
 
   @@unique([organizationId, id])
   @@index([organizationId, createdAt])
+  @@index([organizationId, facilityId, createdAt])
   @@map("outbound_import")
 }
 

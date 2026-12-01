@@ -796,7 +796,7 @@ costos solo para quien puede verlos; carga con p95 < 500 ms.
 | ~~WMS-97~~ | Efectos de autorización de ajustes y conteos revalidan a quien pidió (auditoría 6, WMS-SEC-05). **Hecho (2026-11-21, ADR 0053).** | — |
 | ~~WMS-98~~ | «Desplegar» solo con commits de `pruebas` con CI en verde (auditoría 6, WMS-SEC-06). **Hecho (2026-11-21, ADR 0024).** Pendiente del fundador: revisores y ramas del environment `produccion` en GitHub | — |
 | ~~WMS-99~~ | Etiqueta de un bulto con permiso de pedidos (auditoría 6, WMS-SEC-07). **Hecho (2026-11-21, ADR 0047).** | — |
-| WMS-100 | Pendientes de prioridad baja de la auditoría 6: importaciones de pedidos por almacén (WMS-SEC-08), ubicaciones fuera del alcance en fichas de producción y Calidad (WMS-SEC-09), copiador de respaldos desde código de root (WMS-SEC-10) y las notas de endurecimiento | Fundador decide si se hacen |
+| WMS-100 | Pendientes de prioridad baja de la auditoría 6: importaciones de pedidos por almacén (WMS-SEC-08), ubicaciones fuera del alcance en fichas de producción y Calidad (WMS-SEC-09), copiador de respaldos desde código de root (WMS-SEC-10) y las notas de endurecimiento | **Hecho (2026-12-01, ADR 0104):** importaciones con almacén y fuera del alcance «no existen»; «otra ubicación» en las fichas; copiador sellado por root (`sellar-copiador`, `copiar-archivos`); `clientIp` sin `X-Real-IP` y Caddy redacta `?t=`. Pendiente: `ReadWritePaths` y reparto de la cola entre empresas |
 | WMS-47 | Ambientes de desarrollo, pruebas y producción; VPS, dominio, Cloudflare, contenedores, respaldos fuera del servidor, monitoreo, logs centralizados, alertas, restauración periódica (**PC-8**) | Fundador elige proveedor |
 
 Operar sin conexión (cola local con idempotencia) solo después de WMS-35 y

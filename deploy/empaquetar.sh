@@ -23,6 +23,8 @@ env NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 \
   DATABASE_APP_USER=relleno DATABASE_APP_PASSWORD=relleno \
   MAIL_DRIVER=smtp \
   npm run build
+node scripts/build-storage-copier.mjs .next/copiador.mjs
+echo "Copiador: sha256 $(sha256sum .next/copiador.mjs | cut -d' ' -f1)"
 
 tar -czf "$SALIDA" \
   --exclude=./.git --exclude=./.github --exclude=./.next/cache \

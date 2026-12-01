@@ -12,6 +12,9 @@ on:
       - "deploy/**"
       - ".github/workflows/despliegue-prueba.yml"
       - ".github/workflows/desplegar.yml"
+      - "scripts/build-storage-copier.mjs"
+      - "scripts/storage-copy.mts"
+      - "src/platform/files/storage-copy*"
   workflow_dispatch:
 
 permissions:
@@ -101,6 +104,35 @@ jobs:
           sudo age -d -i "$RUNNER_TEMP/llave.txt" "/srv/almacen/backups/$ULTIMO" | gunzip | grep -q "CREATE TABLE \`organization\`"
           sudo journalctl -u almacen-respaldo -n 8 --no-pager
 
+      - name: Copiador de archivos sellado (WMS-100)
+        run: |
+          sudo /usr/local/lib/almacen/sellar-copiador
+          for ruta in /usr/local/lib/almacen /usr/local/lib/almacen/copiador; do
+            [ "$(sudo stat -c '%U %a' "$ruta")" = "root 755" ]
+          done
+          [ "$(sudo stat -c '%U %a' /usr/local/lib/almacen/copiador/copiador.mjs)" = "root 644" ]
+          SELLADO="$(sudo sha256sum /usr/local/lib/almacen/copiador/copiador.mjs | cut -d' ' -f1)"
+          ACTIVA="$(sudo readlink -f /srv/almacen/current)"
+          [ "$(sudo sha256sum "$ACTIVA/.next/copiador.mjs" | cut -d' ' -f1)" = "$SELLADO" ]
+          if sudo -u almacen bash -c 'echo pwned >> /usr/local/lib/almacen/copiador/copiador.mjs' 2>/dev/null; then
+            echo "almacen pudo escribir el copiador sellado" >&2; exit 1
+          fi
+          if sudo -u almacen bash -c 'rm -f /usr/local/lib/almacen/copiador/copiador.mjs' 2>/dev/null; then
+            echo "almacen pudo reemplazar el copiador sellado" >&2; exit 1
+          fi
+          sudo -u almacen bash -c "echo 'throw new Error(\"alterado\")' > '$ACTIVA/.next/copiador.mjs'"
+          [ "$(sudo sha256sum /usr/local/lib/almacen/copiador/copiador.mjs | cut -d' ' -f1)" = "$SELLADO" ]
+          sudo /usr/local/lib/almacen/copiar-archivos --recount
+          if /usr/local/lib/almacen/copiar-archivos --recount 2>/dev/null; then
+            echo "el copiador corrió sin root" >&2; exit 1
+          fi
+          sudo ln -sf /etc/shadow "$ACTIVA/.next/copiador.mjs"
+          if sudo /usr/local/lib/almacen/sellar-copiador; then
+            echo "se selló un archivo que almacen no puede leer" >&2; exit 1
+          fi
+          [ "$(sudo sha256sum /usr/local/lib/almacen/copiador/copiador.mjs | cut -d' ' -f1)" = "$SELLADO" ]
+          sudo rm -f "$ACTIVA/.next/copiador.mjs"
+
       - name: Un respaldo fallido se avisa de inmediato (PIL-04)
         run: |
           sudo grep -q '^ALERT_EMAIL=' /srv/almacen/shared/.env.local
@@ -140,6 +172,11 @@ jobs:
             echo "el token quedó en el log de Caddy" >&2; exit 1
           fi
           sudo grep -qF "/api/auth/[redactado]" /var/log/caddy/almacen.log
+          curl -fsSk "https://localhost/baja-de-avisos?t=empresa.secreto-de-baja-de-prueba" -o /dev/null || true
+          sleep 2
+          if sudo grep -qF "secreto-de-baja-de-prueba" /var/log/caddy/almacen.log; then
+            echo "el enlace de baja quedó en el log de Caddy" >&2; exit 1
+          fi
 
       - name: Segundo despliegue y vuelta a la versión anterior
         run: |

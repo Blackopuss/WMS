@@ -11,6 +11,13 @@ cerrar cada paso.
 - **Prueba de estrés** Comando `almacen stress:company crear|desactivar` para
   que el personal ADMIN cree en el servidor una empresa de demostración con
   cuentas de prueba de carga y la cierre al terminar (ADR 0103).
+- **WMS-100** Pendientes de prioridad baja de la auditoría 6: las
+  importaciones de pedidos guardan su almacén y no existen fuera del
+  alcance (sus pedidos se crean en ese almacén); las fichas del reporte de
+  producción y de la verificación de Calidad muestran «otra ubicación» en
+  lugar de nombrar ubicaciones de fuera del alcance; el copiador de
+  respaldos lo sella root (`sellar-copiador`, `copiar-archivos`); `clientIp`
+  ya no cae a `X-Real-IP` y Caddy redacta `?t=` (ADR 0104).
 - **WMS-110** Base de conocimiento interna del personal en
   `/interno/conocimiento`: artículos con clave estable, categoría,
   borrador, publicación con versiones inmutables, historial con diferencias

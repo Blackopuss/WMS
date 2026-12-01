@@ -94,6 +94,7 @@ else
   cd "$NUEVA"
   npm ci --include=dev --no-audit --no-fund --loglevel=error
   NODE_ENV=production npm run build
+  node scripts/build-storage-copier.mjs .next/copiador.mjs
 fi
 
 paso "Respaldo antes de migrar"
@@ -141,3 +142,10 @@ find "$BASE/releases" -mindepth 1 -maxdepth 1 -type d | sort -r | tail -n +$((CO
 
 ACTIVADA=1
 printf '\n\033[1;32mDesplegado:\033[0m %s (%s)\n' "$VERSION" "$COMMIT"
+
+SELLADO="$(grep -m1 '^sha256=' /usr/local/lib/almacen/copiador/origen 2>/dev/null | cut -d= -f2 || true)"
+NUEVO_COPIADOR="$(sha256sum "$NUEVA/.next/copiador.mjs" 2>/dev/null | cut -d' ' -f1 || true)"
+if [[ -n "$NUEVO_COPIADOR" && "$NUEVO_COPIADOR" != "$SELLADO" ]]; then
+  printf '\n\033[1;33mAviso:\033[0m el copiador de respaldos de esta versión (sha256 %s) no es el sellado (%s).\n' "$NUEVO_COPIADOR" "${SELLADO:-ninguno}"
+  echo "Si esta versión cambió el copiador, corre: sudo /usr/local/lib/almacen/sellar-copiador"
+fi
