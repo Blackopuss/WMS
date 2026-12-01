@@ -76,18 +76,24 @@ export async function saveArticleAction(
   if (!ID.test(articleId)) {
     return { error: "Este artículo no existe.", answers: prev.answers + 1 };
   }
-  const values = readForm(formData);
+  const values = {
+    ...readForm(formData),
+    expectedRevision: String(formData.get("expectedRevision") ?? "").slice(
+      0,
+      12,
+    ),
+  };
   const intent = String(formData.get("intent") ?? "");
   const result =
     intent === "publish"
       ? await publishDraft(staff.userId, articleId, values)
       : intent === "edit"
-        ? await editPublishedArticle(staff.userId, articleId, {
-            ...values,
-            expectedVersion: String(formData.get("expectedVersion") ?? ""),
-          })
+        ? await editPublishedArticle(staff.userId, articleId, values)
         : await saveDraft(staff.userId, articleId, values);
-  if (!result.ok) return refused(prev, result, values);
+  if (!result.ok) {
+    refresh(articleId);
+    return refused(prev, result, values);
+  }
   refresh(articleId);
   if (intent === "draft") {
     return {

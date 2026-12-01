@@ -41,7 +41,10 @@ es de empresa (en `TENANT_MODELS`): una liga activa por ticket y artículo
   HTML ni con `dangerouslySetInnerHTML`. Un formato nuevo se agrega al
   analizador con su prueba.
 - Cada cambio de un artículo bloquea su fila (`SELECT … FOR UPDATE` en una
-  transacción `READ COMMITTED`) y vuelve a leer estado y versiones.
+  transacción `READ COMMITTED`), vuelve a leer estado y versiones y sube
+  `revision`; los formularios mandan la `revision` que tenían a la vista
+  (`expectedRevision`) y un guardado sobre otra se rechaza sin escribir.
+- Ligar y desligar se rechazan con el ticket cerrado.
 - `kb_article.body` es el texto del borrador o una copia del de la última
   versión: quien escriba una versión actualiza también esa copia en la misma
   transacción.

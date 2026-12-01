@@ -45,8 +45,8 @@ export type KbResult =
 
 export const KB_NOT_FOUND = "Este artículo no existe.";
 const NO_PERMISSION = "No tienes permiso para cambiar la base de conocimiento.";
-const VERSION_MOVED =
-  "Alguien publicó otra versión mientras editabas. Revisa la versión vigente y vuelve a guardar tus cambios.";
+const CHANGED_MEANWHILE =
+  "Alguien cambió este artículo mientras lo editabas. Revisa lo que quedó y vuelve a guardar tus cambios.";
 const KEY_ATTEMPTS = 20;
 
 class KbRejected extends Error {
@@ -154,6 +154,7 @@ type LockedArticle = {
   status: KbStatus;
   body: string;
   versionCount: number;
+  revision: number;
 };
 
 async function lockArticle(
@@ -174,8 +175,29 @@ async function lockArticle(
       status: true,
       body: true,
       versionCount: true,
+      revision: true,
     },
   });
+}
+
+function expectedRevisionOf(value: unknown): number | null {
+  if (value === undefined || value === null || value === "") return null;
+  const number = Number(value);
+  return Number.isInteger(number) ? number : -1;
+}
+
+function sameText(article: LockedArticle, text: ArticleText): boolean {
+  return (
+    article.title === text.title &&
+    article.category === text.category &&
+    article.body === text.body
+  );
+}
+
+function checkRevision(article: LockedArticle, expected: number | null) {
+  if (expected !== null && expected !== article.revision) {
+    refuse(CHANGED_MEANWHILE);
+  }
 }
 
 type Trace = { correlationId: string; ip: string | null };
@@ -355,6 +377,7 @@ async function publishLocked(
       publishedAt: now,
       updatedAt: now,
       updatedByUserId: staff.userId,
+      revision: { increment: 1 },
     },
   });
   await audit(tx, staff, trace, "console.kb_article_published", article, {
@@ -366,10 +389,16 @@ async function publishLocked(
 export async function saveDraft(
   viewerUserId: string,
   articleId: string,
-  input: { title: unknown; category: unknown; body: unknown },
+  input: {
+    title: unknown;
+    category: unknown;
+    body: unknown;
+    expectedRevision?: unknown;
+  },
 ): Promise<KbResult> {
   const read = readText(input);
   if (!read.ok) return read;
+  const expected = expectedRevisionOf(input.expectedRevision);
   const id = cleanId(articleId);
   return onArticle(viewerUserId, id, "kb.draft", async (tx, staff, trace) => {
     const article = await lockArticle(tx, id);
@@ -381,13 +410,10 @@ export async function saveDraft(
       );
     }
     const { text } = read;
-    if (
-      article.title === text.title &&
-      article.category === text.category &&
-      article.body === text.body
-    ) {
+    if (sameText(article, text)) {
       return { ok: true, articleId: id, repeated: true };
     }
+    checkRevision(article, expected);
     await tx.kbArticle.update({
       where: { id },
       data: {
@@ -396,6 +422,7 @@ export async function saveDraft(
         body: text.body,
         updatedAt: new Date(),
         updatedByUserId: staff.userId,
+        revision: { increment: 1 },
       },
     });
     await audit(tx, staff, trace, "console.kb_draft_saved", article);
@@ -406,14 +433,22 @@ export async function saveDraft(
 export async function publishDraft(
   viewerUserId: string,
   articleId: string,
-  input: { title: unknown; category: unknown; body: unknown; reason?: unknown },
+  input: {
+    title: unknown;
+    category: unknown;
+    body: unknown;
+    reason?: unknown;
+    expectedRevision?: unknown;
+  },
 ): Promise<KbResult> {
   const read = readText(input);
   if (!read.ok) return read;
+  const expected = expectedRevisionOf(input.expectedRevision);
   const id = cleanId(articleId);
   return onArticle(viewerUserId, id, "kb.publish", async (tx, staff, trace) => {
     const article = await lockArticle(tx, id);
     if (article.status === "PUBLISHED") {
+      if (!sameText(article, read.text)) refuse(CHANGED_MEANWHILE);
       return {
         ok: true,
         articleId: id,
@@ -424,6 +459,7 @@ export async function publishDraft(
     if (article.status === "ARCHIVED") {
       refuse("Este artículo está archivado. Restáuralo para publicarlo.");
     }
+    checkRevision(article, expected);
     const version = await publishLocked(
       tx,
       staff,
@@ -444,7 +480,7 @@ export async function editPublishedArticle(
     category: unknown;
     body: unknown;
     reason: unknown;
-    expectedVersion?: unknown;
+    expectedRevision?: unknown;
   },
 ): Promise<KbResult> {
   const read = readText(input);
@@ -455,10 +491,7 @@ export async function editPublishedArticle(
       fieldErrors: { reason: "Escribe el motivo del cambio." },
     };
   }
-  const expected =
-    input.expectedVersion === undefined || input.expectedVersion === ""
-      ? null
-      : Number(input.expectedVersion);
+  const expected = expectedRevisionOf(input.expectedRevision);
   const id = cleanId(articleId);
   return onArticle(viewerUserId, id, "kb.edit", async (tx, staff, trace) => {
     const article = await lockArticle(tx, id);
@@ -468,15 +501,8 @@ export async function editPublishedArticle(
     if (article.status === "ARCHIVED") {
       refuse("Este artículo está archivado. Restáuralo para editarlo.");
     }
-    if (expected !== null && expected !== article.versionCount) {
-      refuse(VERSION_MOVED);
-    }
     const { text } = read;
-    if (
-      article.title === text.title &&
-      article.category === text.category &&
-      article.body === text.body
-    ) {
+    if (sameText(article, text)) {
       return {
         ok: true,
         articleId: id,
@@ -484,6 +510,7 @@ export async function editPublishedArticle(
         version: article.versionCount,
       };
     }
+    checkRevision(article, expected);
     const now = new Date();
     const version = await writeVersion(
       tx,
@@ -502,6 +529,7 @@ export async function editPublishedArticle(
         versionCount: version,
         updatedAt: now,
         updatedByUserId: staff.userId,
+        revision: { increment: 1 },
       },
     });
     await audit(tx, staff, trace, "console.kb_article_edited", article, {
@@ -529,6 +557,7 @@ export async function archiveArticle(
         archivedAt: now,
         updatedAt: now,
         updatedByUserId: staff.userId,
+        revision: { increment: 1 },
       },
     });
     await audit(tx, staff, trace, "console.kb_article_archived", article);
@@ -554,6 +583,7 @@ export async function restoreArticle(
         archivedAt: null,
         updatedAt: new Date(),
         updatedByUserId: staff.userId,
+        revision: { increment: 1 },
       },
     });
     await audit(tx, staff, trace, "console.kb_article_restored", article, {
@@ -693,6 +723,7 @@ export type KbVersionRow = {
 
 export type KbArticleDetail = KbArticleRow & {
   body: string;
+  revision: number;
   createdAt: Date;
   publishedAt: Date | null;
   archivedAt: Date | null;
@@ -729,6 +760,7 @@ export async function getArticle(
     select: {
       ...ROW_SELECT,
       body: true,
+      revision: true,
       createdAt: true,
       publishedAt: true,
       archivedAt: true,
@@ -785,6 +817,7 @@ export async function getArticle(
     versionCount: article.versionCount,
     updatedAt: article.updatedAt,
     body: article.body,
+    revision: article.revision,
     createdAt: article.createdAt,
     publishedAt: article.publishedAt,
     archivedAt: article.archivedAt,

@@ -40,7 +40,8 @@ liga a los tickets donde sirvieron. Las empresas no la ven.
    (`/interno/soporte/[id]`), quien atiende tickets busca un artículo
    publicado y lo liga; la liga dice quién y cuándo. Desligar no borra:
    marca quién y cuándo la quitó, y el artículo se puede volver a ligar
-   después. La empresa nunca ve artículos ni ligas.
+   después. La empresa nunca ve artículos ni ligas. Un ticket cerrado no
+   cambia (ADR 0098), así que tampoco se le ligan ni desligan artículos.
 
 ## Decisión
 
@@ -55,7 +56,9 @@ Tablas **de plataforma** (sin `organizationId`, fuera de `TENANT_MODELS`):
   número de versiones (`versionCount`), quién lo creó y quién lo cambió por
   última vez, `createdAt`, `updatedAt`, `publishedAt` (primera publicación)
   y `archivedAt`. No se borra (disparador); la clave, el autor y la fecha de
-  creación no cambian (disparador); `versionCount` solo sube.
+  creación no cambian (disparador); `versionCount` solo sube. `revision`
+  sube en cada cambio (disparador) y es la marca de lo que la persona tenía
+  a la vista al editar.
 - `kb_article_version`: artículo, número (único por artículo, desde 1),
   título, cuerpo, autor, fecha y motivo (1 a 300 caracteres). **Inmutable**
   (disparadores rechazan `UPDATE` y `DELETE`).
@@ -123,10 +126,26 @@ vuelven a leer la liga activa: dos ligas a la vez dejan una sola, la segunda
 responde «ya estaba ligado». La clave nueva se decide con la unicidad de la
 base; ante un choque se prueba el siguiente sufijo.
 
+Ningún guardado pisa a otro sin aviso: el formulario manda la `revision`
+con la que se abrió (borrador, publicación o versión nueva) y, si bajo el
+candado ya es otra, se responde «Alguien cambió este artículo mientras lo
+editabas» sin escribir; la pantalla se vuelve a pintar con lo que quedó.
+Publicar algo que ya está publicado solo es «ya estaba» si el texto enviado
+es igual al publicado; si difiere, se responde lo mismo y no se descarta
+nada en silencio. Lo que llega igual a lo guardado es «sin cambios».
+
 Que el artículo siga publicado se revisa justo antes de abrir la transacción
 del ticket (el cliente de empresa no lee tablas de plataforma). Si alguien
 lo archiva en ese instante, la liga queda hecha con un artículo archivado:
 se ve marcado «Archivado» y se puede desligar. Riesgo aceptado.
+
+Quien no tiene `console.kb.manage` no ve en la ficha del ticket las ligas
+a artículos archivados (ni sus títulos); quien administra las ve marcadas.
+
+`isInternalHref` (compartida con los avisos y la búsqueda) rechaza además
+segmentos `.` y `..` y las barras codificadas `%2F` y `%5C` (cualquier
+mayúscula), que un navegador podría convertir en otro host. Los enlaces de
+un artículo no se precargan (`prefetch={false}`).
 
 ### Búsqueda
 
@@ -174,7 +193,8 @@ versión anterior queda en el historial, que es inmutable.
 - Editar un publicado crea versión de inmediato (sin borrador intermedio).
 - El motivo es obligatorio al editar un publicado y opcional al publicar.
 - Archivar es reversible (restaurar).
-- Solo se ligan artículos publicados; se puede ligar a tickets cerrados.
+- Solo se ligan artículos publicados; a un ticket cerrado no se le ligan ni
+  desligan artículos.
 - Categorías fijas (lista de arriba).
 - El historial es inmutable aunque una versión vieja tenga algo que no
   debía: borrarlo exigiría una decisión y un paso propio.

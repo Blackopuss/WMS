@@ -5,6 +5,7 @@ import { recordPlatformEvent } from "@/platform/audit";
 import {
   assertStaffPermission,
   requestTrace,
+  staffMay,
   type StaffMember,
 } from "@/platform/staff";
 import {
@@ -24,6 +25,8 @@ export type TicketLinkResult =
 const TICKET_NOT_FOUND = "Este ticket no existe.";
 const ARTICLE_NOT_FOUND = "Ese artículo no existe o no está publicado.";
 const LINK_NOT_FOUND = "Ese artículo no está ligado a este ticket.";
+const TICKET_CLOSED =
+  "Este ticket ya está cerrado: sus artículos ligados ya no cambian.";
 const NO_PERMISSION =
   "No tienes permiso para ligar artículos de la base de conocimiento a tickets.";
 
@@ -88,8 +91,9 @@ export async function linkArticleToTicket(
         if (!locked) throw new LinkRejected(TICKET_NOT_FOUND);
         const ticket = await tx.supportTicket.findFirstOrThrow({
           where: { id },
-          select: { number: true },
+          select: { number: true, status: true },
         });
+        if (ticket.status === "CLOSED") throw new LinkRejected(TICKET_CLOSED);
         const active = await tx.supportTicketArticle.findFirst({
           where: { ticketId: id, activeKey: article.id },
           select: { id: true },
@@ -146,56 +150,62 @@ export async function unlinkArticleFromTicket(
   );
   if (!staff) return { ok: false, formError: NO_PERMISSION };
   if (!found) return { ok: false, formError: TICKET_NOT_FOUND };
+  const client = forOrganization(found.organizationId);
+  const known = await client.supportTicketArticle.findFirst({
+    where: { id: wantedLink, ticketId: id },
+    select: { articleId: true },
+  });
+  if (!known) return { ok: false, formError: LINK_NOT_FOUND };
+  const article = await db.kbArticle.findUnique({
+    where: { id: known.articleId },
+    select: { key: true },
+  });
   const trace = await requestTrace();
   try {
-    return await forOrganization(found.organizationId).$transaction(
-      async (tx) => {
-        const [locked] = await lockRows(tx, "supportTicket", [id]);
-        if (!locked) throw new LinkRejected(TICKET_NOT_FOUND);
-        const ticket = await tx.supportTicket.findFirstOrThrow({
-          where: { id },
-          select: { number: true },
-        });
-        const link = await tx.supportTicketArticle.findFirst({
-          where: { id: wantedLink, ticketId: id },
-          select: {
-            id: true,
-            articleId: true,
-            unlinkedAt: true,
-          },
-        });
-        if (!link) throw new LinkRejected(LINK_NOT_FOUND);
-        if (link.unlinkedAt) return { ok: true, repeated: true } as const;
-        const article = await db.kbArticle.findUnique({
-          where: { id: link.articleId },
-          select: { key: true },
-        });
-        await tx.supportTicketArticle.update({
-          where: { id: link.id },
-          data: {
-            activeKey: null,
-            unlinkedAt: new Date(),
-            unlinkedByUserId: staff.userId,
-          },
-        });
-        await recordPlatformEvent(platformAuditWriterOf(tx), {
-          actorUserId: staff.userId,
-          actorRole: staff.role,
-          action: "console.ticket_article_unlinked",
-          outcome: "SUCCESS",
-          organizationId: found.organizationId,
-          target: { type: "support_ticket", id },
-          correlationId: trace.correlationId,
-          ipAddress: trace.ip,
-          metadata: {
-            ticket: formatNumber(ticket.number),
-            clave: article?.key ?? "",
-          },
-        });
-        return { ok: true } as const;
-      },
-      LOCKING_TRANSACTION,
-    );
+    return await client.$transaction(async (tx) => {
+      const [locked] = await lockRows(tx, "supportTicket", [id]);
+      if (!locked) throw new LinkRejected(TICKET_NOT_FOUND);
+      const ticket = await tx.supportTicket.findFirstOrThrow({
+        where: { id },
+        select: { number: true, status: true },
+      });
+      if (ticket.status === "CLOSED") throw new LinkRejected(TICKET_CLOSED);
+      const link = await tx.supportTicketArticle.findFirst({
+        where: { id: wantedLink, ticketId: id },
+        select: {
+          id: true,
+          articleId: true,
+          unlinkedAt: true,
+        },
+      });
+      if (!link || link.articleId !== known.articleId) {
+        throw new LinkRejected(LINK_NOT_FOUND);
+      }
+      if (link.unlinkedAt) return { ok: true, repeated: true } as const;
+      await tx.supportTicketArticle.update({
+        where: { id: link.id },
+        data: {
+          activeKey: null,
+          unlinkedAt: new Date(),
+          unlinkedByUserId: staff.userId,
+        },
+      });
+      await recordPlatformEvent(platformAuditWriterOf(tx), {
+        actorUserId: staff.userId,
+        actorRole: staff.role,
+        action: "console.ticket_article_unlinked",
+        outcome: "SUCCESS",
+        organizationId: found.organizationId,
+        target: { type: "support_ticket", id },
+        correlationId: trace.correlationId,
+        ipAddress: trace.ip,
+        metadata: {
+          ticket: formatNumber(ticket.number),
+          clave: article?.key ?? "",
+        },
+      });
+      return { ok: true } as const;
+    }, LOCKING_TRANSACTION);
   } catch (error) {
     if (error instanceof LinkRejected) {
       return { ok: false, formError: error.message };
@@ -241,6 +251,7 @@ export async function listTicketArticles(
     },
   );
   if (!kbReader || !found) return [];
+  const seesArchived = await staffMay(viewerUserId, "console.kb.manage");
   const links = await forOrganization(
     found.organizationId,
   ).supportTicketArticle.findMany({
@@ -264,6 +275,7 @@ export async function listTicketArticles(
   return links.flatMap((link) => {
     const article = byId.get(link.articleId);
     if (!article) return [];
+    if (!seesArchived && article.status !== "PUBLISHED") return [];
     return [
       {
         linkId: link.id,

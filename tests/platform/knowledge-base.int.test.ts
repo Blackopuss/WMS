@@ -17,7 +17,11 @@ import {
   searchArticles,
   unlinkArticleFromTicket,
 } from "@/platform/knowledge";
-import { createSupportTicket, getCompanyTicket } from "@/platform/support";
+import {
+  changeTicketStatus,
+  createSupportTicket,
+  getCompanyTicket,
+} from "@/platform/support";
 import { db, forOrganization } from "@/server";
 
 import { company, newUser } from "../setup/production";
@@ -59,6 +63,13 @@ async function article(
   });
   if (!result.ok) throw new Error(JSON.stringify(result));
   return result.articleId;
+}
+
+const CHANGED =
+  "Alguien cambió este artículo mientras lo editabas. Revisa lo que quedó y vuelve a guardar tus cambios.";
+
+async function revisionOf(id: string): Promise<number> {
+  return (await db.kbArticle.findUniqueOrThrow({ where: { id } })).revision;
 }
 
 async function ticket() {
@@ -195,7 +206,7 @@ describe("versions", () => {
         category: "ACCESS",
         body: "Tercero",
         reason: "Se aclaró el paso",
-        expectedVersion: "1",
+        expectedRevision: String(await revisionOf(id)),
       }),
     ).toMatchObject({ ok: true, version: 2 });
     expect(
@@ -204,9 +215,9 @@ describe("versions", () => {
         category: "ACCESS",
         body: "Cuarto",
         reason: "Otro cambio",
-        expectedVersion: "1",
+        expectedRevision: String((await revisionOf(id)) - 1),
       }),
-    ).toMatchObject({ ok: false });
+    ).toEqual({ ok: false, formError: CHANGED });
 
     const detail = await getArticle(author, id, { compare: 2 });
     expect(detail?.versions.map((version) => version.number)).toEqual([2, 1]);
@@ -464,6 +475,34 @@ describe("articles linked to tickets", () => {
   });
 });
 
+describe("closed tickets", () => {
+  it("neither get nor lose linked articles", async () => {
+    const support = await staffMember("SUPPORT");
+    const { ticketId } = await ticket();
+    const first = await article(support);
+    const second = await article(support);
+    await linkArticleToTicket(support, ticketId, first);
+    const [link] = await listTicketArticles(support, ticketId);
+    expect((await changeTicketStatus(support, ticketId, "CLOSED")).ok).toBe(
+      true,
+    );
+    const closed = {
+      ok: false,
+      formError:
+        "Este ticket ya está cerrado: sus artículos ligados ya no cambian.",
+    };
+    expect(await linkArticleToTicket(support, ticketId, second)).toEqual(
+      closed,
+    );
+    expect(
+      await unlinkArticleFromTicket(support, ticketId, link!.linkId),
+    ).toEqual(closed);
+    expect(
+      (await listTicketArticles(support, ticketId)).map((row) => row.articleId),
+    ).toEqual([first]);
+  });
+});
+
 describe("the platform log", () => {
   it("records every change with the key and never the text", async () => {
     const author = await staffMember("ADMIN");
@@ -507,6 +546,7 @@ describe("at the same time", () => {
   it("two edits of the same version: one wins, the other is told", async () => {
     const author = await staffMember("ADMIN");
     const id = await article(author);
+    const revision = await revisionOf(id);
     const results = await Promise.all(
       ["A", "B"].map((text) =>
         editPublishedArticle(author, id, {
@@ -514,7 +554,7 @@ describe("at the same time", () => {
           category: "ACCESS",
           body: text,
           reason: `Cambio ${text}`,
-          expectedVersion: "1",
+          expectedRevision: String(revision),
         }),
       ),
     );
@@ -563,6 +603,62 @@ describe("at the same time", () => {
       select: { key: true },
     });
     expect(new Set(keys.map((row) => row.key)).size).toBe(4);
+  });
+
+  it("publishing a draft twice with different texts never drops one in silence", async () => {
+    const author = await staffMember("SUPPORT");
+    const id = await article(author, { publish: false, body: "Base" });
+    const revision = String(await revisionOf(id));
+    const results = await Promise.all(
+      ["Texto de A", "Texto de B"].map((body) =>
+        publishDraft(author, id, {
+          title: "Restablecer el PIN",
+          category: "ACCESS",
+          body,
+          expectedRevision: revision,
+        }),
+      ),
+    );
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results).toContainEqual({ ok: false, formError: CHANGED });
+    expect(await db.kbArticleVersion.count({ where: { articleId: id } })).toBe(
+      1,
+    );
+    const published = (await db.kbArticle.findUniqueOrThrow({ where: { id } }))
+      .body;
+    expect(
+      await publishDraft(author, id, {
+        title: "Restablecer el PIN",
+        category: "ACCESS",
+        body: published === "Texto de A" ? "Texto de B" : "Texto de A",
+      }),
+    ).toEqual({ ok: false, formError: CHANGED });
+    expect(
+      await publishDraft(author, id, {
+        title: "Restablecer el PIN",
+        category: "ACCESS",
+        body: published,
+      }),
+    ).toMatchObject({ ok: true, repeated: true });
+  });
+
+  it("two saves of the same draft: one wins, the other is told", async () => {
+    const author = await staffMember("ADMIN");
+    const id = await article(author, { publish: false, body: "Base" });
+    const revision = String(await revisionOf(id));
+    const results = await Promise.all(
+      ["Borrador A", "Borrador B"].map((body) =>
+        saveDraft(author, id, {
+          title: "Restablecer el PIN",
+          category: "ACCESS",
+          body,
+          expectedRevision: revision,
+        }),
+      ),
+    );
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results).toContainEqual({ ok: false, formError: CHANGED });
+    expect(await revisionOf(id)).toBe(Number(revision) + 1);
   });
 
   it("linking the same article twice at once leaves one link", async () => {

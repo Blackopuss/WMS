@@ -10,5 +10,12 @@ export function isInternalHref(value: unknown): value is string {
   if (value.length === 0 || value.length > 300) return false;
   if (!value.startsWith("/")) return false;
   if (value.startsWith("//") || value.startsWith("/\\")) return false;
-  return /^\/[A-Za-z0-9\-._~/?=&%#+]*$/.test(value) && !value.includes(":");
+  if (!/^\/[A-Za-z0-9\-._~/?=&%#+]*$/.test(value) || value.includes(":")) {
+    return false;
+  }
+  const path = value.split(/[?#]/, 1)[0]!;
+  if (path.split("/").some((segment) => segment === "." || segment === "..")) {
+    return false;
+  }
+  return !/%(2f|5c)/i.test(value);
 }

@@ -71,7 +71,7 @@ export default async function SoporteTicketInternoPage({
     typeof query.articulo === "string" ? query.articulo.slice(0, 100) : "";
   const linkedIds = new Set(links.map((link) => link.articleId));
   const found =
-    readsKb && manages && articleSearch
+    readsKb && manages && open && articleSearch
       ? (await searchArticles(staff.userId, articleSearch, 8)).filter(
           (article) => !linkedIds.has(article.id),
         )
@@ -217,7 +217,7 @@ export default async function SoporteTicketInternoPage({
                       {formatDateTime(link.linkedAt)}
                     </span>
                   </span>
-                  {manages && (
+                  {manages && open && (
                     <TicketArticleButton
                       label="Desligar"
                       action={unlinkTicketArticleAction.bind(
@@ -231,7 +231,7 @@ export default async function SoporteTicketInternoPage({
               ))}
             </ul>
           )}
-          {manages && (
+          {manages && open && (
             <>
               <Form
                 action={`/interno/soporte/${ticket.id}`}
