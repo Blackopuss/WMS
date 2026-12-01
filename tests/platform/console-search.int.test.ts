@@ -4,6 +4,7 @@ import { newId } from "@/lib";
 import { moduleRegistry } from "@/modules/registry";
 import {
   createDemoCompany,
+  listCompaniesForStaff,
   searchCompaniesForStaff,
   searchDemosForStaff,
 } from "@/platform/billing";
@@ -222,6 +223,18 @@ describe("companies", () => {
     }
   });
 
+  it("«Ver todos» opens a list that searches the same words", async () => {
+    const result = await search("VIEWER", `consola alfa ${stamp}`);
+    const group = result.groups.find(
+      (each) => each.kind === "console.companies",
+    );
+    expect(group?.hits.map((hit) => hit.id)).toEqual([alpha.organizationId]);
+    const listed = await listCompaniesForStaff(staff.VIEWER, {
+      search: `consola alfa ${stamp}`,
+    });
+    expect(listed.rows.map((row) => row.id)).toEqual([alpha.organizationId]);
+  });
+
   it("an exact id or exact name opens the company", async () => {
     expect((await search("VIEWER", alpha.organizationId)).open).toBe(
       `/interno/empresas/${alpha.organizationId}`,
@@ -285,6 +298,17 @@ describe("tickets", () => {
       betaTicket,
     ]);
     expect(result.open).toBeNull();
+  });
+
+  it("does not search subjects with fewer than three characters", async () => {
+    expect(hitsOf(await search("SUPPORT", "Et"), "console.tickets")).toEqual(
+      [],
+    );
+    expect(
+      hitsOf(await search("SUPPORT", `Eti ${stamp}`), "console.tickets").map(
+        (hit) => hit.id,
+      ),
+    ).toEqual([alphaTicket]);
   });
 
   it("the subject is not a wildcard pattern either", async () => {

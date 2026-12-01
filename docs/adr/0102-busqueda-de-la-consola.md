@@ -78,7 +78,7 @@ recibe. El servicio de tickets recibe el número ya leído con
 | Grupo | Permiso | Busca | Muestra | Abre |
 | --- | --- | --- | --- | --- |
 | Empresas | `console.company.read` | cada palabra en el nombre; el identificador exacto; con `console.company.contact.read`, además el correo del titular (cada palabra o exacto) | nombre y «Demostración» si lo es; con el permiso de contacto, el correo del titular | `/interno/empresas/<id>` |
-| Tickets | `console.ticket.read` | número `TK-…` completo o a medias (de todas las empresas: el mismo número existe en varias y se lista cada uno con su empresa); si no es número, cada palabra en el asunto | «TK-0012 · asunto» y «empresa · estado» | `/interno/soporte/<id>` |
+| Tickets | `console.ticket.read` | número `TK-…` completo o a medias (de todas las empresas: el mismo número existe en varias y se lista cada uno con su empresa); si no es número y tiene al menos 3 caracteres, cada palabra en el asunto | «TK-0012 · asunto» y «empresa · estado» | `/interno/soporte/<id>` |
 | Demostraciones | `console.demo.read` | cada palabra en el nombre de la empresa | nombre y estado de la preparación | `/interno/demostraciones/<id>` |
 
 Topes: 8 empresas, 8 tickets, 5 demostraciones. Orden: lo exacto primero;
@@ -126,11 +126,24 @@ existe en dos empresas da dos resultados y no abre nada.
 
 Una consulta para comprobar al personal, y por cada fuente que corre una para
 volver a comprobar el permiso y una (dos para un número de ticket: el exacto
-y los que empiezan igual) para leer, siempre acotada por su tope (las listas no cuentan filas). Índice nuevo
-`support_ticket(number, createdAt)` (migración `20261201160000_wms111_ticket_number`,
-de expansión): el número se busca en todas las empresas y los índices que ya
-había empiezan por `organizationId`. El nombre de una empresa se busca con
-`contains`, que recorre la tabla de empresas, como la lista de Empresas.
+y los que empiezan igual) para leer, siempre acotada por su tope (las listas no cuentan filas). Dos índices nuevos en `support_ticket`
+(migración `20261201160000_wms111_ticket_number`, de expansión):
+`(number, createdAt)`, porque el número se busca en todas las empresas y los
+índices que ya había empiezan por `organizationId`; y `(createdAt, id)`, para
+que «TK» sin dígitos (todos los tickets, los más recientes primero) lea el
+índice hacia atrás y se detenga en el tope en lugar de ordenar toda la tabla.
+El asunto solo se busca si no es un número y lo escrito tiene al menos 3
+caracteres (`TICKET_SUBJECT_MIN`); sigue siendo un `contains` que puede
+recorrer la tabla, con el mismo orden por `(createdAt, id)` y el tope, como
+la lista de tickets. El nombre de una empresa se busca con `contains`, que
+recorre la tabla de empresas, como la lista de Empresas.
+
+«Ver todos» de Empresas lleva a `/interno/empresas?q=…` con las mismas
+palabras, y esa lista busca palabra por palabra (hasta 6, cada una en el
+nombre o, con permiso de contacto, en el correo del titular), igual que la
+consola: la lista muestra lo mismo que anunció la búsqueda. Antes la lista
+buscaba la frase completa como un solo `contains`.
+
 `tests/platform/console-search.int.test.ts` cuenta las sentencias de su
 propio proceso (evento `query` de Prisma con `WMS_QUERY_EVENTS=1`) y fija un
 máximo: 11 para un texto y 13 para un número de ticket (medido).

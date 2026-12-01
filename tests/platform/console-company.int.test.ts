@@ -244,6 +244,19 @@ describe("list filters, order and export (WMS-106)", () => {
     ]);
   });
 
+  it("searches word by word, in any order, as the console search does", async () => {
+    const tag = `Palabras ${stamp}`;
+    const { org } = await company(`${tag} Norte Industrial`);
+    await company(`${tag} Sur`);
+    const result = await listCompaniesForStaff(admin, {
+      search: `industrial ${stamp} norte`,
+    });
+    expect(result.rows.map((row) => row.id)).toEqual([org]);
+    expect(
+      (await listCompaniesForStaff(admin, { search: `${tag} Oeste` })).total,
+    ).toBe(0);
+  });
+
   it("treats %, _ and backslash in the search as text", async () => {
     await company(`Literal ${stamp} 100%`);
     const percent = await listCompaniesForStaff(admin, {

@@ -113,25 +113,32 @@ export type CompanyListOptions = {
 
 const literal = (term: string) => term.replace(/[\\%_]/g, "\\$&");
 
+const COMPANY_SEARCH_WORDS = 6;
+
 function companyListWhere(
   options: CompanyListOptions,
   seesContact: boolean,
   now: Date,
 ) {
-  const text = literal((options.search ?? "").trim().slice(0, 120));
+  const words = (options.search ?? "")
+    .slice(0, 120)
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, COMPANY_SEARCH_WORDS)
+    .map(literal);
   const moduleId = options.module ? String(options.module).slice(0, 40) : null;
   return {
     AND: [
-      text
-        ? seesContact
+      ...words.map((word) =>
+        seesContact
           ? {
               OR: [
-                { name: { contains: text } },
-                { owner: { email: { contains: text.toLowerCase() } } },
+                { name: { contains: word } },
+                { owner: { email: { contains: word.toLowerCase() } } },
               ],
             }
-          : { name: { contains: text } }
-        : {},
+          : { name: { contains: word } },
+      ),
       options.state ? companyStateWhere(options.state, now) : {},
       moduleId
         ? {
