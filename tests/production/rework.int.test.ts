@@ -11,6 +11,7 @@ import {
   closeProductionOrder,
   createReworkOrder,
   getProductionOrder,
+  getReportPreview,
   getReworkDraft,
   listReworkSources,
   releaseProductionOrder,
@@ -29,8 +30,10 @@ import {
   company,
   linesOf,
   member,
+  order,
   place,
   product,
+  recipe,
   setting,
 } from "../setup/production";
 
@@ -44,7 +47,12 @@ async function enterAt(
   productId: string,
   locationId: string,
   quantity: string,
-  extra: { unitCost?: string; serials?: string; lotCode?: string } = {},
+  extra: {
+    unitCost?: string;
+    serials?: string;
+    lotCode?: string;
+    lotExpiresOn?: string;
+  } = {},
 ) {
   const entered = await registerEntry(actor, {
     productId,
@@ -117,7 +125,6 @@ const heldOf = async (lineId: string) =>
     status: row.status,
   }));
 
-/** A chair with 4 pieces in repair (cost 100) and springs as spare parts (cost 5). */
 async function bench() {
   const { owner, facilityId } = await company();
   await setting(owner, "production.report.photo", "optional");
@@ -540,10 +547,14 @@ describe("rework orders (WMS-29B)", () => {
   it("restores what is rejected by lot into a lot of its report", async () => {
     const at = await bench();
     const { owner } = at;
-    const table = await product(owner, "Mesa", { tracking: "LOT" });
+    const table = await product(owner, "Mesa", {
+      tracking: "LOT",
+      lotExpiry: "OPTIONAL",
+    });
     await enterAt(owner, table, at.shelf, "5", {
       unitCost: "50",
       lotCode: "L-7",
+      lotExpiresOn: "2030-06-15",
     });
     const lot = await db.lot.findFirstOrThrow({ where: { productId: table } });
     const sent = await toState(owner, {
@@ -569,6 +580,8 @@ describe("rework orders (WMS-29B)", () => {
     });
     if (!made.ok) throw new Error(JSON.stringify(made));
     expect((await releaseProductionOrder(owner, made.orderId)).ok).toBe(true);
+    const preview = await getReportPreview(owner, made.orderId);
+    expect(preview?.outputs[0]?.defaultExpiry).toBe("2030-06-15");
     const done = await reportProduction(owner, made.orderId, {
       good: "2",
       idempotencyKey: key(),
@@ -581,6 +594,46 @@ describe("rework orders (WMS-29B)", () => {
     expect(made_.lot?.code).not.toBe("L-7");
     expect(await valueOf(table)).toBe("250");
     await balanced(owner.organizationId);
+  });
+
+  it("the base keeps a state to restore from in rework orders only", async () => {
+    const at = await bench();
+    const { owner } = at;
+    const made = await rework(owner, {
+      source: sourceKey(at.chair, at.repair, "REPAIR"),
+      quantity: "1",
+      area: at.area,
+    });
+    if (!made.ok) throw new Error(JSON.stringify(made));
+    const saved = await db.productionOrder.findFirstOrThrow({
+      where: { id: made.orderId },
+    });
+    expect(saved.kind).toBe("REWORK");
+    await expect(
+      db.productionOrder.update({
+        where: { id: made.orderId },
+        data: { kind: "PRODUCTION" },
+      }),
+    ).rejects.toThrow();
+    const kit = await product(owner, "Kit");
+    await recipe(owner, kit, [[at.spring, "1"]]);
+    const normal = await order(owner, kit, at.area, "1");
+    await expect(
+      db.productionOrderLine.create({
+        data: {
+          id: newId(),
+          organizationId: owner.organizationId,
+          orderId: normal,
+          lineNumber: 9,
+          productId: at.chair,
+          quantity: "1",
+          unitCode: "piece",
+          recipeQuantity: "1",
+          sourceStatus: "REPAIR",
+          sourceLocationId: at.repair,
+        },
+      }),
+    ).rejects.toThrow(/only a rework order/);
   });
 
   it("what is out of reach does not exist, nor what is of another company", async () => {

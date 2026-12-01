@@ -130,9 +130,13 @@ apartarse para pedidos), acomodo y «Se guardó».
 Lo que se restaura sale al costo promedio del producto (el valor cubre todos
 los estados, ADR 0033) y los repuestos a su costo promedio; lo restaurado
 entra con la suma de los dos (ADR 0087, sección «Costo», sin cambios). Como
-sale y entra el mismo producto, **el valor del producto sube exactamente lo
-que valen los repuestos** («su valor se suma al de lo restaurado»). Sin
-repuestos el valor no cambia. Un repuesto sin costo sale sin costo y no
+sale y entra el mismo producto, cuando el producto tiene costo **su valor
+sube exactamente lo que valen los repuestos** («su valor se suma al de lo
+restaurado»); sin repuestos el valor no cambia. **Si el producto que se
+restaura no tiene costo conocido** y ningún repuesto lo tiene, lo restaurado
+entra sin costo y toma el promedio vigente (ADR 0031); si solo los repuestos
+tienen costo, lo restaurado entra con el valor de los repuestos (WMS-92) y
+ese valor se reparte en el promedio de todas las piezas del producto. Un repuesto sin costo sale sin costo y no
 agrega nada (WMS-92). Costos solo para `inventory.cost.read`.
 
 ## Candados
@@ -189,6 +193,19 @@ Migración `20261201200000_wms29b_rework_orders` (de expansión):
 - Tabla `production_order_line_unit` (de empresa, en `TENANT_MODELS`): las
   series de lo que se restaura; solo cambia mientras la orden es borrador.
 
+Migración `20261201200100_wms29b_rework_production_rule`: el disparador
+`stock_movement_line_production_rule` admite salidas desde `REPAIR`,
+`DAMAGED` o `REJECTED` en un movimiento `PRODUCTION` (lo que entra sigue
+siendo solo en inspección).
+
+Migración `20261201200200_wms29b_rework_line_rule` (revisión
+independiente): disparador `production_order_line_rework_source`, que
+rechaza una línea con `sourceStatus` en una orden que no es de reproceso.
+Lee la fila de `production_order`, igual que el disparador de borrador que
+ya existía en la misma tabla: todo servicio que escribe líneas ya tiene esa
+orden bloqueada (o recién creada en su transacción), así que no agrega un
+candado fuera del orden global (regla de WMS-82).
+
 ## Decisiones que el fundador puede cambiar
 
 1. Lo restaurado entra en inspección y lo libera la verificación, aunque la
@@ -202,6 +219,10 @@ Migración `20261201200000_wms29b_rework_orders` (de expansión):
    repuestos siguen `production.materials.mode`.
 6. Lo que se restaura no se merma desde la orden.
 7. Hasta 20 repuestos por orden.
+8. Lo restaurado de un producto por lote entra en un **lote nuevo** del
+   reporte (como todo lo producido), no en su lote de origen. Su caducidad
+   se escribe al reportar; el formulario propone por omisión la del lote de
+   origen y quien reporta puede cambiarla.
 
 ## Pendiente
 

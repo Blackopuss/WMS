@@ -1384,10 +1384,6 @@ async function checkStillValid(
   }
 }
 
-/**
- * WMS-29B (ADR 0107): where a rework order takes what it restores is still
- * a location of its warehouse, active and in reach of who releases it.
- */
 async function checkReworkSource(
   tx: Tx,
   userId: string,
@@ -1699,13 +1695,11 @@ export type ProductionOrderView = ProductionOrderSummary & {
     /** The version in force today, when it is not the one copied. */
     currentText: string | null;
   } | null;
-  /** WMS-29B: where a rework order takes what it restores. */
   source: {
     lineId: string;
     status: string;
     statusLabel: string;
     locationId: string;
-    /** Null when the location is out of the person's scope. */
     placeText: string | null;
     lotId: string | null;
     lotCode: string | null;

@@ -114,11 +114,6 @@ async function sourceWhere(client: Client, userId: string) {
   };
 }
 
-/**
- * What can be restored with a rework order: stock in repair, damaged or
- * rejected of the warehouse the person works in and inside their scope,
- * with what no document holds.
- */
 export async function listReworkSources(
   actor: ProductionActor,
   filter: { q?: string; page?: number; key?: string } = {},
@@ -231,9 +226,6 @@ type Part = { productId: string; quantity: Decimal; unitCode: string };
 
 const partLine = /^(\S+)\s+(\S+)$/;
 
-/**
- * The spare parts, one per line: «<clave o código de barras> <cantidad>».
- */
 async function readParts(
   tx: Tx,
   input: unknown,
@@ -338,11 +330,6 @@ type CheckedSource = {
   unitIds: string[];
 };
 
-/**
- * What is restored, checked against what is there today: a location of
- * the order's warehouse in reach, a state of repair, damaged or rejected,
- * its lot, its serials, and enough that no document holds.
- */
 async function checkSource(
   tx: Tx,
   userId: string,
@@ -594,11 +581,6 @@ async function readInput(actor: ProductionActor, input: ReworkOrderInput) {
   return { ok: true as const, header: header.data };
 }
 
-/**
- * «Nueva orden de reproceso» (WMS-29B, ADR 0107): a draft in the warehouse
- * the person works in that restores stock in repair, damaged or rejected,
- * with its spare parts. It sets nothing aside nor holds anything.
- */
 export async function createReworkOrder(
   actor: ProductionActor,
   input: ReworkOrderInput,
@@ -680,11 +662,6 @@ export async function createReworkOrder(
   });
 }
 
-/**
- * Saves a rework draft entirely again: what is restored (the same
- * product), its spare parts, the area, the day, the priority, the notes
- * and the people.
- */
 export async function updateReworkOrder(
   actor: ProductionActor,
   orderId: string,
@@ -776,7 +753,6 @@ export type ReworkDraft = {
   };
 };
 
-/** A rework draft as its form shows it; null when it is not one for them. */
 export async function getReworkDraft(
   actor: ProductionActor,
   orderId: string,

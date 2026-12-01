@@ -50,9 +50,7 @@ export type MaterialTake = {
   reservations: { id: string; quantity: Decimal }[];
   /** Out of `quantity`, how much was set aside for the order. */
   reserved: Decimal;
-  /** What a rework order restores leaves from its state, not available. */
   status?: ReworkSourceStatus;
-  /** The holds of the order line this take lets go of. */
   holds?: { id: string; quantity: Decimal; unitIds: string[] }[];
 };
 
@@ -999,11 +997,6 @@ export async function reverseProduction(
   input: {
     movementId: string;
     reason: string;
-    /**
-     * Per line of the movement: set aside again for this order line (held
-     * again, with `sourceText`, when the line left a state that is not
-     * available: what a rework order restores).
-     */
     rereserve: {
       movementLineId: string;
       sourceId: string;

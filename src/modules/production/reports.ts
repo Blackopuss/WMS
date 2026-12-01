@@ -201,6 +201,7 @@ const ORDER_SELECT = {
       unitCode: true,
       recipeQuantity: true,
       sourceStatus: true,
+      sourceLot: { select: { expiresOn: true } },
       product: {
         select: {
           name: true,
@@ -1431,11 +1432,9 @@ export type ReportPreview = {
   fitsText: string | null;
   photoMode: "off" | "optional" | "required";
   mayReport: boolean;
-  /** WMS-29B: a rework order (no bad pieces; the serials come back). */
   rework: boolean;
   materials: {
     lineId: string;
-    /** What a rework order restores (not a spare part). */
     restores: boolean;
     productName: string;
     unitCode: string;
@@ -1449,6 +1448,7 @@ export type ReportPreview = {
     bySerial: boolean;
     /** «NONE», «OPTIONAL», «REQUIRED» for a product by lot; null otherwise. */
     lotExpiry: string | null;
+    defaultExpiry: string | null;
   }[];
 };
 
@@ -1554,6 +1554,13 @@ async function previewOf(
       bySerial: output.product.tracking === "SERIAL",
       lotExpiry:
         output.product.tracking === "LOT" ? output.product.lotExpiry : null,
+      defaultExpiry:
+        order.kind === "REWORK" && output.product.tracking === "LOT"
+          ? (order.lines
+              .find((line) => line.sourceStatus !== null)
+              ?.sourceLot?.expiresOn?.toISOString()
+              .slice(0, 10) ?? null)
+          : null,
     })),
   };
 }

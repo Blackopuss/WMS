@@ -1467,6 +1467,7 @@ async function decisionOf(
         where: {
           productId: row.productId,
           facilityId: row.facilityId,
+          kind: "PRODUCTION",
           status: { in: [...OPEN_PRODUCTION_STATUSES] },
           ...(limited ? { area: scoped } : {}),
         },

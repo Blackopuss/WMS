@@ -213,7 +213,9 @@ export function ReportForm({
                     type="date"
                     name={`expiry:${output.outputId}`}
                     defaultValue={
-                      state.values.outputExpiry[output.outputId] ?? ""
+                      state.values.outputExpiry[output.outputId] ??
+                      output.defaultExpiry ??
+                      ""
                     }
                     className="max-w-56"
                   />
