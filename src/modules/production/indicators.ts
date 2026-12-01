@@ -139,6 +139,7 @@ type ClosedOrder = {
   releasedAt: Date | null;
   startedAt: Date | null;
   closedAt: Date | null;
+  recipeVersion: { baseQuantity: { toString(): string } };
 };
 
 async function headlineOf(
@@ -165,6 +166,7 @@ async function headlineOf(
         releasedAt: true,
         startedAt: true,
         closedAt: true,
+        recipeVersion: { select: { baseQuantity: true } },
       },
     }),
     client.productionOrder.count({
@@ -371,8 +373,7 @@ export async function getProductionIndicators(
             id: true,
             orderId: true,
             productId: true,
-            quantity: true,
-            unitCode: true,
+            recipeQuantity: true,
           },
         })
       : [],
@@ -518,7 +519,7 @@ export async function getProductionIndicators(
           value && at.good.greaterThan(0)
             ? formatValue(value.value.dividedBy(at.good).toFixed(6))
             : null;
-        row.costUnknown = value?.unknown ?? true;
+        row.costUnknown = value?.unknown ?? false;
       }
       return row;
     },
@@ -585,11 +586,12 @@ export async function getProductionIndicators(
   const usage = new Map<string, { recipe: Decimal; used: Decimal }>();
   for (const line of closedLines) {
     const order = closedOf.get(line.orderId);
-    if (!order || !num(order.quantity).greaterThan(0)) continue;
+    const base = order ? num(order.recipeVersion.baseQuantity) : dec(0);
+    if (!order || !base.greaterThan(0)) continue;
     const good = current.good.get(order.id) ?? dec(0);
     const at = usage.get(line.productId) ?? { recipe: dec(0), used: dec(0) };
     at.recipe = at.recipe.plus(
-      num(line.quantity).times(good).dividedBy(num(order.quantity)),
+      num(line.recipeQuantity).times(good).dividedBy(base),
     );
     at.used = at.used
       .plus(consumedLine.get(line.id) ?? dec(0))
@@ -608,12 +610,10 @@ export async function getProductionIndicators(
         ? at.recipe.times(100).dividedBy(at.used).toFixed(1)
         : null,
     }));
-  const usedOf = new Map(
-    [...usage.entries()].map(([id, at]) => [id, at.used.toNumber()]),
-  );
+  const usedOf = (id: string) => usage.get(id)?.used ?? dec(0);
   materialRows.sort(
     (a, b) =>
-      (usedOf.get(b.productId) ?? 0) - (usedOf.get(a.productId) ?? 0) ||
+      usedOf(b.productId).comparedTo(usedOf(a.productId)) ||
       a.name.localeCompare(b.name, "es"),
   );
 

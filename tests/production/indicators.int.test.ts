@@ -256,6 +256,35 @@ describe("getProductionIndicators (WMS-33, ADR 0106)", () => {
     expect(kpi.scrapValue).toBe("$6.00");
   }, 120_000);
 
+  it("measures material against the exact recipe, not the order line rounded to the step", async () => {
+    const { owner, area, shelf } = await shop();
+    const bowl = await product(owner, "Tazón");
+    const clay = await product(owner, "Barro");
+    await recipe(owner, bowl, [[clay, "1"]], "3");
+    await stock(owner, clay, shelf, "50", "3");
+    const id = await openOrder(owner, bowl, area, "10");
+    await report(owner, id, "5", "5");
+    const closed = await closeProductionOrder(owner, id, "Salieron malas");
+    if (!closed.ok) throw new Error(JSON.stringify(closed));
+
+    const kpi = await getProductionIndicators(owner, { preset: "7" });
+    expect(kpi.materials).toEqual([
+      expect.objectContaining({
+        productId: clay,
+        recipeText: "1.667 piezas",
+        usedText: "4 piezas",
+        yieldShare: "41.7",
+      }),
+    ]);
+    expect(kpi.products).toEqual([
+      expect.objectContaining({
+        productId: bowl,
+        yieldShare: "50.0",
+        costUnknown: false,
+      }),
+    ]);
+  }, 120_000);
+
   it("compares with the period before", async () => {
     const { owner } = await scenario();
     const later = await getProductionIndicators(owner, {

@@ -233,7 +233,7 @@ orden, `/produccion/[id]/reportar`, `/produccion/[id]/merma`,
 `/configuracion/lotes-de-produccion`. Cierre (WMS-31):
 `/produccion/[id]/cerrar` (conciliación y «Cerrar orden»; con la orden
 cerrada, el resumen del cierre). Indicadores (WMS-33):
-`/produccion/indicadores`, enlace «Indicadores» bajo el título de
+`/produccion/indicadores`, enlace «Indicadores de producción» bajo el título de
 Producción (no es sección del menú).
 
 ## Indicadores (WMS-33, ADR 0106)

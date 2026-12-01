@@ -28,8 +28,8 @@ migraciones; todo se deriva en la consulta, como WMS-32.
    módulos). El Operario no los ve; Almacén y Supervisor de almacén tampoco
    (ven los de almacén).
 2. **Dónde:** sin sección nueva en el menú (KISS). Producción ›
-   «Indicadores» (`/produccion/indicadores`, enlace en la fila bajo el
-   título de Producción) y Calidad › «Indicadores de calidad»
+   «Indicadores de producción» (`/produccion/indicadores`, enlace con ese
+   nombre en la fila bajo el título de Producción) y Calidad › «Indicadores de calidad»
    (`/calidad/indicadores`, enlace en Producción y en «Verificaciones»).
    Cada pantalla enlaza a la otra si la persona la puede ver.
 3. **Qué hace:** elige periodo (7, 30 o 90 días, este mes, mes anterior o
@@ -110,13 +110,19 @@ Todo lo de esta sección es del lugar de producción y del periodo.
    registrada.
 7. **Material real contra receta:** de las órdenes cerradas en el periodo
    (las mismas del punto 1), por material: lo que la receta pide para las
-   buenas (`cantidad de la línea de la orden × buenas ÷ cantidad de la
-   orden`, exacto, sin redondear al paso), lo usado de verdad (consumido en
+   buenas (`cantidad del material en la receta (recipeQuantity de la línea)
+   × buenas ÷ para cuánto es la receta (baseQuantity de la versión de la
+   orden)`, exacto, sin redondear al paso; la cantidad de la línea de la
+   orden ya viene redondeada al paso y no se usa), lo usado de verdad (consumido en
    reportes no revertidos + merma de esa línea) y **rendimiento de
    material** = receta para las buenas ÷ usado, una decimal (100 % = se usó
    exactamente lo de la receta; menos de 100 %, se usó de más). Como el
-   reporte consume siempre la receta de buenas y malas, lo que baja el
-   rendimiento son las piezas malas y la merma. Las 20 filas con más usado.
+   reporte consume siempre la receta de buenas y malas redondeada al paso,
+   lo que baja el rendimiento son las piezas malas, la merma y el redondeo
+   (receta de 1 por cada 3, orden de 10, 5 buenas y 5 malas: la receta pide
+   1.667 para las buenas, se consumen 4, rendimiento 41.7 %). Se ordena
+   por lo usado, con decimales exactos. Una línea de salida sin costo
+   marca la fila «Algo entró sin costo»; un reporte solo de malas no. Las 20 filas con más usado.
 8. **Por área:** áreas del alcance con órdenes cerradas, reportes o merma
    en el periodo: órdenes cerradas, reportes, registros de merma y mediana
    de liberación a cierre. Solo conteos: no se suman cantidades de
@@ -173,6 +179,11 @@ STATUS`) y fija un tope.
   módulo, con su permiso de exportar).
 - **Tiempos por etapa de proceso** (motor de procesos, ADR 0069): requieren
   leer `process_step` por documento; quedan para un paso propio.
+- **Componentes compartidos con Inventario:** las pantallas de producción y
+  calidad usan `src/components/kpi-blocks.tsx`; la pantalla de Indicadores
+  de almacén conserva sus propios bloques (`dashboard.tsx` y los de su
+  `page.tsx`) para no chocar con WMS-91, que la optimiza a la vez. Pasarla
+  a `kpi-blocks` queda como pendiente chico.
 - Filtros por producto o persona, rendimiento por persona, gráficas,
   costo de mano de obra (fuera de la primera versión, D1).
 

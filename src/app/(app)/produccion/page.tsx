@@ -126,7 +126,7 @@ export default async function ProduccionPage({
           )}
           {access.can("production.kpi.read") && (
             <Link href="/produccion/indicadores" className={linkClass}>
-              Indicadores
+              Indicadores de producción
             </Link>
           )}
           {seesQualityKpi && (
