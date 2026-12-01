@@ -109,7 +109,8 @@ plataforma con el rol ADMIN.
    almacen stress:company desactivar <id de empresa> <correo de personal ADMIN>
    ```
 
-   Desactiva las cuentas de prueba y cierra sus sesiones; no borra nada. Lo
+   Desactiva las cuentas de prueba, les pone una contraseña nueva que no se
+   imprime y cierra sus sesiones; no borra nada. Lo
    que hicieron (movimientos, tareas, bitácora) se queda en la empresa de
    prueba.
 

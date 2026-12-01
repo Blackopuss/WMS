@@ -39,11 +39,14 @@ dos órdenes:
   `team.load_test_member_added` por cuenta y bitácora de plataforma
   `console.load_test_company_created`, con el personal ADMIN como actor.
 - `desactivar <id de empresa> <correo de personal ADMIN>`. Solo actúa sobre
-  una empresa de demostración cuyo nombre empieza por «Prueba de carga»;
-  desactiva con `disableMember` (a nombre del titular) cada cuenta
-  `carga.…@carga.invalid` activa, sin borrar nada (cierra sus sesiones), y deja
+  una empresa de demostración cuyo nombre empieza por «Prueba de carga».
+  Desactiva con `disableMember` (a nombre del titular) cada cuenta
+  `carga.…@carga.invalid` activa, sin borrar nada, y además le pone a cada una
+  una contraseña nueva al azar que no se imprime y cierra todas sus sesiones,
+  de cualquier empresa: la contraseña impresa al crear, que queda en las
+  transcripciones de quien hizo la prueba, deja de servir. Deja
   `console.load_test_company_closed` en la bitácora de plataforma. Repetirlo
-  no hace nada.
+  vuelve a cambiar las contraseñas y no desactiva nada más.
 
 **Los correos son `@carga.invalid`, no `@example.test`.** `.invalid` nunca
 existe (RFC 2606) y `sendEmail` lo rechaza antes de hablar con el servidor
@@ -52,8 +55,22 @@ desde un dispositivo nuevo (WMS-68) que provoca la prueba fallan en el
 servidor, sin mandar nada a la cuenta de correo real ni provocar rebotes hacia
 el remitente.
 
+Las altas de las cuentas se escriben fuera de `withTeamChange`, como lo hace
+`join` al aceptar una invitación (`invitation-accept.ts`): en una sola
+transacción con el candado de la empresa (`lockOrganization`), la revisión de
+asientos (`assertSeatAvailable`) por cada persona y los roles revisados antes
+con `checkInvitationRoles` como si los diera el titular. `withTeamChange` es
+para cambiar a alguien que ya es miembro; aquí todavía no existe.
+
 La lógica vive en `src/platform/billing/load-test.ts`, fuera de `index.ts`: la
 app no la puede llamar; solo el comando y sus pruebas.
+
+Con `.invalid`, `sendEmail` lanza un error común, no `InvalidEmailError`, y
+cada alerta de acceso se intenta 5 veces antes de quedar «No se pudo enviar».
+Se deja así: las pruebas de órdenes de compra, alertas de acceso y avisos usan
+`.invalid` justamente como un servidor que no responde para probar los
+reintentos, y cambiarlo las rompería; cada intento falla en el mismo proceso,
+sin red, y no cuesta nada medible.
 
 ## Consecuencias
 
@@ -65,6 +82,12 @@ app no la puede llamar; solo el comando y sus pruebas.
 - Si el comando falla a la mitad (por ejemplo, después de crear la cuenta
   titular), lo creado se queda; se corre otra vez y nace otra empresa.
 - Riesgo aceptado: quien tenga la contraseña impresa entra a esas cuentas
-  hasta que se desactiven; por eso existe `desactivar` y se corre al terminar.
+  mientras dure la prueba; `desactivar` las desactiva y cambia su contraseña, y
+  se corre al terminar.
+- Riesgo aceptado, propio de un comando de servidor: como `staff add`, el
+  comando llama a los servicios sin pedir contraseña ni código de dos pasos.
+  Quien tenga una consola como la cuenta `almacen` firma la bitácora a nombre
+  del correo de personal ADMIN que escriba; el correo solo debe ser de
+  personal ADMIN activo.
 
 Pruebas en `tests/platform/stress-company.int.test.ts`.

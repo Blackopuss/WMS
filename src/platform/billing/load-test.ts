@@ -50,7 +50,12 @@ export type CreateLoadTestResult =
   | { ok: false; error: string };
 
 export type DisableLoadTestResult =
-  | { ok: true; disabled: string[]; alreadyDisabled: number }
+  | {
+      ok: true;
+      disabled: string[];
+      alreadyDisabled: number;
+      passwordsChanged: number;
+    }
   | { ok: false; error: string };
 
 const NOT_ADMIN =
@@ -332,6 +337,22 @@ export async function disableLoadTestCompany(
     }
     disabled.push(member.user.email);
   }
+  for (const member of members) {
+    const fresh = await prepareInvitedAccount({
+      name: "Cuenta de prueba de carga",
+      password: sharedPassword(),
+      acceptLegal: true,
+    });
+    if (!fresh.ok)
+      return { ok: false, error: "No se pudo cambiar la contraseña." };
+    await db.$transaction(async (tx) => {
+      await tx.account.updateMany({
+        where: { userId: member.userId, providerId: "credential" },
+        data: { password: fresh.passwordHash },
+      });
+      await tx.session.deleteMany({ where: { userId: member.userId } });
+    });
+  }
   await db.$transaction((tx) =>
     recordPlatformEvent(tx, {
       actorUserId: staffUserId,
@@ -341,8 +362,16 @@ export async function disableLoadTestCompany(
       organizationId: organization.id,
       target: { type: "organization", id: organization.id },
       reason: "Fin de la prueba de carga",
-      metadata: { desactivadas: disabled.length },
+      metadata: {
+        desactivadas: disabled.length,
+        contrasenasCambiadas: members.length,
+      },
     }),
   );
-  return { ok: true, disabled, alreadyDisabled };
+  return {
+    ok: true,
+    disabled,
+    alreadyDisabled,
+    passwordsChanged: members.length,
+  };
 }

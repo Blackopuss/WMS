@@ -7,6 +7,7 @@ import {
   createLoadTestCompany,
   disableLoadTestCompany,
 } from "@/platform/billing/load-test";
+import { verifyPassword } from "@/platform/auth/password";
 import { getEntitlements } from "@/platform/entitlements";
 import { db } from "@/server";
 
@@ -203,6 +204,30 @@ describe("stress:company desactivar", () => {
     if (!result.ok) throw new Error(result.error);
     companies.push(result.organizationId);
     const other = await snapshot(bystander);
+    const ids = result.people.map((person) => person.userId);
+    const passwordOf = async (userId: string) =>
+      (
+        await db.account.findFirstOrThrow({
+          where: { userId, providerId: "credential" },
+          select: { password: true },
+        })
+      ).password!;
+    for (const userId of ids) {
+      expect(
+        await verifyPassword({
+          hash: await passwordOf(userId),
+          password: result.password,
+        }),
+      ).toBe(true);
+      await db.session.create({
+        data: {
+          id: newId(),
+          userId,
+          token: `carga-${newId()}`,
+          expiresAt: new Date(Date.now() + 3_600_000),
+        },
+      });
+    }
 
     expect(
       await disableLoadTestCompany(result.organizationId, viewer.email),
@@ -219,7 +244,17 @@ describe("stress:company desactivar", () => {
       ok: true,
       disabled: result.people.map((person) => person.email),
       alreadyDisabled: 0,
+      passwordsChanged: 3,
     });
+    for (const userId of ids) {
+      expect(
+        await verifyPassword({
+          hash: await passwordOf(userId),
+          password: result.password,
+        }),
+      ).toBe(false);
+    }
+    expect(await db.session.count({ where: { userId: { in: ids } } })).toBe(0);
     const members = await db.membership.findMany({
       where: { organizationId: result.organizationId },
       select: { userId: true, status: true },
@@ -241,7 +276,12 @@ describe("stress:company desactivar", () => {
 
     expect(
       await disableLoadTestCompany(result.organizationId, admin.email),
-    ).toEqual({ ok: true, disabled: [], alreadyDisabled: 3 });
+    ).toEqual({
+      ok: true,
+      disabled: [],
+      alreadyDisabled: 3,
+      passwordsChanged: 3,
+    });
     expect(await snapshot(bystander)).toEqual(other);
   }, 60_000);
 });

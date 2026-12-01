@@ -64,6 +64,9 @@ async function main(): Promise<number> {
           : "."),
     );
     for (const email of result.disabled) console.log(`  ${email}`);
+    console.log(
+      `Se cambió la contraseña de ${result.passwordsChanged} cuentas y se cerraron todas sus sesiones: la contraseña impresa ya no sirve.`,
+    );
     return 0;
   }
   console.error(USAGE);
