@@ -52,6 +52,14 @@ import {
   type SupportTicketPriority,
   type SupportTicketStatus,
 } from "./states";
+import { isAtRisk, isBreached } from "./sla-rules";
+import {
+  SLA_SCAN_MAX,
+  measureTickets,
+  summarize,
+  type TicketSlaSummary,
+  type TicketSlaView,
+} from "./sla";
 import { namesOf } from "./tickets";
 
 export type StaffTicketResult = { ok: true; repeated?: true } | TicketFailure;
@@ -466,7 +474,25 @@ export type StaffTicketRow = {
   assigneeName: string | null;
   createdAt: Date;
   updatedAt: Date;
+  sla: TicketSlaSummary | null;
 };
+
+export type StaffSlaFilter = "breached";
+
+const SLA_TICKET_SELECT = {
+  id: true,
+  number: true,
+  subject: true,
+  priority: true,
+  status: true,
+  organizationId: true,
+  assignedStaffUserId: true,
+  createdAt: true,
+  updatedAt: true,
+  firstStaffResponseAt: true,
+  closedAt: true,
+  organization: { select: { name: true } },
+} as const;
 
 export async function listTicketsForStaff(
   viewerUserId: string,
@@ -475,16 +501,28 @@ export async function listTicketsForStaff(
     priority?: SupportTicketPriority | null;
     company?: string;
     page?: number;
+    sla?: StaffSlaFilter | null;
   } = {},
 ): Promise<{
   rows: StaffTicketRow[];
   total: number;
   page: number;
   pages: number;
+  seesSla: boolean;
+  truncated: boolean;
 }> {
   if (!(await assertStaffPermission(viewerUserId, "console.ticket.read"))) {
-    return { rows: [], total: 0, page: 1, pages: 1 };
+    return {
+      rows: [],
+      total: 0,
+      page: 1,
+      pages: 1,
+      seesSla: false,
+      truncated: false,
+    };
   }
+  const seesSla = await staffMay(viewerUserId, "console.sla.read");
+  const onlyBreached = seesSla && options.sla === "breached";
   const filter = options.filter ?? "open";
   const company = oneLine(options.company ?? "").slice(0, 120);
   const where = {
@@ -498,31 +536,66 @@ export async function listTicketsForStaff(
       ? { organization: { name: { contains: literal(company) } } }
       : {}),
   };
-  const total = await db.supportTicket.count({ where });
-  const pages = Math.max(1, Math.ceil(total / TICKETS_PAGE_SIZE));
   const requested = Math.floor(Number(options.page ?? 1));
-  const page = Math.min(
-    Math.max(1, Number.isFinite(requested) ? requested : 1),
-    pages,
-  );
-  const rows = await db.supportTicket.findMany({
-    where,
-    orderBy: [{ priority: "asc" }, { createdAt: "asc" }, { id: "asc" }],
-    skip: (page - 1) * TICKETS_PAGE_SIZE,
-    take: TICKETS_PAGE_SIZE,
-    select: {
-      id: true,
-      number: true,
-      subject: true,
-      priority: true,
-      status: true,
-      organizationId: true,
-      assignedStaffUserId: true,
-      createdAt: true,
-      updatedAt: true,
-      organization: { select: { name: true } },
-    },
-  });
+  const pick = (pages: number) =>
+    Math.min(Math.max(1, Number.isFinite(requested) ? requested : 1), pages);
+  const order = [
+    { priority: "asc" as const },
+    { createdAt: "asc" as const },
+    { id: "asc" as const },
+  ];
+  let total: number;
+  let page: number;
+  let pages: number;
+  let truncated = false;
+  let rows: Awaited<
+    ReturnType<
+      typeof db.supportTicket.findMany<{ select: typeof SLA_TICKET_SELECT }>
+    >
+  >;
+  let measured: Map<string, TicketSlaView | null>;
+  if (onlyBreached) {
+    const candidates =
+      filter === "CLOSED"
+        ? []
+        : await db.supportTicket.findMany({
+            where: {
+              ...where,
+              ...(filter === "open" || filter === "all"
+                ? { status: { in: OPEN_STATUSES } }
+                : {}),
+            },
+            orderBy: order,
+            take: SLA_SCAN_MAX + 1,
+            select: SLA_TICKET_SELECT,
+          });
+    truncated = candidates.length > SLA_SCAN_MAX;
+    const scanned = candidates.slice(0, SLA_SCAN_MAX);
+    measured = await measureTickets(scanned);
+    const breached = scanned.filter((row) => {
+      const sla = measured.get(row.id);
+      return sla ? isBreached(sla) : false;
+    });
+    total = breached.length;
+    pages = Math.max(1, Math.ceil(total / TICKETS_PAGE_SIZE));
+    page = pick(pages);
+    rows = breached.slice(
+      (page - 1) * TICKETS_PAGE_SIZE,
+      page * TICKETS_PAGE_SIZE,
+    );
+  } else {
+    total = await db.supportTicket.count({ where });
+    pages = Math.max(1, Math.ceil(total / TICKETS_PAGE_SIZE));
+    page = pick(pages);
+    rows = await db.supportTicket.findMany({
+      where,
+      orderBy: order,
+      skip: (page - 1) * TICKETS_PAGE_SIZE,
+      take: TICKETS_PAGE_SIZE,
+      select: SLA_TICKET_SELECT,
+    });
+    measured = seesSla ? await measureTickets(rows) : new Map();
+  }
   const names = await namesOf(
     rows.flatMap((row) =>
       row.assignedStaffUserId ? [row.assignedStaffUserId] : [],
@@ -532,6 +605,8 @@ export async function listTicketsForStaff(
     total,
     page,
     pages,
+    seesSla,
+    truncated,
     rows: rows.map((row) => ({
       id: row.id,
       numberText: formatTicketNumber(row.number),
@@ -545,7 +620,46 @@ export async function listTicketsForStaff(
         : null,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
+      sla: seesSla ? summarize(measured.get(row.id) ?? null) : null,
     })),
+  };
+}
+
+export async function countSlaAlerts(
+  viewerUserId: string,
+): Promise<{ breached: number; atRisk: number; truncated: boolean } | null> {
+  if (!(await assertStaffPermission(viewerUserId, "console.ticket.read"))) {
+    return null;
+  }
+  if (!(await staffMay(viewerUserId, "console.sla.read"))) return null;
+  const candidates = await db.supportTicket.findMany({
+    where: { status: { in: OPEN_STATUSES } },
+    orderBy: [{ priority: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+    take: SLA_SCAN_MAX + 1,
+    select: {
+      id: true,
+      organizationId: true,
+      priority: true,
+      status: true,
+      createdAt: true,
+      firstStaffResponseAt: true,
+      closedAt: true,
+    },
+  });
+  const scanned = candidates.slice(0, SLA_SCAN_MAX);
+  const measured = await measureTickets(scanned);
+  let breached = 0;
+  let atRisk = 0;
+  for (const ticket of scanned) {
+    const sla = measured.get(ticket.id);
+    if (!sla) continue;
+    if (isBreached(sla)) breached += 1;
+    else if (isAtRisk(sla)) atRisk += 1;
+  }
+  return {
+    breached,
+    atRisk,
+    truncated: candidates.length > SLA_SCAN_MAX,
   };
 }
 
@@ -619,6 +733,8 @@ export type StaffTicketDetail = {
   }[];
   totalMinutes: number;
   statusTargets: SupportTicketStatus[];
+  sla: TicketSlaView | null;
+  seesSla: boolean;
 };
 
 export async function getTicketForStaff(
@@ -699,6 +815,12 @@ export async function getTicketForStaff(
       select: { roles: { select: { role: true } } },
     }),
   ]);
+  const seesSla = await staffMay(viewerUserId, "console.sla.read");
+  const measured = seesSla
+    ? await measureTickets([
+        { ...ticket, organizationId: found.organizationId },
+      ])
+    : new Map<string, TicketSlaView | null>();
   const names = await namesOf([
     ticket.createdByUserId,
     ...(ticket.assignedStaffUserId ? [ticket.assignedStaffUserId] : []),
@@ -757,6 +879,8 @@ export async function getTicketForStaff(
     })),
     totalMinutes: time.reduce((sum, entry) => sum + entry.minutes, 0),
     statusTargets: staffTargetsFrom(ticket.status),
+    sla: measured.get(ticket.id) ?? null,
+    seesSla,
   };
 }
 

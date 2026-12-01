@@ -31,6 +31,15 @@ export default async function InternoLayout({
           },
         ]
       : []),
+    ...(staff.can("console.sla.read")
+      ? [
+          {
+            href: "/interno/soporte/sla",
+            label: "SLA",
+            icon: "sla" as const,
+          },
+        ]
+      : []),
     ...(staff.can("console.demo.read")
       ? [
           {
