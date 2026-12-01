@@ -2179,7 +2179,7 @@ De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
 | `createdAt` | `DateTime · DateTime(3)` | `now()` |  |
 
 - Únicas: (`organizationId`, `id`); (`organizationId`, `movementId`, `lineNumber`).
-- Índices: (`organizationId`, `productId`, `createdAt`); (`organizationId`, `locationId`, `createdAt`).
+- Índices: (`organizationId`, `productId`, `createdAt`); (`organizationId`, `locationId`, `createdAt`); (`organizationId`, `createdAt`).
 - Relaciones: `movement` → `StockMovement` por (`organizationId`, `movementId`) (al borrar: Restrict); `product` → `Product` por (`organizationId`, `productId`) (al borrar: Restrict); `location` → `Location` por (`organizationId`, `locationId`) (al borrar: Restrict); `lot` → `Lot` por (`organizationId`, `lotId`) (al borrar: Restrict); `capturedUnit` → `Unit` por `capturedUnitCode` (al borrar: Restrict); `presentation` → `ProductPresentation` por (`organizationId`, `productId`, `presentationId`) (al borrar: Restrict); `presentationVersion` → `PresentationVersion` por (`organizationId`, `presentationId`, `presentationVersionId`) (al borrar: Restrict); `unit` → `Unit` por `unitCode` (al borrar: Restrict).
 
 ### StockBalance · `stock_balance`
@@ -2201,7 +2201,7 @@ De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
 | `updatedAt` | `DateTime · DateTime(3)` |  | Prisma la actualiza en cada cambio |
 
 - Únicas: (`organizationId`, `id`); (`organizationId`, `productId`, `locationId`, `status`, `lotKey`).
-- Índices: (`organizationId`, `locationId`); (`organizationId`, `productId`, `status`).
+- Índices: (`organizationId`, `locationId`); (`organizationId`, `productId`, `status`); (`organizationId`, `status`, `locationId`).
 - Relaciones: `product` → `Product` por (`organizationId`, `productId`) (al borrar: Restrict); `location` → `Location` por (`organizationId`, `locationId`) (al borrar: Restrict); `lot` → `Lot` por (`organizationId`, `lotId`) (al borrar: Restrict).
 
 ### Lot · `lot`

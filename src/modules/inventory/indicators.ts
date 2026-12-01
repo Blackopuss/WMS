@@ -616,6 +616,7 @@ export async function getWarehouseIndicators(
     tasksPlaced,
     movementsByPerson,
     linesByLocation,
+    movedLately,
   ] = await Promise.all([
     periodHeadline(client, headlineContext),
     options.compare === false
@@ -712,6 +713,15 @@ export async function getWarehouseIndicators(
       },
       orderBy: { locationId: "asc" },
       _count: { _all: true },
+    }),
+    client.stockMovementLine.groupBy({
+      by: ["productId"],
+      where: {
+        createdAt: { gte: idleSince.range.gte },
+        location: place,
+        ...byProduct,
+      },
+      orderBy: { productId: "asc" },
     }),
   ]);
 
@@ -847,18 +857,6 @@ export async function getWarehouseIndicators(
   const stockIds = withStock
     .slice(0, KPI_IDLE_SCAN_MAX)
     .map((row) => row.productId);
-  const movedLately =
-    stockIds.length === 0
-      ? []
-      : await client.stockMovementLine.groupBy({
-          by: ["productId"],
-          where: {
-            productId: { in: stockIds },
-            createdAt: { gte: idleSince.range.gte },
-            location: place,
-          },
-          orderBy: { productId: "asc" },
-        });
   const moved = new Set(movedLately.map((row) => row.productId));
   const idleAll = stockIds.filter((id) => !moved.has(id));
   const idleProducts =

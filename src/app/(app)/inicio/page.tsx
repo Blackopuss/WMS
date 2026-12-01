@@ -117,48 +117,46 @@ export default async function InicioPage({
 
   // WMS-73: what the day has done so far, for who runs or supervises.
   const showSummary = inventory && access.can("inventory.summary.read");
-  const summary = showSummary ? await getDaySummary(actor) : null;
+  const summaryRead = showSummary ? getDaySummary(actor) : null;
   // WMS-34: what each person still has open, for the same people.
-  const openWork =
+  const openWorkRead =
     showSummary && access.can("inventory.task.read")
-      ? await listOpenWorkByPerson(actor)
+      ? listOpenWorkByPerson(actor)
       : null;
 
   // WMS-74: stages of processes count with the tasks (the same rule as
   // Tareas; who works no stage of a document it reads queries nothing).
-  const stages = worksProcessStages(
+  const stagesRead = worksProcessStages(
     (permission) => access.can(permission),
     (module) => access.moduleState(module),
     processDocuments,
   )
-    ? await countProcessWork(actor, processDocuments)
+    ? countProcessWork(actor, processDocuments)
     : { mine: 0, available: 0 };
-  const [low, movements, plan, firstSteps, tasks, incoming] = await Promise.all(
-    [
-      showLow ? listLowStock(actor) : null,
-      showMovements ? listRecentMovements(actor, { limit: SHOWN }) : null,
-      showPlan ? getPlanOverview(moduleRegistry, actor.organizationId) : null,
-      showGuide
-        ? getFirstSteps(actor, {
-            seesTeam: access.can("platform.team.read"),
-            changesSettings: access.can("platform.organization.update"),
-            whileSettingUp: true,
-          })
-        : null,
-      showTasks ? countMyTasks(actor) : null,
-      showIncoming ? listPurchaseOrders(actor, { toReceive: true }) : null,
-    ],
-  );
+  const firstReads = Promise.all([
+    showLow ? listLowStock(actor) : null,
+    showMovements ? listRecentMovements(actor, { limit: SHOWN }) : null,
+    showPlan ? getPlanOverview(moduleRegistry, actor.organizationId) : null,
+    showGuide
+      ? getFirstSteps(actor, {
+          seesTeam: access.can("platform.team.read"),
+          changesSettings: access.can("platform.organization.update"),
+          whileSettingUp: true,
+        })
+      : null,
+    showTasks ? countMyTasks(actor) : null,
+    showIncoming ? listPurchaseOrders(actor, { toReceive: true }) : null,
+  ]);
   // WMS-72: only for who sees stock and can put it away, and only if any.
-  const unplaced =
+  const unplacedRead =
     inventory &&
     access.can("inventory.stock.read") &&
     access.allows("inventory.transfer.create")
-      ? await countUnplacedStock(actor)
+      ? countUnplacedStock(actor)
       : 0;
   // WMS-30-0: what waits for inspection, for who decides or verifies it;
   // only if any.
-  const inspecting =
+  const inspectingRead =
     inventory &&
     access.can("inventory.stock.read") &&
     (access.allows("inventory.status.release") ||
@@ -167,65 +165,100 @@ export default async function InicioPage({
       access.allows("quality.inspection.create") ||
       (access.moduleState("quality") === "none" &&
         access.allows("production.output.verify")))
-      ? await countAwaitingInspection(actor)
+      ? countAwaitingInspection(actor)
       : 0;
   // WMS-21: lots with stock that expired or are about to; only if any.
-  const expiring =
+  const expiringRead =
     inventory && access.can("inventory.stock.read")
-      ? await countExpiringLots(actor)
+      ? countExpiringLots(actor)
       : 0;
   // WMS-15: orders waiting to be packed, for who packs, only if any.
-  const toPack =
+  const toPackRead =
     inventory &&
     access.can("inventory.outbound.read") &&
     access.allows("inventory.outbound.pack")
-      ? await countOrdersToPack(actor)
+      ? countOrdersToPack(actor)
       : 0;
   // WMS-16: orders ready to leave, for who dispatches, only if any.
-  const toShip =
+  const toShipRead =
     inventory &&
     access.can("inventory.shipment.read") &&
     access.allows("inventory.shipment.dispatch")
-      ? await countOrdersToShip(actor)
+      ? countOrdersToShip(actor)
       : 0;
   // WMS-17: customer returns still in inspection, for who decides them.
-  const toReview =
+  const toReviewRead =
     inventory &&
     access.can("inventory.customer_return.read") &&
     (access.allows("inventory.status.release") ||
       access.allows("inventory.status.change"))
-      ? await countReturnsToReview(actor)
+      ? countReturnsToReview(actor)
       : 0;
   // WMS-19: transfers on their way here, for who receives them.
-  const toReceive =
+  const toReceiveRead =
     inventory && access.allows("inventory.facility_transfer.receive")
-      ? await countTransfersToReceive(actor)
+      ? countTransfersToReceive(actor)
       : 0;
   // WMS-55: counts of today still to do, for who counts, only if any.
-  const toCount =
+  const toCountRead =
     inventory && access.allows("inventory.count.update")
-      ? await countTodayCounts(actor)
+      ? countTodayCounts(actor)
       : 0;
   // WMS-56: requests waiting for this person, only for who may decide one
   // and only if any (the service answers 0 to everyone else).
-  const toApprove = await countPendingApprovals(actor, approvalTypes);
+  const toApproveRead = countPendingApprovals(actor, approvalTypes);
   // WMS-57: requests that reached Compras, for who attends them, only if any.
-  const toAttend =
+  const toAttendRead =
     access.can("purchasing.request.read") &&
     access.allows("purchasing.order.create")
-      ? await countRequestsToAttend(actor)
+      ? countRequestsToAttend(actor)
       : 0;
   // WMS-39: incidents waiting, for who attends them, only if any.
-  const incidents =
+  const incidentsRead =
     moduleState === "active" && access.allows("inventory.incident.manage")
-      ? await countOpenIncidents(actor)
+      ? countOpenIncidents(actor)
       : 0;
   // WMS-42: equipment out of service or with maintenance due or near, for
   // who manages equipment, only if any.
-  const equipmentAttention =
+  const equipmentAttentionRead =
     moduleState === "active" && access.allows("inventory.equipment.manage")
-      ? await countEquipmentAttention(actor)
+      ? countEquipmentAttention(actor)
       : 0;
+  const [
+    summary,
+    openWork,
+    stages,
+    [low, movements, plan, firstSteps, tasks, incoming],
+    unplaced,
+    inspecting,
+    expiring,
+    toPack,
+    toShip,
+    toReview,
+    toReceive,
+    toCount,
+    toApprove,
+    toAttend,
+    incidents,
+    equipmentAttention,
+  ] = await Promise.all([
+    summaryRead,
+    openWorkRead,
+    stagesRead,
+    firstReads,
+    unplacedRead,
+    inspectingRead,
+    expiringRead,
+    toPackRead,
+    toShipRead,
+    toReviewRead,
+    toReceiveRead,
+    toCountRead,
+    toApproveRead,
+    toAttendRead,
+    incidentsRead,
+    equipmentAttentionRead,
+  ]);
   const canReport =
     moduleState === "active" && access.allows("inventory.incident.create");
   const executes = access.can("inventory.task.execute");

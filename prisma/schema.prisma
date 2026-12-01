@@ -1641,6 +1641,7 @@ model StockMovementLine {
   @@unique([organizationId, movementId, lineNumber])
   @@index([organizationId, productId, createdAt])
   @@index([organizationId, locationId, createdAt])
+  @@index([organizationId, createdAt])
   @@map("stock_movement_line")
 }
 
@@ -1672,6 +1673,7 @@ model StockBalance {
   @@unique([organizationId, productId, locationId, status, lotKey])
   @@index([organizationId, locationId])
   @@index([organizationId, productId, status])
+  @@index([organizationId, status, locationId])
   @@map("stock_balance")
 }
 
