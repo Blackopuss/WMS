@@ -101,7 +101,7 @@ afterAll(async () => {
 describe("recordManualPayment", () => {
   it("extends the plan from its end, with the exact amount and the audit", async () => {
     const { org } = await companyWithPlan(
-      new Date("2026-12-01T05:59:59.999Z"), // end of 30 Nov in Mexico
+      new Date("2030-12-01T05:59:59.999Z"), // end of 30 Nov in Mexico
     );
     const result = await recordManualPayment(
       staff,
@@ -114,10 +114,10 @@ describe("recordManualPayment", () => {
     );
     expect(result).toMatchObject({ ok: true });
     if (!result.ok) return;
-    expect(result.validUntil.toISOString()).toBe("2027-01-31T05:59:59.999Z");
+    expect(result.validUntil.toISOString()).toBe("2031-01-31T05:59:59.999Z");
     // Every right of the plan moved together.
     expect(new Set(await ends(org))).toEqual(
-      new Set(["2027-01-31T05:59:59.999Z"]),
+      new Set(["2031-01-31T05:59:59.999Z"]),
     );
 
     const row = await db.manualPayment.findUniqueOrThrow({
@@ -125,7 +125,7 @@ describe("recordManualPayment", () => {
     });
     expect(row.amount.toFixed(2)).toBe("12500.10");
     expect(row.reference).toMatch(/^MBANC0100\d+$/);
-    expect(row.validUntilBefore.toISOString()).toBe("2026-12-01T05:59:59.999Z");
+    expect(row.validUntilBefore.toISOString()).toBe("2030-12-01T05:59:59.999Z");
 
     const [entry] = await listAuditTrail(org);
     expect(entry).toMatchObject({
@@ -143,7 +143,7 @@ describe("recordManualPayment", () => {
         amount: "12500.10",
         months: 2,
         reference: row.reference,
-        validUntilAfter: "2027-01-31T05:59:59.999Z",
+        validUntilAfter: "2031-01-31T05:59:59.999Z",
       },
     });
   });
@@ -292,14 +292,14 @@ describe("recordManualPayment", () => {
 
 describe("reverseManualPayment", () => {
   it("takes the months back, once, and the reference can be registered again", async () => {
-    const { org } = await companyWithPlan(new Date("2026-12-01T05:59:59.999Z"));
+    const { org } = await companyWithPlan(new Date("2030-12-01T05:59:59.999Z"));
     const first = await recordManualPayment(
       staff,
       org,
       payment({ reference: "FIX-1", amount: "100", months: 3 }),
     );
     if (!first.ok) throw new Error("payment failed");
-    expect(first.validUntil.toISOString()).toBe("2027-03-01T05:59:59.999Z");
+    expect(first.validUntil.toISOString()).toBe("2031-03-01T05:59:59.999Z");
 
     expect(
       await reverseManualPayment(staff, org, first.paymentId, "x"),
@@ -315,9 +315,9 @@ describe("reverseManualPayment", () => {
     );
     expect(reversed).toMatchObject({ ok: true });
     if (!reversed.ok) return;
-    expect(reversed.validUntil.toISOString()).toBe("2026-12-01T05:59:59.999Z");
+    expect(reversed.validUntil.toISOString()).toBe("2030-12-01T05:59:59.999Z");
     expect(new Set(await ends(org))).toEqual(
-      new Set(["2026-12-01T05:59:59.999Z"]),
+      new Set(["2030-12-01T05:59:59.999Z"]),
     );
     expect(
       await reverseManualPayment(staff, org, first.paymentId, "Otra vez igual"),
@@ -346,11 +346,11 @@ describe("reverseManualPayment", () => {
   });
 
   it("reversing an older payment takes its months from the current end", async () => {
-    const { org } = await companyWithPlan(new Date("2026-12-01T05:59:59.999Z"));
+    const { org } = await companyWithPlan(new Date("2030-12-01T05:59:59.999Z"));
     const older = await recordManualPayment(staff, org, payment({ months: 1 }));
     const newer = await recordManualPayment(staff, org, payment({ months: 2 }));
     if (!older.ok || !newer.ok) throw new Error("payment failed");
-    expect(newer.validUntil.toISOString()).toBe("2027-03-01T05:59:59.999Z");
+    expect(newer.validUntil.toISOString()).toBe("2031-03-01T05:59:59.999Z");
     const reversed = await reverseManualPayment(
       staff,
       org,
@@ -358,7 +358,7 @@ describe("reverseManualPayment", () => {
       "Era de otra empresa",
     );
     expect(reversed.ok && reversed.validUntil.toISOString()).toBe(
-      "2027-01-29T05:59:59.999Z",
+      "2031-01-29T05:59:59.999Z",
     );
   });
 
