@@ -7,6 +7,14 @@ export {
   documentNumber,
   documentNumberQuery,
 } from "./numbers";
+export { assertValidConsoleSearchSources, runConsoleSearch } from "./console";
+export type { ConsoleSearchSource, ConsoleSearchViewer } from "./console";
+export {
+  CONSOLE_COMPANY_LIMIT,
+  CONSOLE_DEMO_LIMIT,
+  CONSOLE_TICKET_LIMIT,
+  consoleSearchSources,
+} from "./console-sources";
 export { runGlobalSearch, searchQueryOf } from "./run";
 export type { SearchGroup, SearchResult } from "./run";
 export { SEARCH_LIMIT_MAX, assertValidSearchSources } from "./sources";

@@ -12,6 +12,7 @@ export {
   listTicketsForStaff,
   logTicketTime,
   replyAsStaff,
+  searchTicketsForStaff,
 } from "./console";
 export type {
   ReporterStanding,
@@ -20,6 +21,8 @@ export type {
   StaffTicketMessage,
   StaffTicketResult,
   StaffTicketRow,
+  StaffTicketSearchRow,
+  TicketNumberQuery,
 } from "./console";
 export { SUPPORT_ANSWER_NOTICE, SUPPORT_NOTIFICATION_TYPES } from "./notices";
 export {

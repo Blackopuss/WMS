@@ -18,7 +18,7 @@ fundador, 2026-11-30). Se pone al día al cerrar cada entrega.
 | WMS-108 SLA y contratos | Pendiente | — | — |
 | WMS-109 Monitoreo con CloudWatch | Pendiente; **necesita datos y autorización del fundador** | — | — |
 | WMS-110 Base de conocimiento interna | Pendiente | — | — |
-| WMS-111 Búsqueda de la consola | Pendiente | — | — |
+| WMS-111 Búsqueda de la consola | Hecha; **falta la fuente de artículos de WMS-110** | 0102 | ver historial de la rama |
 
 ## Chats abiertos (2026-12-01, 03:46 UTC)
 

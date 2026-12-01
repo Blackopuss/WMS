@@ -33,6 +33,31 @@ declara las suyas y `src/modules/registry/search.ts` las junta en
 Pantalla `/buscar` (enlace «Buscar» del menú cuando alguna fuente está
 abierta para la persona; lo decide el layout sin consultas).
 
+## Consola interna (WMS-111, ADR 0102)
+
+La misma área ofrece la búsqueda del personal de plataforma:
+
+| Grupo | Archivo | Qué ofrece |
+| --- | --- | --- |
+| Núcleo compartido | `run.ts` | `collectSearch(fuentes, consulta, ayuda, buscar)`: corre las fuentes ya permitidas con su tope + 1, deja vacío un grupo cuya fuente lanza un `AppError`, descarta direcciones ajenas, arma grupos, «Ver todos» y `open`. Lo usan `runGlobalSearch` y `runConsoleSearch` |
+| Motor de la consola | `console.ts` | `runConsoleSearch(usuario, texto, fuentes)`: comprueba una vez al personal con `assertStaffPermission(…, "console.dashboard.read")` y corre las fuentes cuyo permiso tiene su rol; contrato `ConsoleSearchSource` (clave `console.cosa`, permiso `console.*.read` de la pantalla que abre, tope 1 a 20, `search(viewer, consulta, tope)`); `assertValidConsoleSearchSources` |
+| Fuentes | `console-sources.ts` | `consoleSearchSources`, que delegan en `searchCompaniesForStaff`/`searchDemosForStaff` (`platform/billing`) y `searchTicketsForStaff` (`platform/support`): empresas (`console.company.read`; correo del titular solo con `console.company.contact.read`), tickets (`console.ticket.read`; número `TK-…` en todas las empresas o asunto) y demostraciones (`console.demo.read`) |
+
+- El área de búsqueda no lee la base: los servicios de cada área leen todas
+  las empresas con `db` (como las listas de la consola) y cada uno vuelve a
+  comprobar el permiso de su pantalla con `assertStaffPermission`.
+- Buscar no deja rastro en la bitácora de plataforma (el texto puede traer
+  datos personales); los rechazos sí, sin el texto.
+- La fuente de artículos de la base de conocimiento (WMS-110,
+  `searchArticles(viewer, texto, tope)`) se agrega como una entrada más de
+  `consoleSearchSources` con su permiso de lectura.
+- Índices `support_ticket(number, createdAt)` (un número en todas las
+  empresas) y `support_ticket(createdAt, id)` («TK» sin dígitos, los más
+  recientes primero). El asunto se busca solo con 3 caracteres o más.
+- «Ver todos» de Empresas abre `/interno/empresas?q=…`, que busca palabra
+  por palabra igual que la consola.
+- Pantalla `/interno/buscar` (enlace «Buscar» para todo el personal).
+
 ## Pruebas
 
-`tests/platform/global-search.int.test.ts` y `src/platform/search/numbers.test.ts`.
+`tests/platform/global-search.int.test.ts`, `tests/platform/console-search.int.test.ts` y `src/platform/search/numbers.test.ts`.

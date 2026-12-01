@@ -153,6 +153,43 @@ Veredicto «unir», sin críticos ni mayores. Seis menores:
 También se quitaron los comentarios que se habían agregado en
 `scripts/verify-a11y.mjs` y `scripts/verify-ui.mjs`.
 
+## Búsqueda de la consola (WMS-111, ADR 0102)
+
+Amenazas y cómo quedan:
+
+1. **Ver por la búsqueda lo que la pantalla no muestra.** Cada fuente corre
+   solo si el rol tiene el permiso de la pantalla que abre (empresas,
+   tickets, demostraciones); un grupo sin permiso no corre, no se cuenta y
+   no aparece en la ayuda. El correo del titular no se busca ni se muestra
+   sin `console.company.contact.read` (Soporte y Consulta no lo tienen),
+   así que no se puede deducir con búsquedas por partes. Cada ficha vuelve a
+   comprobar su permiso al abrirse. Los servicios de cada área
+   (`searchCompaniesForStaff`, `searchDemosForStaff`,
+   `searchTicketsForStaff`) son públicos y comprueban el permiso por su
+   cuenta: llamados por un rol sin permiso, no devuelven nada.
+2. **Directorio de usuarios para Soporte (WMS-105.1).** No hay fuente de
+   personas de una empresa: solo empresas, tickets y demostraciones.
+3. **Quien no es personal.** `runConsoleSearch` comprueba al personal con
+   `assertStaffPermission` antes de leer nada (deja `DENIED` sin el texto);
+   la pantalla responde 404 con `requireStaff`. Una fila dada de baja no
+   busca.
+4. **Comodines y patrones.** `%`, `_` y `\` se escapan en cada `contains`;
+   los números de ticket se leen con `documentNumberQuery` (sin expresiones
+   que dependan de lo escrito más allá del prefijo fijo).
+5. **Datos personales en la bitácora.** Buscar no deja rastro y el texto no
+   se escribe en la bitácora ni en el registro del servidor (puede traer
+   correos o nombres). Riesgo aceptado: no queda constancia de qué buscó el
+   personal; sí de qué fichas abrió y de cada rechazo.
+6. **Costo.** Una consulta para el personal y, por fuente, una para volver a
+   comprobar el permiso y una o dos para leer, con su tope; 11 sentencias
+   para un texto y 13 para un número de ticket (prueba de
+   costo). «TK» sin dígitos lee el índice `support_ticket(createdAt, id)`
+   y se detiene en el tope. El asunto solo se busca con 3 caracteres o más.
+   El nombre de una empresa y el asunto de un ticket se buscan con
+   `contains` (pueden recorrer su tabla), como las listas de la consola.
+7. **Redirección.** Solo a rutas propias (`isInternalHref`); los
+   identificadores pasan por `searchIdPath`.
+
 ## Riesgos que quedan
 
 - **La bitácora se protege de la aplicación, no de quien administra
