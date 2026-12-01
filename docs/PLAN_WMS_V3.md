@@ -6,6 +6,13 @@ este plan. Reemplaza los pasos pendientes de [`PLAN_WMS_V2.md`](PLAN_WMS_V2.md);
 el detalle de los pasos ya cerrados sigue allí. Las secciones «especificación
 x.y» citadas son de [`ESPECIFICACION_WMS_v5.md`](ESPECIFICACION_WMS_v5.md).
 
+## Estado al 2026-12-01
+
+- **Reglas nuevas del fundador:** sin comentarios en el código (`AGENTS.md`, «Reglas»); commits sin ninguna atribución a IA; el servidor de AWS es **solo de pruebas** y cada cliente tendrá su propio VPS con una instalación limpia (sugerido 4 vCPU para unas 20 personas a la vez, confirmado con `npm run load:test` ahí).
+- **Hechos y unidos el 2026-12-01** (cada uno con revisor independiente): centro de operaciones de la consola WMS-105 a WMS-112 (ADR 0096 a 0102 y 0108), prueba de estrés fase A (ADR 0103), WMS-100 (ADR 0104), WMS-113 (ADR 0002), WMS-91 (ADR 0105), WMS-33 (ADR 0106) y WMS-29B (ADR 0107). 3,792 pruebas en local.
+- **Esperan al fundador:** fase B de la prueba de estrés (después de desplegar); valores reales de SLA; escáner antimalware para adjuntos; cuenta, rol IAM y costos para CloudWatch; probar `sellar-copiador` y `copiar-archivos --recount` en el servidor; las decisiones de los ADR 0103 a 0108; WMS-62 (integraciones) y WMS-47 (infraestructura).
+- **Siguiente propuesto, sin abrir:** leer permisos y alcance una sola vez por petición (rendimiento con 2 núcleos; paso propio con revisor de seguridad); exportar los indicadores de producción y calidad; pasar Indicadores de almacén a `kpi-blocks`; enlace al reproceso desde «En restauración» y la ficha del producto.
+
 ## Qué cambió frente al v2
 
 1. **Ordenado por las fases de las instrucciones** (sección 12): fundamentos →
