@@ -249,6 +249,32 @@ describe("server monitoring (WMS-109)", () => {
     expect(imds.issued).toBe(1);
   });
 
+  it("makes a single query when several visits arrive at once", async () => {
+    useFakes();
+    const views = await Promise.all(
+      Array.from({ length: 5 }, () => getServerMonitoring(admin, "3", now)),
+    );
+    expect(views.every((view) => view.state === "ok")).toBe(true);
+    expect(
+      cloudWatch.calls.filter((call) => call.action === "GetMetricData"),
+    ).toHaveLength(1);
+    expect(
+      cloudWatch.calls.filter((call) => call.action === "ListMetrics"),
+    ).toHaveLength(2);
+    expect(imds.issued).toBe(1);
+  });
+
+  it("says CloudWatch answered something unreadable", async () => {
+    useFakes();
+    cloudWatch.respond(
+      "ListMetrics",
+      "<ListMetricsResponse><ListMetricsResult>",
+    );
+    const view = await getServerMonitoring(admin, "3", now);
+    if (view.state !== "error") throw new Error("expected error");
+    expect(view.code).toBe("MalformedResponse");
+  });
+
   it("explains a missing instance role without credentials in the answer", async () => {
     useFakes();
     imds.role = null;

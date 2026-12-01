@@ -1,4 +1,20 @@
 export const MAX_XML_BYTES = 1024 * 1024;
+export const MAX_XML_DEPTH = 32;
+export const MAX_XML_NODES = 100_000;
+const MAX_ENTITY_LENGTH = 8;
+
+export class XmlError extends Error {
+  constructor(readonly reason: string) {
+    super(`Malformed XML: ${reason}`);
+    this.name = "XmlError";
+  }
+}
+
+export type XmlNode = {
+  name: string;
+  children: XmlNode[];
+  text: string;
+};
 
 const ENTITIES: Record<string, string> = {
   "&lt;": "<",
@@ -18,12 +34,13 @@ export function decodeXmlText(text: string): string {
       break;
     }
     out += text.slice(at, amp);
-    const end = text.indexOf(";", amp);
-    const entity = end < 0 ? "" : text.slice(amp, end + 1);
-    const known = ENTITIES[entity];
+    const nearby = text.slice(amp, amp + MAX_ENTITY_LENGTH);
+    const semicolon = nearby.indexOf(";");
+    const known =
+      semicolon < 0 ? undefined : ENTITIES[nearby.slice(0, semicolon + 1)];
     if (known !== undefined) {
       out += known;
-      at = end + 1;
+      at = amp + semicolon + 1;
     } else {
       out += "&";
       at = amp + 1;
@@ -32,48 +49,92 @@ export function decodeXmlText(text: string): string {
   return out.trim();
 }
 
-export function childElements(xml: string, tag: string): string[] {
-  const open = `<${tag}>`;
-  const close = `</${tag}>`;
-  const found: string[] = [];
+function tagName(inside: string): string {
+  let end = 0;
+  while (end < inside.length) {
+    const char = inside.charCodeAt(end);
+    if (
+      char === 32 ||
+      char === 9 ||
+      char === 10 ||
+      char === 13 ||
+      char === 47
+    ) {
+      break;
+    }
+    end += 1;
+  }
+  return inside.slice(0, end);
+}
+
+export function parseXml(xml: string): XmlNode {
+  if (xml.length > MAX_XML_BYTES) throw new XmlError("too large");
+  const root: XmlNode = { name: "", children: [], text: "" };
+  const stack: XmlNode[] = [root];
+  let nodes = 0;
   let at = 0;
   while (at < xml.length) {
-    const start = xml.indexOf(open, at);
-    if (start < 0) break;
-    let depth = 1;
-    let cursor = start + open.length;
-    let innerEnd = -1;
-    while (depth > 0) {
-      const nextOpen = xml.indexOf(open, cursor);
-      const nextClose = xml.indexOf(close, cursor);
-      if (nextClose < 0) return found;
-      if (nextOpen >= 0 && nextOpen < nextClose) {
-        depth += 1;
-        cursor = nextOpen + open.length;
-      } else {
-        depth -= 1;
-        cursor = nextClose + close.length;
-        if (depth === 0) innerEnd = nextClose;
-      }
+    const open = xml.indexOf("<", at);
+    const current = stack[stack.length - 1]!;
+    if (open < 0) {
+      current.text += xml.slice(at);
+      break;
     }
-    found.push(xml.slice(start + open.length, innerEnd));
-    at = cursor;
+    if (open > at) current.text += xml.slice(at, open);
+    if (xml.startsWith("<?", open)) {
+      const end = xml.indexOf("?>", open + 2);
+      if (end < 0) throw new XmlError("unterminated declaration");
+      at = end + 2;
+      continue;
+    }
+    if (xml.startsWith("<!", open)) {
+      const end = xml.indexOf(">", open + 2);
+      if (end < 0) throw new XmlError("unterminated declaration");
+      at = end + 1;
+      continue;
+    }
+    const close = xml.indexOf(">", open + 1);
+    if (close < 0) throw new XmlError("unterminated tag");
+    const inside = xml.slice(open + 1, close);
+    at = close + 1;
+    if (inside.startsWith("/")) {
+      const name = tagName(inside.slice(1));
+      if (stack.length === 1 || current.name !== name) {
+        throw new XmlError("unbalanced tag");
+      }
+      stack.pop();
+      continue;
+    }
+    const name = tagName(inside);
+    if (!name) throw new XmlError("empty tag");
+    nodes += 1;
+    if (nodes > MAX_XML_NODES) throw new XmlError("too many elements");
+    const node: XmlNode = { name, children: [], text: "" };
+    current.children.push(node);
+    if (!inside.endsWith("/")) {
+      if (stack.length > MAX_XML_DEPTH) throw new XmlError("too deep");
+      stack.push(node);
+    }
   }
-  return found;
+  if (stack.length !== 1) throw new XmlError("unclosed tag");
+  return root;
 }
 
-export function firstElement(xml: string, tag: string): string | null {
-  return childElements(xml, tag)[0] ?? null;
+export function childrenNamed(node: XmlNode | null, name: string): XmlNode[] {
+  return node ? node.children.filter((child) => child.name === name) : [];
 }
 
-export function textOf(xml: string, tag: string): string {
-  const inner = firstElement(xml, tag);
-  return inner === null ? "" : decodeXmlText(inner);
+export function firstChild(node: XmlNode | null, name: string): XmlNode | null {
+  return childrenNamed(node, name)[0] ?? null;
 }
 
-export function membersOf(xml: string, listTag: string): string[] {
-  const list = firstElement(xml, listTag);
-  return list === null ? [] : childElements(list, "member");
+export function textOf(node: XmlNode | null, name: string): string {
+  const child = firstChild(node, name);
+  return child ? decodeXmlText(child.text) : "";
+}
+
+export function membersOf(node: XmlNode | null, listName: string): XmlNode[] {
+  return childrenNamed(firstChild(node, listName), "member");
 }
 
 export type MetricDataResult = {
@@ -87,11 +148,15 @@ export function parseGetMetricData(xml: string): {
   results: MetricDataResult[];
   nextToken: string;
 } {
-  const result = firstElement(xml, "GetMetricDataResult") ?? "";
+  const response = firstChild(parseXml(xml), "GetMetricDataResponse");
+  const result = firstChild(response, "GetMetricDataResult");
   const results = membersOf(result, "MetricDataResults").map((member) => {
-    const ownLists = stripNested(member, ["Timestamps", "Values"]);
-    const timestamps = membersOf(member, "Timestamps").map(decodeXmlText);
-    const values = membersOf(member, "Values").map(decodeXmlText);
+    const timestamps = membersOf(member, "Timestamps").map((node) =>
+      decodeXmlText(node.text),
+    );
+    const values = membersOf(member, "Values").map((node) =>
+      decodeXmlText(node.text),
+    );
     const points: { at: Date; value: number }[] = [];
     const count = Math.min(timestamps.length, values.length);
     for (let i = 0; i < count; i += 1) {
@@ -103,16 +168,13 @@ export function parseGetMetricData(xml: string): {
     }
     points.sort((a, b) => a.at.getTime() - b.at.getTime());
     return {
-      id: textOf(ownLists, "Id"),
-      label: textOf(ownLists, "Label"),
-      statusCode: textOf(ownLists, "StatusCode"),
+      id: textOf(member, "Id"),
+      label: textOf(member, "Label"),
+      statusCode: textOf(member, "StatusCode"),
       points,
     };
   });
-  return {
-    results,
-    nextToken: textOf(stripNested(result, ["MetricDataResults"]), "NextToken"),
-  };
+  return { results, nextToken: textOf(result, "NextToken") };
 }
 
 export type ListedMetric = {
@@ -125,42 +187,35 @@ export function parseListMetrics(xml: string): {
   metrics: ListedMetric[];
   nextToken: string;
 } {
-  const result = firstElement(xml, "ListMetricsResult") ?? "";
-  const metrics = membersOf(result, "Metrics").map((member) => {
-    const own = stripNested(member, ["Dimensions"]);
-    return {
-      namespace: textOf(own, "Namespace"),
-      metricName: textOf(own, "MetricName"),
-      dimensions: membersOf(member, "Dimensions").map((dimension) => ({
-        name: textOf(dimension, "Name"),
-        value: textOf(dimension, "Value"),
-      })),
-    };
-  });
-  return {
-    metrics,
-    nextToken: textOf(stripNested(result, ["Metrics"]), "NextToken"),
-  };
+  const response = firstChild(parseXml(xml), "ListMetricsResponse");
+  const result = firstChild(response, "ListMetricsResult");
+  const metrics = membersOf(result, "Metrics").map((member) => ({
+    namespace: textOf(member, "Namespace"),
+    metricName: textOf(member, "MetricName"),
+    dimensions: membersOf(member, "Dimensions").map((dimension) => ({
+      name: textOf(dimension, "Name"),
+      value: textOf(dimension, "Value"),
+    })),
+  }));
+  return { metrics, nextToken: textOf(result, "NextToken") };
 }
 
 export function parseAwsError(xml: string): { code: string; message: string } {
-  const error = firstElement(xml, "Error") ?? "";
+  let root: XmlNode;
+  try {
+    root = parseXml(xml);
+  } catch {
+    return { code: "", message: "" };
+  }
+  const response =
+    firstChild(root, "ErrorResponse") ?? firstChild(root, "Response");
+  const error =
+    firstChild(response, "Error") ??
+    firstChild(firstChild(response, "Errors"), "Error");
   return {
     code: textOf(error, "Code")
       .replace(/[^A-Za-z0-9.]/g, "")
       .slice(0, 80),
     message: textOf(error, "Message").slice(0, 300),
   };
-}
-
-function stripNested(xml: string, tags: readonly string[]): string {
-  let out = xml;
-  for (const tag of tags) {
-    const open = `<${tag}>`;
-    const close = `</${tag}>`;
-    for (const inner of childElements(out, tag)) {
-      out = out.replace(`${open}${inner}${close}`, "");
-    }
-  }
-  return out;
 }

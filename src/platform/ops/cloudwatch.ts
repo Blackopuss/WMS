@@ -8,6 +8,7 @@ import {
   parseListMetrics,
   type ListedMetric,
   type MetricDataResult,
+  XmlError,
 } from "./aws-xml";
 import type { InstanceCredentials } from "./imds";
 
@@ -38,6 +39,22 @@ function formBody(pairs: [string, string][]): string {
         `${encodeURIComponent(key)}=${encodeURIComponent(value)}`,
     )
     .join("&");
+}
+
+function readResponse<T>(
+  operation: string,
+  parse: (xml: string) => T,
+): (xml: string) => T {
+  return (xml) => {
+    try {
+      return parse(xml);
+    } catch (error) {
+      if (error instanceof XmlError) {
+        throw new MonitoringError(operation, 200, "MalformedResponse", false);
+      }
+      throw error;
+    }
+  };
 }
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -144,9 +161,10 @@ export async function getMetricData(
     const params = nextToken
       ? [...base, ["NextToken", nextToken] as [string, string]]
       : base;
-    const parsed = parseGetMetricData(
-      await call(target, "GetMetricData", params),
-    );
+    const parsed = readResponse(
+      "GetMetricData",
+      parseGetMetricData,
+    )(await call(target, "GetMetricData", params));
     for (const result of parsed.results) {
       const known = merged.get(result.id);
       if (known) known.points.push(...result.points);
@@ -185,7 +203,10 @@ export async function listMetrics(
     const params = nextToken
       ? [...base, ["NextToken", nextToken] as [string, string]]
       : base;
-    const parsed = parseListMetrics(await call(target, "ListMetrics", params));
+    const parsed = readResponse(
+      "ListMetrics",
+      parseListMetrics,
+    )(await call(target, "ListMetrics", params));
     found.push(...parsed.metrics);
     nextToken = parsed.nextToken;
     if (!nextToken) break;

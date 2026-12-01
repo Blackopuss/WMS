@@ -55,9 +55,13 @@ Igual que con R2 (ADR 0070): dos operaciones de lectura (`GetMetricData` y
 `ListMetrics`) por el protocolo Query de CloudWatch (POST
 `application/x-www-form-urlencoded`, `Version=2010-08-01`, respuesta XML) y
 tres peticiones al servicio de metadatos no justifican una dependencia. La
-respuesta XML se recorre con `indexOf` contando elementos anidados, sin
+respuesta XML se lee en una sola pasada con `indexOf` que arma un árbol, sin
 expresiones regulares sobre el contenido (regla de lectores de archivos,
-auditoría 1), con tope de 1 MB por respuesta.
+auditoría 1): tope de 1 MB por respuesta, 32 niveles de profundidad y
+100,000 elementos, y una entidad (`&amp;`) se busca solo en los 8 caracteres
+siguientes, así que el trabajo es lineal en los bytes. Lo que no cumple es
+`MalformedResponse` (revisión independiente: la primera versión volvía a
+recorrer cada elemento anidado y era cuadrática).
 
 ### Credenciales
 
@@ -121,7 +125,8 @@ de operación, como `/api/salud`).
 - Con `off` nada cambia en producción y no hay costo.
 - Al encender, el costo es el de `GetMetricData` (no entra en el nivel
   gratuito de CloudWatch) por métrica pedida; la caché de un minuto lo acota a
-  lo que el personal abra. Si se instala el agente, sus métricas son
+  lo que el personal abra, y varias visitas simultáneas al vencer la caché
+  comparten una sola consulta en curso. Si se instala el agente, sus métricas son
   métricas personalizadas con costo mensual propio (ver `docs/MONITOREO.md`).
 - La firma está probada contra un CloudWatch falso que la verifica con
   código propio, y los metadatos contra un IMDSv2 falso. **Sin una cuenta

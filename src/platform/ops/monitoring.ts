@@ -68,9 +68,12 @@ export type MonitoringView =
 
 type CachedView = { key: string; expiresAt: number; view: MonitoringView };
 let viewCache: CachedView | null = null;
+let viewInFlight: { key: string; promise: Promise<MonitoringView> } | null =
+  null;
 
 export function resetMonitoringCaches(): void {
   viewCache = null;
+  viewInFlight = null;
   resetInstanceMetadataCache();
 }
 
@@ -79,6 +82,7 @@ export function isMonitoringWindow(value: unknown): value is MonitoringWindow {
 }
 
 const ERROR_REASONS: Record<string, string> = {
+  MalformedResponse: "CloudWatch respondió algo que no se pudo leer.",
   NoInstanceRole:
     "La instancia no tiene un rol de IAM asignado; sin él no hay credenciales para leer CloudWatch.",
   MalformedCredentials:
@@ -326,11 +330,20 @@ export async function getServerMonitoring(
   ) {
     return viewCache.view;
   }
-  const view = await loadView(chosen, now);
-  if (view.state === "ok" || view.state === "error") {
-    const lasts =
-      view.state === "ok" ? MONITORING_CACHE_MS : MONITORING_ERROR_CACHE_MS;
-    viewCache = { key, expiresAt: now.getTime() + lasts, view };
+  if (viewInFlight && viewInFlight.key === key) return viewInFlight.promise;
+  const promise = loadView(chosen, now).then((view) => {
+    if (view.state === "ok" || view.state === "error") {
+      const lasts =
+        view.state === "ok" ? MONITORING_CACHE_MS : MONITORING_ERROR_CACHE_MS;
+      viewCache = { key, expiresAt: now.getTime() + lasts, view };
+    }
+    return view;
+  });
+  const flight = { key, promise };
+  viewInFlight = flight;
+  try {
+    return await promise;
+  } finally {
+    if (viewInFlight === flight) viewInFlight = null;
   }
-  return view;
 }
