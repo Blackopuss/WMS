@@ -19,7 +19,7 @@ fundador, 2026-11-30). Se pone al día al cerrar cada entrega.
 | WMS-109 Monitoreo con CloudWatch | Preparado y apagado (`MONITORING_DRIVER=off`): pantalla, lector y pruebas listos; **espera al fundador** para encenderlo (cuenta y región, rol IAM de solo lectura en la instancia, IMDSv2, autorización de costos; ver `docs/MONITOREO.md`) | 0101 | ver historial de la rama |
 | WMS-110 Base de conocimiento interna | Hecha (sin revisión en navegador) | 0100 | ver historial de la rama |
 | WMS-111 Búsqueda de la consola | Hecha, con la fuente de artículos de WMS-110 | 0102 | ver historial de la rama |
-| WMS-112 Avisos de soporte al personal (contador, «Por atender» y correo opcional por persona) | Hecha en `claude/wms-112-avisos-soporte`; espera revisión independiente (sin revisión en navegador) | 0108 | ver historial de la rama |
+| WMS-112 Avisos de soporte al personal (contador, «Por atender» y correo opcional por persona) | Hecha (revisor independiente «unir», menores corregidos; sin revisión en navegador) | 0108 | ver historial de la rama |
 
 ## Chats abiertos (2026-12-01, 03:46 UTC)
 
@@ -32,7 +32,7 @@ pasa por un revisor independiente y quien coordina lo une.
 | --- | --- | --- | --- |
 | WMS-108 SLA y contratos | `session_01QMjUPWrWPeZJDiseY6fcJG` | `claude/wms-108-sla` | 0099 |
 | WMS-110 Base de conocimiento | `session_01QMjUPUTAeBwdN6DQ3muDmR` | `claude/wms-110-conocimiento` | 0100 |
-| WMS-109 Monitoreo con CloudWatch | Preparado y apagado (`MONITORING_DRIVER=off`): pantalla, lector y pruebas listos; **espera al fundador** para encenderlo (cuenta y región, rol IAM de solo lectura en la instancia, IMDSv2, autorización de costos; ver `docs/MONITOREO.md`) | 0101 | ver historial de la rama |
+| WMS-109 Monitoreo con CloudWatch | (ver su sesión en el historial) | `claude/wms-109-monitoreo` | 0101 |
 | WMS-111 Búsqueda de la consola | `session_01QMjUPVT4Dp8JK2N1VkE81z` | `claude/wms-111-busqueda-consola` | 0102 |
 
 Los cuatro pasaron por revisor independiente (WMS-108 en dos vueltas; los
@@ -51,7 +51,7 @@ WMS-108 y WMS-109.
 | WMS-29B Orden de reproceso | `session_01QMjUPV7JpvMeuE5g9PvQRD` | `claude/wms-29b-reproceso` | 0107 |
 | WMS-112 Avisos al personal de la mesa de ayuda | `session_01QMjUPWSV2MJtxftdQYgw67` | `claude/wms-112-avisos-soporte` | 0108 |
 
-La fase B de la prueba de estrés queda pendiente (ver `MEMORY.md`).
+Los seis pasaron por revisor independiente (todos «unir»; WMS-29B tuvo que quitar comentarios antes) y quedaron unidos el 2026-12-01 en este orden: fase A, WMS-100 (con WMS-113, `cross-spawn`, que salió de su revisión), WMS-33, WMS-91, WMS-112 y WMS-29B. La fase B de la prueba de estrés queda pendiente (ver `MEMORY.md`).
 
 ## Verificación en navegador (WMS-105.5, 2026-12-01)
 
