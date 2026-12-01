@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   LifeBuoy,
   ScrollText,
+  Search,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -14,10 +15,12 @@ import { cn } from "cn";
 export type ConsoleNavItem = {
   href: string;
   label: string;
-  icon: "home" | "companies" | "tickets" | "demos" | "audit" | "staff";
+  icon:
+    "home" | "search" | "companies" | "tickets" | "demos" | "audit" | "staff";
 };
 const ICONS: Record<ConsoleNavItem["icon"], LucideIcon> = {
   home: LayoutDashboard,
+  search: Search,
   companies: Building2,
   tickets: LifeBuoy,
   demos: FlaskConical,

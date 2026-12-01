@@ -5964,6 +5964,7 @@ model SupportTicket {
   @@index([organizationId, status, number])
   @@index([status, priority, createdAt, id])
   @@index([assignedStaffUserId, status])
+  @@index([number, createdAt])
   @@map("support_ticket")
 }
 

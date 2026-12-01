@@ -636,7 +636,7 @@ De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
 | `closedAt` | `DateTime? · DateTime(3)` |  |  |
 
 - Únicas: (`organizationId`, `id`); (`organizationId`, `number`).
-- Índices: (`organizationId`, `status`, `number`); (`status`, `priority`, `createdAt`, `id`); (`assignedStaffUserId`, `status`).
+- Índices: (`organizationId`, `status`, `number`); (`status`, `priority`, `createdAt`, `id`); (`assignedStaffUserId`, `status`); (`number`, `createdAt`).
 
 ### SupportTicketMessage · `support_ticket_message`
 

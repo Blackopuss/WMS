@@ -13,6 +13,7 @@ export default async function InternoLayout({
   const staff = await requireStaff("console.dashboard.read");
   const items: ConsoleNavItem[] = [
     { href: "/interno", label: "Inicio", icon: "home" as const },
+    { href: "/interno/buscar", label: "Buscar", icon: "search" as const },
     ...(staff.can("console.company.read")
       ? [
           {

@@ -13,7 +13,7 @@ conoce módulos.
 | --- | --- | --- |
 | Reglas | `states.ts` (pura) | Estados, prioridades y categorías con sus textos, `SUPPORT_TICKET_TRANSITIONS` (qué lado pasa de qué estado a cuál), `canTransition`, `formatTicketNumber` (`TK-0001`), `canDownloadAttachment` (solo `CLEAN`) |
 | Empresa | `tickets.ts` | `createSupportTicket`, `replyToSupportTicket`, `closeSupportTicket`, `reopenSupportTicket`, `listCompanyTickets` (paginada en la base), `getCompanyTicket` (sin notas internas) |
-| Consola | `console.ts` | `listTicketsForStaff` (todas las empresas, por prioridad y antigüedad), `getTicketForStaff`, `replyAsStaff` (respuesta o nota interna), `changeTicketStatus`, `changeTicketPriority`, `assignTicket`, `logTicketTime`, `countOpenTicketsByPriority`, `listTicketAssignees` |
+| Consola | `console.ts` | `listTicketsForStaff` (todas las empresas, por prioridad y antigüedad), `getTicketForStaff`, `replyAsStaff` (respuesta o nota interna), `changeTicketStatus`, `changeTicketPriority`, `assignTicket`, `logTicketTime`, `countOpenTicketsByPriority`, `listTicketAssignees`, `searchTicketsForStaff` (búsqueda de la consola por número `TK-…` en todas las empresas o por asunto; WMS-111) |
 | Avisos | `notices.ts` | `SUPPORT_NOTIFICATION_TYPES` (`support.ticket_answered`), registrado en `src/modules/registry/notifications.ts` |
 
 ## Permisos
