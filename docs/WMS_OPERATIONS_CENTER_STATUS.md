@@ -39,6 +39,19 @@ demás con «unir» y menores corregidos) y quedaron unidos el 2026-12-01 en
 este orden: WMS-111, WMS-110 (con la fuente de artículos de la búsqueda),
 WMS-108 y WMS-109.
 
+## Segunda tanda (2026-12-01, tarde)
+
+| Paso | Sesión | Rama | ADR |
+| --- | --- | --- | --- |
+| Prueba de estrés, fase A (comando `stress:company`) | `session_01QMjUPTZvRRGHFfEjdMWNXe` | `claude/prueba-de-estres` | 0103 si hace falta |
+| WMS-100 Pendientes bajos de la auditoría 6 | `session_01QMjUPUzfiiZWopu2X6FtFY` | `claude/wms-100-seguridad` | 0104 si hace falta |
+| WMS-91 Rendimiento del servidor | `session_01QMjUPW8xKfNKM4xEsqyfdz` | `claude/wms-91-rendimiento` | 0105 |
+| WMS-33 Indicadores de producción y calidad | `session_01QMjUPWemi22jT11pRs6hCH` | `claude/wms-33-indicadores-produccion` | 0106 |
+| WMS-29B Orden de reproceso | `session_01QMjUPV7JpvMeuE5g9PvQRD` | `claude/wms-29b-reproceso` | 0107 |
+| WMS-112 Avisos al personal de la mesa de ayuda | `session_01QMjUPWSV2MJtxftdQYgw67` | `claude/wms-112-avisos-soporte` | 0108 |
+
+La fase B de la prueba de estrés queda pendiente (ver `MEMORY.md`).
+
 ## Verificación en navegador (WMS-105.5, 2026-12-01)
 
 Con `npm run dev` y Chromium (Playwright), la cuenta demo como personal con
