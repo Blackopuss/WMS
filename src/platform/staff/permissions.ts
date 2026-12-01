@@ -25,6 +25,9 @@ export const STAFF_PERMISSIONS = {
   "console.health.read": "Ver la salud de la instalación",
   "console.audit.read": "Ver la bitácora de plataforma",
   "console.staff.read": "Ver el personal y sus roles",
+  "console.ticket.read": "Ver los tickets de soporte de todas las empresas",
+  "console.ticket.manage":
+    "Atender tickets: responder, notas internas, estado, prioridad, asignación y tiempo",
 } as const;
 export type StaffPermission = keyof typeof STAFF_PERMISSIONS;
 export const ALL_STAFF_PERMISSIONS = Object.keys(
@@ -42,6 +45,8 @@ export const STAFF_ROLE_PERMISSIONS: Record<
     "console.company.history.read",
     "console.support.enter",
     "console.health.read",
+    "console.ticket.read",
+    "console.ticket.manage",
   ],
   BILLING: [
     "console.dashboard.read",

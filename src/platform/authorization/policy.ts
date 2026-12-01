@@ -302,6 +302,7 @@ export const SUPPORT_NEVER: ReadonlySet<Permission> = new Set<Permission>([
   "inventory.worker_performance.read",
   "inventory.summary.read",
   "platform.automation.read",
+  "platform.support_ticket.read",
 ]);
 
 /** Every permission of the subject: roles combine by union (USR-06). */

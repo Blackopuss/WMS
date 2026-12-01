@@ -2076,6 +2076,62 @@ beforeAll(async () => {
         expiresAt: new Date(Date.now() + 3_600_000),
       },
     });
+    const supportTicketId = newId();
+    const supportAuthor = organizationId === orgA ? ids.ana : ids.beto;
+    await db.supportTicket.create({
+      data: {
+        id: supportTicketId,
+        organizationId,
+        number: 1,
+        subject: "No puedo entrar",
+        category: "ACCESS",
+        priority: "P3",
+        createdByUserId: supportAuthor,
+      },
+    });
+    const supportMessageId = newId();
+    await db.supportTicketMessage.create({
+      data: {
+        id: supportMessageId,
+        organizationId,
+        ticketId: supportTicketId,
+        authorUserId: supportAuthor,
+        side: "CLIENT",
+        body: "Desde ayer no puedo entrar.",
+      },
+    });
+    await db.supportTicketTimeEntry.create({
+      data: {
+        id: newId(),
+        organizationId,
+        ticketId: supportTicketId,
+        staffUserId: supportAuthor,
+        minutes: 10,
+      },
+    });
+    const supportFileId = newId();
+    await db.storedFile.create({
+      data: {
+        id: supportFileId,
+        organizationId,
+        purpose: "support_attachment",
+        name: "pantalla.png",
+        contentType: "image/png",
+        size: 3,
+        sha256: "0".repeat(64),
+        storageKey: `${organizationId}/${supportFileId}`,
+        createdByUserId: supportAuthor,
+      },
+    });
+    await db.supportTicketAttachment.create({
+      data: {
+        id: newId(),
+        organizationId,
+        ticketId: supportTicketId,
+        messageId: supportMessageId,
+        fileId: supportFileId,
+      },
+    });
     await db.supportAccess.create({
       data: {
         id: newId(),

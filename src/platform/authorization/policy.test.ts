@@ -161,6 +161,32 @@ describe("support (PIL-12)", () => {
   });
 });
 
+describe("support tickets (WMS-107)", () => {
+  it("only the titular and Administración; never support nor a PIN session", () => {
+    for (const subject of [
+      { isOwner: true, roles: [] },
+      { isOwner: false, roles: ["administrator"] },
+    ]) {
+      expect(can(subject, "platform.support_ticket.read")).toBe(true);
+      expect(can(subject, "platform.support_ticket.create")).toBe(true);
+      expect(
+        can({ ...subject, terminal: true }, "platform.support_ticket.read"),
+      ).toBe(false);
+      expect(
+        can({ ...subject, terminal: true }, "platform.support_ticket.create"),
+      ).toBe(false);
+    }
+    const support = { isOwner: true, roles: [...ROLES], support: true };
+    expect(can(support, "platform.support_ticket.read")).toBe(false);
+    expect(can(support, "platform.support_ticket.create")).toBe(false);
+    for (const role of ROLES.filter((each) => each !== "administrator")) {
+      expect(
+        can({ isOwner: false, roles: [role] }, "platform.support_ticket.read"),
+      ).toBe(false);
+    }
+  });
+});
+
 describe("shared terminal (WMS-38)", () => {
   it("keeps the floor's work and cuts every platform permission but reading the company", () => {
     const supervisor = { isOwner: false, roles: ["supervisor"] };

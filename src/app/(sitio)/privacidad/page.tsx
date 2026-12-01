@@ -141,15 +141,29 @@ export default function PrivacyPage() {
         },
         {
           id: "soporte",
-          title: "Acceso de soporte",
+          title: "Soporte",
           body: (
-            <p>
-              Nuestro equipo no entra a la información de tu empresa salvo que
-              el titular lo permita desde Configuración, por 24 horas y solo
-              para consultar. El titular puede quitar ese acceso en cualquier
-              momento, y cada entrada y salida queda en la bitácora de la
-              empresa.
-            </p>
+            <>
+              <p>
+                Nuestro equipo no entra a la información de tu empresa salvo que
+                el titular lo permita desde Configuración, por 24 horas y solo
+                para consultar. El titular puede quitar ese acceso en cualquier
+                momento, y cada entrada y salida queda en la bitácora de la
+                empresa.
+              </p>
+              <p>
+                Cuando el titular o la administración de tu empresa abren un
+                ticket de soporte, guardamos el asunto, los mensajes, las
+                imágenes que adjunten, quién lo abrió y quién contestó, y las
+                fechas. Lo leen esas personas de tu empresa y nuestro personal
+                de soporte, que solo ve el nombre de quien escribe, no su
+                correo. El personal puede dejar notas internas sobre el ticket
+                que tu empresa no ve, y registra el tiempo que le dedica. Las
+                imágenes se guardan sin sus metadatos y no se pueden descargar
+                hasta pasar una revisión de seguridad. No escribas contraseñas
+                ni códigos en un ticket.
+              </p>
+            </>
           ),
         },
         {

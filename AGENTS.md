@@ -70,7 +70,7 @@ src/
   components/   Componentes visuales compartidos.
   lib/          Utilidades sin reglas de negocio.
   server/       Infraestructura: cliente de base de datos y transacciones.
-  platform/*    Núcleo compartido: auth, tenancy, authorization, entitlements, billing, audit, email, jobs, contacts, catalog, locations, settings, approvals, notifications, custom-fields, processes, automations, staff.
+  platform/*    Núcleo compartido: auth, tenancy, authorization, entitlements, billing, audit, email, jobs, contacts, catalog, locations, settings, approvals, notifications, custom-fields, processes, automations, staff, support.
   modules/*     Módulos contratables: inventory, purchasing, production, quality.
 ```
 

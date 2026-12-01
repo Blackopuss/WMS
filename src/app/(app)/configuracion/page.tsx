@@ -250,6 +250,14 @@ export default async function ConfiguracionPage() {
               description="Quién cambió qué y cuándo."
             />
           )}
+          {access.can("platform.support_ticket.read") && (
+            <SettingsLink
+              href="/configuracion/soporte"
+              icon={LifeBuoy}
+              title="Tickets de soporte"
+              description="Pide ayuda al equipo de WARESYS y sigue la respuesta."
+            />
+          )}
         </section>
       )}
       {/* WMS-56: requests to authorize; the rules only for who configures. */}
@@ -419,6 +427,7 @@ function SettingsLink({
     | "/configuracion/bitacora"
     | "/configuracion/accesos"
     | "/configuracion/titularidad"
+    | "/configuracion/soporte"
     | "/aprobaciones"
     | "/configuracion/aprobaciones"
     | "/configuracion/automatizaciones";

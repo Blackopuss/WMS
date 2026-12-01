@@ -90,6 +90,19 @@ export const AREAS = [
     models: ["PlatformStaff", "PlatformAuditEvent"],
   },
   {
+    id: "support",
+    title: "Plataforma › Mesa de ayuda",
+    doc: "support",
+    summary:
+      "Tickets de soporte de cada empresa: conversación con el personal (las notas internas nunca llegan a la empresa), tiempo dedicado y adjuntos que no se descargan hasta pasar una revisión de seguridad (WMS-107, ADR 0098).",
+    models: [
+      "SupportTicket",
+      "SupportTicketMessage",
+      "SupportTicketTimeEntry",
+      "SupportTicketAttachment",
+    ],
+  },
+  {
     id: "entitlements",
     title: "Plataforma › Derechos y cupos",
     doc: "entitlements",

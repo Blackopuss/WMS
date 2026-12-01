@@ -14,7 +14,7 @@ fundador, 2026-11-30). Se pone al día al cerrar cada entrega.
 | WMS-105.4 Revisión de bitácora y riesgos | Hecha | 0096 | ver historial de la rama |
 | WMS-105.5 Verificación en navegador | Hecha (ver abajo) | — | — |
 | WMS-106 Ficha completa de empresa | Hecha | 0097 | ver historial de la rama |
-| WMS-107 Mesa de ayuda | Pendiente | — | — |
+| WMS-107 Mesa de ayuda | Hecha; **los adjuntos no se descargan hasta que haya escáner** | 0098 | ver historial de la rama |
 | WMS-108 SLA y contratos | Pendiente | — | — |
 | WMS-109 Monitoreo con CloudWatch | Pendiente; **necesita datos y autorización del fundador** | — | — |
 | WMS-110 Base de conocimiento interna | Pendiente | — | — |
@@ -57,8 +57,9 @@ a los demás; solo ADMIN y BILLING ven pagos y el correo del titular.
   CloudWatch Agent, autorización de costos (CloudWatch y, si se quiere, S3
   Object Lock para la copia inmutable de la bitácora).
 - **WMS-107:** herramienta de escaneo antimalware para adjuntos (no hay
-  ninguna instalada); mientras no exista, los adjuntos de tickets no se
-  descargan hasta que se resuelva.
+  ninguna instalada). Desde WMS-107 cada adjunto se guarda como «En
+  revisión de seguridad» (`PENDING`) y nadie lo puede descargar; se abre
+  cuando el fundador decida el escáner (WMS-109 o un paso propio).
 
 ## Decisiones pendientes del fundador
 

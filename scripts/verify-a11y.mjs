@@ -134,6 +134,10 @@ const SCREENS = [
   "/configuracion/defectos",
   // WMS-90: transfer of the company (the demo account is its titular).
   "/configuracion/titularidad",
+  // WMS-107: support tickets of the company (list and a new one).
+  "/configuracion/soporte",
+  "/configuracion/soporte?vista=cerrados",
+  "/configuracion/soporte/nuevo",
   "/no-existe-esta-pagina",
   // WMS-78B (operación de almacén): screens of the area not listed above.
   "/tareas?vista=available",
@@ -220,6 +224,8 @@ const FORMS = [
   { path: "/configuracion/defectos", submit: "Agregar" },
   // WMS-90: needs another active member (`db:seed:ejemplo` adds two).
   { path: "/configuracion/titularidad", submit: "Ofrecer la empresa" },
+  // WMS-107: an empty ticket is refused on its subject and nothing is sent.
+  { path: "/configuracion/soporte/nuevo", submit: "Enviar ticket" },
 ];
 
 let failures = 0;

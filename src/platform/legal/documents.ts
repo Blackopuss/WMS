@@ -14,7 +14,7 @@ export const LEGAL_DOCUMENTS = {
     href: "/terminos",
   },
   privacy: {
-    version: "2026-11-30",
+    version: "2026-12-01",
     title: "Aviso de privacidad",
     href: "/privacidad",
   },

@@ -495,9 +495,9 @@ async function reachesFile(
   file: FileRow,
   owners: EvidenceOwners | undefined,
 ): Promise<boolean> {
-  if (!isPurpose(file.purpose) || !purposeOf(file.purpose).evidence) {
-    return true;
-  }
+  if (!isPurpose(file.purpose)) return true;
+  if (purposeOf(file.purpose).withheldUntilScanned) return false;
+  if (!purposeOf(file.purpose).evidence) return true;
   if (!file.evidencePhoto) return file.createdByUserId === actor.userId;
   const owner = ownerOfLink(file.evidencePhoto);
   const reaches = owner ? owners?.[owner.kind] : undefined;

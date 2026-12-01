@@ -10,6 +10,11 @@ import {
 } from "@/platform/billing";
 import { checkHealth, type CheckState, type Health } from "@/platform/ops";
 import { requireStaff } from "@/platform/staff";
+import {
+  SUPPORT_TICKET_PRIORITIES,
+  SUPPORT_TICKET_PRIORITY_SHORT,
+  countOpenTicketsByPriority,
+} from "@/platform/support";
 import { EnterSupport } from "./enter-support";
 const CHECK_LABELS: Record<keyof Health["checks"], string> = {
   database: "Base de datos",
@@ -42,10 +47,12 @@ export default async function InternoPage() {
   const seesCompanies = staff.can("console.company.read");
   const seesHealth = staff.can("console.health.read");
   const entersSupport = staff.can("console.support.enter");
-  const [overview, health, support] = await Promise.all([
+  const seesTickets = staff.can("console.ticket.read");
+  const [overview, health, support, tickets] = await Promise.all([
     seesCompanies ? getConsoleOverview(staff.userId) : null,
     seesHealth ? checkHealth() : null,
     entersSupport ? listOpenSupportAccess(staff.userId) : [],
+    seesTickets ? countOpenTicketsByPriority(staff.userId) : null,
   ]);
   const healthAt = new Date();
   return (
@@ -83,6 +90,41 @@ export default async function InternoPage() {
                   organizationId={row.organizationId}
                   name={row.name}
                 />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {tickets && (
+        <section aria-labelledby="tickets" className="space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="tickets" className="text-lg font-medium">
+              Tickets sin cerrar
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              <Link
+                href="/interno/soporte"
+                className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 sm:min-h-0"
+              >
+                Ver todos
+              </Link>
+            </p>
+          </div>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {SUPPORT_TICKET_PRIORITIES.map((priority) => (
+              <li key={priority}>
+                <Link
+                  href={`/interno/soporte?prioridad=${priority}`}
+                  className="flex min-h-24 flex-col justify-between rounded-xl border bg-card p-4 outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 sm:p-5"
+                >
+                  <span className="text-sm text-muted-foreground">
+                    {SUPPORT_TICKET_PRIORITY_SHORT[priority]}
+                  </span>
+                  <span className="text-3xl font-semibold tabular-nums">
+                    {tickets[priority].toLocaleString("es-MX")}
+                  </span>
+                </Link>
               </li>
             ))}
           </ul>

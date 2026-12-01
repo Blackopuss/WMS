@@ -225,6 +225,10 @@ model Organization {
   webhookEvents                WebhookEvent[]
   webhookDeliveries            WebhookDelivery[]
   incidentNotes                IncidentNote[]
+  supportTickets               SupportTicket[]
+  supportTicketMessages        SupportTicketMessage[]
+  supportTicketTimeEntries     SupportTicketTimeEntry[]
+  supportTicketAttachments     SupportTicketAttachment[]
   evidencePhotos               EvidencePhoto[]
   equipmentTypes               EquipmentType[]
   equipment                    Equipment[]
@@ -1907,34 +1911,35 @@ model Job {
 /// was generated for it to download. The row says whose it is; the bytes
 /// live in the file storage under a key that starts with the company.
 model StoredFile {
-  id              String           @id @db.Char(36)
-  organizationId  String           @db.Char(36)
-  organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  id                String                   @id @db.Char(36)
+  organizationId    String                   @db.Char(36)
+  organization      Organization             @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   /// What it is for: "import_source", "export". Decides who may read it.
-  purpose         String           @db.VarChar(40)
+  purpose           String                   @db.VarChar(40)
   /// Name shown to people; never used as a path.
-  name            String           @db.VarChar(160)
+  name              String                   @db.VarChar(160)
   /// Decided by the server from the extension, not by the browser.
-  contentType     String           @db.VarChar(100)
-  size            Int
-  sha256          String           @db.Char(64)
+  contentType       String                   @db.VarChar(100)
+  size              Int
+  sha256            String                   @db.Char(64)
   /// Where the bytes are in the storage: "<organizationId>/<id>".
-  storageKey      String           @db.VarChar(100)
-  createdByUserId String           @db.Char(36)
-  createdAt       DateTime         @default(now()) @db.DateTime(3)
+  storageKey        String                   @db.VarChar(100)
+  createdByUserId   String                   @db.Char(36)
+  createdAt         DateTime                 @default(now()) @db.DateTime(3)
   /// Set when it was removed; the bytes are gone, the row stays as a trace.
-  deletedAt       DateTime?        @db.DateTime(3)
+  deletedAt         DateTime?                @db.DateTime(3)
   /// Pixels of an image (WMS-37), read from its header; null otherwise.
-  width           Int?
-  height          Int?
+  width             Int?
+  height            Int?
   /// WMS-37B (ADR 0076): the record a photo of evidence was taken for
   /// (its owner kind is the one of its purpose). When set, the photo is
   /// linked only to that record; never changes.
-  pendingOwnerId  String?          @db.Char(36)
-  productImports  ProductImport[]
-  exitImports     ExitImport[]
-  outboundImports OutboundImport[]
-  evidencePhoto   EvidencePhoto?
+  pendingOwnerId    String?                  @db.Char(36)
+  productImports    ProductImport[]
+  exitImports       ExitImport[]
+  outboundImports   OutboundImport[]
+  evidencePhoto     EvidencePhoto?
+  supportAttachment SupportTicketAttachment?
 
   @@unique([organizationId, id])
   @@index([organizationId, purpose, createdAt])
@@ -5894,4 +5899,124 @@ model AutomationScan {
   @@unique([organizationId, id])
   @@unique([organizationId, ruleId, placeKey])
   @@map("automation_scan")
+}
+
+enum SupportTicketCategory {
+  ACCESS
+  INVENTORY
+  PURCHASING
+  PRODUCTION
+  QUALITY
+  BILLING
+  OTHER
+}
+
+enum SupportTicketPriority {
+  P1
+  P2
+  P3
+  P4
+}
+
+enum SupportTicketStatus {
+  OPEN
+  IN_REVIEW
+  IN_PROGRESS
+  WAITING_CUSTOMER
+  RESOLVED
+  CLOSED
+}
+
+enum SupportTicketSide {
+  CLIENT
+  STAFF
+}
+
+enum SupportAttachmentScan {
+  PENDING
+  CLEAN
+  INFECTED
+  FAILED
+}
+
+model SupportTicket {
+  id                   String                    @id @db.Char(36)
+  organizationId       String                    @db.Char(36)
+  organization         Organization              @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  number               Int
+  subject              String                    @db.VarChar(120)
+  category             SupportTicketCategory
+  priority             SupportTicketPriority
+  status               SupportTicketStatus       @default(OPEN)
+  createdByUserId      String                    @db.Char(36)
+  assignedStaffUserId  String?                   @db.Char(36)
+  createdAt            DateTime                  @default(now()) @db.DateTime(3)
+  updatedAt            DateTime                  @default(now()) @updatedAt @db.DateTime(3)
+  firstStaffResponseAt DateTime?                 @db.DateTime(3)
+  resolvedAt           DateTime?                 @db.DateTime(3)
+  closedAt             DateTime?                 @db.DateTime(3)
+  messages             SupportTicketMessage[]
+  timeEntries          SupportTicketTimeEntry[]
+  attachments          SupportTicketAttachment[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, number])
+  @@index([organizationId, status, number])
+  @@index([status, priority, createdAt, id])
+  @@index([assignedStaffUserId, status])
+  @@map("support_ticket")
+}
+
+model SupportTicketMessage {
+  id             String                    @id @db.Char(36)
+  organizationId String                    @db.Char(36)
+  organization   Organization              @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  ticketId       String                    @db.Char(36)
+  ticket         SupportTicket             @relation(fields: [organizationId, ticketId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  authorUserId   String                    @db.Char(36)
+  side           SupportTicketSide
+  internal       Boolean                   @default(false)
+  body           String                    @db.Text
+  createdAt      DateTime                  @default(now()) @db.DateTime(3)
+  attachments    SupportTicketAttachment[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, ticketId, id])
+  @@index([organizationId, ticketId, createdAt, id])
+  @@map("support_ticket_message")
+}
+
+model SupportTicketTimeEntry {
+  id             String        @id @db.Char(36)
+  organizationId String        @db.Char(36)
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  ticketId       String        @db.Char(36)
+  ticket         SupportTicket @relation(fields: [organizationId, ticketId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  staffUserId    String        @db.Char(36)
+  minutes        Int
+  note           String        @default("") @db.VarChar(200)
+  createdAt      DateTime      @default(now()) @db.DateTime(3)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, ticketId, createdAt, id])
+  @@map("support_ticket_time_entry")
+}
+
+model SupportTicketAttachment {
+  id             String                @id @db.Char(36)
+  organizationId String                @db.Char(36)
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  ticketId       String                @db.Char(36)
+  ticket         SupportTicket         @relation(fields: [organizationId, ticketId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  messageId      String                @db.Char(36)
+  message        SupportTicketMessage  @relation(fields: [organizationId, ticketId, messageId], references: [organizationId, ticketId, id], onDelete: Restrict, onUpdate: Restrict)
+  fileId         String                @db.Char(36)
+  file           StoredFile            @relation(fields: [organizationId, fileId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  scanStatus     SupportAttachmentScan @default(PENDING)
+  createdAt      DateTime              @default(now()) @db.DateTime(3)
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, fileId])
+  @@index([organizationId, ticketId, messageId])
+  @@map("support_ticket_attachment")
 }

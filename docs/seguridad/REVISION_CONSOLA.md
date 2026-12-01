@@ -102,6 +102,32 @@ mayores. Cinco menores, todos corregidos con su prueba:
    `Sec-Fetch-Site: cross-site` (además de exigir sesión, dos pasos y
    permiso).
 
+## Mesa de ayuda (WMS-107, ADR 0098)
+
+| Amenaza | Control |
+| --- | --- |
+| Una empresa lee o contesta el ticket de otra adivinando su id | Toda consulta del lado de la empresa va por `forOrganization` con la empresa de la sesión: el ticket ajeno «no existe» (prueba de aislamiento y fila de ejemplo en `two-companies`). |
+| Una persona sin permiso del equipo abre o lee tickets | `platform.support_ticket.read`/`.create` solo para titular y Administración, revisados en la pantalla y otra vez en el servicio (`assertAllowed`). |
+| El personal dentro de una empresa con la ventana de soporte lee los tickets como si fuera la empresa | `platform.support_ticket.read` está en `SUPPORT_NEVER`; los tickets solo se leen en la consola con `console.ticket.read`, que queda en la bitácora de plataforma al ser rechazado. |
+| Una nota interna llega a la empresa | La consulta de la empresa filtra `internal: false` en el servidor, el tipo que recibe la pantalla no tiene ese campo y los adjuntos salen solo de mensajes visibles; un `CHECK` impide que un mensaje de la empresa sea interno. |
+| El personal de Cobranza o Consulta atiende tickets | `console.ticket.*` solo para ADMIN y SUPPORT; cada servicio vuelve a llamar `assertStaffPermission`, que deja `DENIED`. |
+| El personal escribe en otra empresa cambiando el formulario | La empresa sale de la fila del ticket, nunca del formulario; la transacción es `forOrganization(ticket.organizationId)` y el evento de plataforma se rechaza si no es de esa empresa (`platformAuditWriterOf`). |
+| Se asigna un ticket a alguien que no atiende tickets | `assignTicket` exige `console.ticket.manage` a quien lo recibe. |
+| Un adjunto con malware llega al personal o a otra persona de la empresa | Solo imágenes revisadas por su contenido y reconstruidas sin metadatos; **sin escáner, ningún adjunto se descarga** (`withheldUntilScanned` en el propósito: `createFileLink` responde «no existe» para todos). |
+| Se llena el disco o la base con tickets | 20 tickets sin cerrar por empresa, 200 mensajes por ticket, 3 imágenes por mensaje y 10 MB por envío, y el espacio del plan (`file_storage_kib`). |
+| Datos personales o secretos en el texto de un ticket terminan en las bitácoras o en avisos | Bitácoras y avisos llevan solo el número y el asunto; el formulario pide no escribir contraseñas ni códigos. |
+| Dos personas cambian el mismo ticket a la vez | Cada cambio bloquea el ticket y vuelve a leer su estado; el disparador repite las transiciones. |
+
+Riesgos que quedan:
+
+- El tope de 20 tickets abiertos se cuenta sin candado de empresa: dos
+  envíos simultáneos podrían dejar 21. Es un freno contra el abuso, no una
+  regla de negocio.
+- El personal ve el nombre de quien reporta (no su correo): es el mínimo
+  para atender.
+- Los adjuntos quedan guardados sin revisar hasta que exista un escáner;
+  ocupan espacio del plan de la empresa.
+
 ## Riesgos que quedan
 
 - **La bitácora se protege de la aplicación, no de quien administra
