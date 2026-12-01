@@ -834,6 +834,19 @@ WMS-36, y solo para lo que la especificación 4.5 permite.
 
 Después: piloto en una empresa real; medir y corregir antes de escalar.
 
+## Modularidad y pasos comerciales (propuestos el 2026-12-01, sin abrir)
+
+Detalle en `docs/arquitectura/AUDITORIA_MODULARIDAD.md` y `docs/comercial/REQUERIMIENTOS_MANUFACTURA.md`. Ninguno se abre sin indicación del fundador.
+
+- **Decidido (fundador, 2026-12-01):** Almacén avanzado y Analítica serán módulos aparte; el orden es primero pruebas y después reorganizar.
+- **MOD-B** (primero): pruebas de pantallas y servicios para las seis combinaciones de módulos, incluida la desactivación con trabajo abierto. Listo cuando cada combinación permitida funciona sin mostrar nada de módulos no contratados.
+- **MOD-A:** relaciones opcionales entre módulos declaradas en el contrato y una prueba que falle si un módulo usa tablas de otro sin declararlo.
+- **MOD-C:** separar la interfaz de Inventario para pantallas de la que solo usan otros módulos, con regla de `eslint-plugin-boundaries`.
+- **MOD-D:** carpeta de integraciones dentro de Inventario (sin cambiar quién escribe existencias; revisor independiente).
+- **MOD-E:** módulo «Almacén avanzado» que gobierna los ajustes de acomodo, tarimas, empaque, olas, cross-docking, reposición y capacidad.
+- **Analítica:** módulo con gráficas, periodos anuales, atascos y pérdidas en dinero (coincide con WMS-120).
+- **Tentativos para el prospecto de manufactura** (números asignados al abrirse): WMS-114 límite de restauraciones por pieza, WMS-115 adjuntar documentos al pedido, WMS-116 solicitudes de producción automáticas, WMS-117 subensambles en cadena y recetas grandes, WMS-118 carga al camión con escaneo, WMS-119 compra automática con autorización, WMS-120 Analítica.
+
 ## Decisiones del fundador que este plan necesita
 
 1. **Orden:** almacenes y ubicaciones configurables (WMS-18, WMS-22, WMS-20,
@@ -841,7 +854,7 @@ Después: piloto en una empresa real; medir y corregir antes de escalar.
 2. **Ventas (WMS-63):** reintegrarla como módulo opcional o dejarla fuera.
    Plantillas por giro (WMS-45): resuelta el 2026-11-20, no se hace («Deja la plantilla de giro como no»).
 3. **Proveedor de infraestructura y de timbrado** (WMS-47, WMS-61).
-4. **Precios del WMS** (WMS-69, WMS-48).
+4. **Precios del WMS** (WMS-69, WMS-48). Modelo propuesto el 2026-12-01 (implementación + licencia mensual + bolsa de horas, tres paquetes) en `docs/comercial/MODELO_DE_COBRO.md`; sin decidir.
 5. **Cuenta de una demostración y su empresa real (WMS-44, ADR 0089), resuelta el 2026-11-20:** «Lo de la cuenta déjalo así de momento, yo le comento al cliente, igual déjalo anotado, que solo se puede una empresa por correo». La cuenta que recibe una demostración no puede tener después su empresa real (`createOrganization` rechaza a quien tiene una membresía activa; la marca no cambia, nada se borra y a los 14 días queda en solo lectura): una empresa propia por cuenta (por correo); la real se crea con otro correo y el fundador se lo comenta al cliente. Convertir la demostración en empresa real o permitir una empresa real además de la demostración quedan como paso propio futuro, sin abrir.
 6. ~~**Material sin costo en el reporte de producción (WMS-29, ADR 0087)**~~ **Resuelta con WMS-92 (2026-11-20):** el fundador decidió que lo producido tome el costo de los materiales que sí lo tienen; sin ningún material con costo, entra al promedio vigente del producto (alternativa que puede cambiar: valor cero).
 7. **Límites de la verificación de Calidad (WMS-30B, ADR 0091), a decidir por el fundador si quiere cambiarlos:** (a) «Cambiar estado» con `inventory.status.release` puede liberar a mano lo producido no retenido aunque su lote espere etapas (cerrarlo exigiría que «Cambiar estado» consulte las etapas del lote); (b) las piezas sin lote son intercambiables, así que iniciar por un reporte listo puede tomar piezas de otro que espera (se distingue con lote); (c) desechar piezas presentes no es destino de la verificación; (d) Almacén y Supervisor verifican lo producido sin Calidad.

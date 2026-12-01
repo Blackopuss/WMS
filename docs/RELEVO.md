@@ -5,6 +5,13 @@ dónde quedó el trabajo, cómo levantar el entorno y cómo se viene trabajando.
 detalle vive en los documentos que se enlazan; aquí solo va lo que hace falta
 para arrancar sin releer la conversación anterior.
 
+## Conversación comercial del 2026-12-01 (noche, solo documentos)
+
+- Sesión `session_01QMjUPXjjsT3nXPzBJmzGZe` con el fundador: modularidad, modelo de cobro, precios del mercado y el primer prospecto (fábrica de crates). **No se cambió código ni se abrió ningún paso.**
+- Leer antes de hablar de precios, paquetes, módulos nuevos o del prospecto: la entrada del 2026-12-01 (noche, conversación comercial) en `MEMORY.md`, `docs/arquitectura/AUDITORIA_MODULARIDAD.md` y `docs/comercial/` (`MODELO_DE_COBRO.md`, `PRECIOS_MERCADO.md`, `CATALOGO_FUNCIONES.md`, `REQUERIMIENTOS_MANUFACTURA.md`).
+- Decidido: Almacén avanzado y Analítica serán módulos aparte; primero pruebas por combinación (MOD-B); contrato mínimo de 1 año por etapas con el prospecto; diagnóstico de un día cobrado (8 a 10 mil).
+- Sin decidir: precios de paquetes y opciones, abrir MOD-A a MOD-E, pasos tentativos WMS-114 a WMS-120, y los documentos ofrecidos (guía de levantamiento, plantilla del diagnóstico, propuesta de 12 meses).
+
 ## Tanda del 2026-12-01 (unida a `pruebas`)
 
 - Coordinó la sesión `session_01QMjUPTrCDPf1WUzCyXHrsh`; cada paso lo hizo un chat nuevo (Opus 5.5, esfuerzo medio) en su rama, con revisor independiente antes de unir, y todo se juntó en `claude/focused-johnson-vv8mzp` y de ahí a `pruebas` y `main` por indicación del fundador. Estado y sesiones de cada chat en `docs/WMS_OPERATIONS_CENTER_STATUS.md`.
