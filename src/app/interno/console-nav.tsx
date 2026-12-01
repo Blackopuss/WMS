@@ -1,5 +1,6 @@
 "use client";
 import {
+  Activity,
   Building2,
   FlaskConical,
   LayoutDashboard,
@@ -14,13 +15,21 @@ import { cn } from "cn";
 export type ConsoleNavItem = {
   href: string;
   label: string;
-  icon: "home" | "companies" | "tickets" | "demos" | "audit" | "staff";
+  icon:
+    | "home"
+    | "companies"
+    | "tickets"
+    | "demos"
+    | "monitoring"
+    | "audit"
+    | "staff";
 };
 const ICONS: Record<ConsoleNavItem["icon"], LucideIcon> = {
   home: LayoutDashboard,
   companies: Building2,
   tickets: LifeBuoy,
   demos: FlaskConical,
+  monitoring: Activity,
   audit: ScrollText,
   staff: Users,
 };

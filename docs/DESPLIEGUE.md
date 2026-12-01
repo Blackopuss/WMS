@@ -228,6 +228,18 @@ Con `ARCHIVOS=externo`, cada respaldo copia al bucket de respaldo lo que la base
 
 Tras un despliegue o un `volver` mientras se subían o borraban archivos, el contador del cupo puede quedar distinto de lo guardado: `almacen storage:copy --recount` muestra las diferencias por empresa sin corregir nada.
 
+### 9. Monitoreo del servidor con CloudWatch (cuando se decida)
+
+La sección «Monitoreo» de la consola interna (WMS-109) viene apagada
+(`MONITORING_DRIVER=off`) y no llama a AWS. Para ver CPU, red, estado de la
+instancia y, con CloudWatch Agent, memoria y disco, sigue
+`docs/MONITOREO.md`: política IAM de solo lectura, rol de la instancia,
+IMDSv2 obligatorio y `MONITORING_DRIVER=cloudwatch` en
+`/srv/almacen/shared/.env.local`, y después
+`sudo systemctl restart almacen-web`. Nunca pongas llaves de AWS en ese
+archivo: las credenciales salen del rol de la instancia. Antes, autoriza el
+costo (`GetMetricData` siempre se cobra).
+
 ## Operación diaria
 
 | Para | Comando |

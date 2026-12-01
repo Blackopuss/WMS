@@ -8,6 +8,15 @@ cerrar cada paso.
 
 ## 2026-12-01
 
+- **WMS-109** Monitoreo del servidor, preparado y apagado: sección
+  «Monitoreo» de la consola (`/interno/monitoreo`, `console.health.read`)
+  con la salud de la instalación y, cuando se encienda
+  (`MONITORING_DRIVER=cloudwatch`), CPU, red, verificación de estado y, con
+  CloudWatch Agent, memoria y disco de la instancia EC2. Cliente propio de
+  CloudWatch firmado con SigV4 y credenciales temporales del rol de la
+  instancia por IMDSv2; sin SDK ni llaves. Guía para el fundador con la
+  política IAM, costos y la evaluación de S3 Object Lock en
+  `docs/MONITOREO.md` (ADR 0101).
 - **WMS-107** Mesa de ayuda: el titular y la Administración abren tickets
   en Configuración › Tickets de soporte (asunto, categoría, prioridad, mensaje e
   imágenes) y siguen la conversación; el personal (ADMIN y SUPPORT) los

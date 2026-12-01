@@ -85,3 +85,5 @@ export type {
   LabelFormat,
   LabelFormatSpec,
 } from "./labels";
+export { amzDateOf, sha256Hex, signV4 } from "./sigv4";
+export type { SigV4Credentials } from "./sigv4";
