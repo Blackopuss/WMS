@@ -176,7 +176,7 @@ Del segundo año en adelante el cliente ya no paga implementación. Por eso la l
 | Tus valores reales en las casillas de los pasos 1, 3 y 4 | Fundador |
 | Qué módulos van en cada paquete (propuesta: Básico = Inventario; Intermedio = + Compras + Almacén avanzado; Avanzado = todo) | Fundador |
 | Límites de cada paquete (usuarios, almacenes, productos) y precio de cada extra | Fundador |
-| Comparar con lo que cobran otros WMS en México (implementación y licencia) | Investigación pendiente, se puede encargar |
+| Comparar con lo que cobran otros WMS en México (implementación y licencia) | Primera búsqueda en `PRECIOS_MERCADO.md`; faltan cotizaciones reales |
 | Contratos de implementación y de licencia, IVA, facturación, pesos o dólares | Contador y abogado |
 | Actualizar `/precios` y los términos cuando se decida (el sitio mostraría la licencia y «Implementación según cotización») | Paso propio, después de decidir |
 
