@@ -87,8 +87,10 @@ adjunto solo cambia `scanStatus`.
   sale de `measureTickets`, nunca de un cálculo aparte.
 - Un aviso al personal nunca lleva asunto, mensajes, nombre de la empresa
   ni de quien reporta: solo número, prioridad y el enlace a la consola. Se
-  vuelve a revisar el rol, la preferencia y el correo confirmado justo antes
-  de mandarlo; asignado avisa solo al responsable.
+  vuelve a revisar el rol, la preferencia, el correo confirmado, los dos
+  pasos y que el hecho siga vigente justo antes de mandarlo; asignado avisa
+  solo al responsable. Los avisos de SLA solo cuentan relojes que siguen
+  corriendo.
 - Una lista que filtre por SLA revisa como mucho `SLA_SCAN_MAX` (2,000)
   tickets sin cerrar y lo dice si hay más.
 - Una plantilla solo se guarda si el horario alcanza todas sus metas dentro

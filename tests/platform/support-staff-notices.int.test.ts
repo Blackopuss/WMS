@@ -464,3 +464,102 @@ describe("the round that mails the staff", () => {
     expect(await noticesOf(ticket.ticketId)).toEqual([]);
   });
 });
+
+describe("facts that stopped being true", () => {
+  it("a ticket answered late shows no «SLA vencido» in the list nor in a mail", async () => {
+    const owner = (await company(["inventory"])).owner;
+    const support = await staffMember("SUPPORT", true);
+    const ticket = await openTicket(await admin(owner), "P1");
+    const row = await db.supportTicket.findUniqueOrThrow({
+      where: { id: ticket.ticketId },
+    });
+    const view = (await measureTickets([row])).get(ticket.ticketId);
+    if (!view || view.unavailable) throw new Error("no SLA");
+    const due = view.firstResponse.dueAt!;
+    await db.supportTicketMessage.create({
+      data: {
+        id: newId(),
+        organizationId: owner.organizationId,
+        ticketId: ticket.ticketId,
+        authorUserId: support.userId,
+        side: "STAFF",
+        body: "Tarde",
+        createdAt: new Date(due.getTime() + 60_000),
+      },
+    });
+    await db.supportTicket.update({
+      where: { id: ticket.ticketId },
+      data: { firstStaffResponseAt: new Date(due.getTime() + 60_000) },
+    });
+    const later = new Date(due.getTime() + 2 * 60_000);
+    const measured = (
+      await measureTickets(
+        [
+          await db.supportTicket.findUniqueOrThrow({
+            where: { id: ticket.ticketId },
+          }),
+        ],
+        later,
+      )
+    ).get(ticket.ticketId);
+    if (!measured || measured.unavailable) throw new Error("no SLA");
+    expect(measured.firstResponse.state).toBe("breached");
+    expect(measured.firstResponse.stoppedAt).not.toBeNull();
+
+    const alerts = await listStaffTicketAlerts(support.userId, later);
+    expect(
+      alerts?.rows.find((r) => r.ticketId === ticket.ticketId),
+    ).toBeUndefined();
+    await runSupportStaffNoticeRound(later);
+    expect(
+      (await noticesOf(ticket.ticketId)).map((n) => n.eventKey),
+    ).not.toContain("sla:first:breached");
+  });
+
+  it("a mail whose fact was already attended is skipped before sending", async () => {
+    const owner = (await company(["inventory"])).owner;
+    const support = await staffMember("SUPPORT", true);
+    const ticket = await openTicket(await admin(owner));
+    const noticeId = newId();
+    await db.supportStaffNotice.create({
+      data: {
+        id: noticeId,
+        organizationId: owner.organizationId,
+        ticketId: ticket.ticketId,
+        kind: "NEW",
+        eventKey: "new",
+      },
+    });
+    await db.supportStaffEmail.create({
+      data: {
+        id: newId(),
+        organizationId: owner.organizationId,
+        noticeId,
+        staffUserId: support.userId,
+        nextAttemptAt: new Date(),
+      },
+    });
+    await replyAsStaff(support.userId, ticket.ticketId, {
+      body: "Ya lo vimos",
+      internal: false,
+    });
+    await runSupportStaffNoticeRound();
+    const email = (await noticesOf(ticket.ticketId))[0]!.emails[0]!;
+    expect(email.status).toBe("SKIPPED");
+    expect(email.reason).toBe("El ticket ya se atendió.");
+    expect(memoryOutboxFor(support.address)).toHaveLength(0);
+  });
+
+  it("an account without two steps gets no mail", async () => {
+    const owner = (await company(["inventory"])).owner;
+    const noMfa = await staffMember("SUPPORT", true);
+    await db.user.update({
+      where: { id: noMfa.userId },
+      data: { twoFactorEnabled: false },
+    });
+    const ticket = await openTicket(await admin(owner));
+    await runSupportStaffNoticeRound();
+    expect(await noticesOf(ticket.ticketId)).toEqual([]);
+    expect(memoryOutboxFor(noMfa.address)).toHaveLength(0);
+  });
+});

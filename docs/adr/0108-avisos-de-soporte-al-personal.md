@@ -56,7 +56,9 @@ asignar.
 
 «Por vencer» y «Vencido» salen de `measureTickets` de `sla.ts`, la misma
 medición de la lista y del Inicio (nunca se duplica). Se avisa por reloj:
-primera respuesta y resolución. En la consola, solo con
+primera respuesta y resolución, y **solo relojes que siguen corriendo**: un
+ticket contestado tarde (primera respuesta vencida pero detenida) ya no
+aparece como «SLA vencido» ni se avisa. En la consola, solo con
 `console.sla.read`.
 
 ### Correo
@@ -82,11 +84,16 @@ primera respuesta y resolución. En la consola, solo con
   nunca dos vueltas a la vez en un proceso; dos procesos a la vez son
   seguros):
   1. Lee al personal que recibiría correo: fila de `platform_staff` sin
-     `disabledAt`, rol con `console.ticket.read`, preferencia encendida y
-     correo confirmado. **Si nadie lo tiene encendido no hace nada más** (una
+     `disabledAt`, rol con `console.ticket.read`, preferencia encendida,
+     correo confirmado y dos pasos activos (sin ellos no entra a la
+     consola). **Si nadie lo tiene encendido no hace nada más** (una
      consulta).
-  2. Lee los tickets sin cerrar, calcula «espera al personal» y, solo si
-     alguien puede ver SLA (`console.sla.read`), mide el SLA.
+  2. Para «nuevo» y «la empresa respondió» lee solo los tickets sin
+     cerrar con un mensaje de la empresa en las últimas 24 horas (filtrado
+     en la consulta, con el índice nuevo); solo si alguien puede ver SLA
+     (`console.sla.read`) lee además los tickets sin cerrar para medirlos.
+     Cada lectura toma hasta 2,000 tickets; si se topa, deja
+     `support.staff_notices_truncated` en el registro.
   3. Para no inundar al encender el correo, solo cuentan los hechos
      recientes: un ticket nuevo o una respuesta de la empresa de las últimas
      24 horas, y un SLA vencido cuyo vencimiento fue en las últimas 24 horas
@@ -98,8 +105,11 @@ primera respuesta y resolución. En la consola, solo con
      procesos lo manda) y **justo antes de mandar se revisa otra vez** que la
      persona siga siendo personal activo, con un rol que vea tickets (y SLA,
      si el hecho es de SLA), con la preferencia encendida y el correo
-     confirmado, que el ticket siga sin cerrar y que, si está asignado, sea
-     suyo. Si algo ya no aplica, queda `SKIPPED` con su motivo. Tres
+     confirmado y los dos pasos activos, que el ticket siga sin cerrar, que,
+     si está asignado, sea suyo, y que **el hecho siga vigente**: un ticket
+     nuevo o una respuesta que el personal ya contestó, o un SLA cuyo reloj
+     ya se detuvo o cambió de estado, no se avisa. Si algo ya no aplica,
+     queda `SKIPPED` con su motivo. Tres
      intentos (a 1 y 5 minutos); después `FAILED`.
 - **Texto del correo** (`staffTicketNoticeEmail`): asunto y cuerpo con el
   número del ticket, la prioridad y el hecho, y el enlace a la ficha en la
@@ -121,6 +131,20 @@ No hay permisos nuevos: todo cuelga de `console.ticket.read` (y
 tickets: ni contador, ni lista, ni correo, ni pantalla de preferencia
 (`requireStaff("console.ticket.read")` responde 404), y la ronda no los
 cuenta aunque tengan una preferencia vieja encendida.
+
+## Límites conocidos
+
+- Si la empresa vuelve a escribir en un ticket que el personal nunca ha
+  contestado, no hay un aviso nuevo: el ticket ya avisó como «nuevo» (llave
+  `new`) y sigue en «Por atender». Solo después de una respuesta del
+  personal cada mensaje nuevo de la empresa vuelve a avisar.
+- La preferencia de correo no se borra al retirar a una persona del
+  personal: si `staff add` o `staff role` la vuelve a dar de alta con un rol
+  que ve tickets, su preferencia vieja (si la tenía encendida) vuelve a
+  valer.
+- Cada página de la consola, para quien ve tickets, lee hasta 2,000 ids de
+  tickets sin cerrar y agrupa sus mensajes para el contador, y vuelve a
+  leer a la persona del personal (`staffMay`) aunque el layout ya la tiene.
 
 ## Decisiones que el fundador puede cambiar
 

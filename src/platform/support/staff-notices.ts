@@ -18,7 +18,7 @@ import {
 } from "@/platform/staff";
 import { db, forOrganization } from "@/server";
 
-import { SLA_SCAN_MAX, measureTickets } from "./sla";
+import { SLA_SCAN_MAX, measureTickets, type TicketForSla } from "./sla";
 import type { SlaClock } from "./sla-rules";
 import {
   SUPPORT_TICKET_PRIORITY_SHORT,
@@ -151,7 +151,10 @@ export type StaffAlertRow = {
   assignedToViewer: boolean;
 };
 
-export async function listStaffTicketAlerts(viewerUserId: string): Promise<{
+export async function listStaffTicketAlerts(
+  viewerUserId: string,
+  now: Date = new Date(),
+): Promise<{
   rows: StaffAlertRow[];
   total: number;
   waiting: number;
@@ -172,14 +175,16 @@ export async function listStaffTicketAlerts(viewerUserId: string): Promise<{
   const tickets = candidates.slice(0, SLA_SCAN_MAX);
   const [waiting, measured] = await Promise.all([
     awaitingStaff(tickets.map((ticket) => ticket.id)),
-    seesSla ? measureTickets(tickets) : Promise.resolve(new Map()),
+    seesSla ? measureTickets(tickets, now) : Promise.resolve(new Map()),
   ]);
   const rows: StaffAlertRow[] = [];
   for (const ticket of tickets) {
     const sla = measured.get(ticket.id);
     const states =
       sla && !sla.unavailable
-        ? [sla.firstResponse.state, sla.resolution.state]
+        ? [sla.firstResponse, sla.resolution]
+            .filter((clock) => clock.stoppedAt === null)
+            .map((clock) => clock.state)
         : [];
     const wait = waiting.get(ticket.id);
     const reason: StaffAlertReason | null = states.includes("breached")
@@ -279,7 +284,10 @@ async function mailRecipients(): Promise<Recipient[]> {
   const rows = await db.staffNoticePreference.findMany({
     where: {
       email: true,
-      staff: { disabledAt: null, user: { emailVerified: true } },
+      staff: {
+        disabledAt: null,
+        user: { emailVerified: true, twoFactorEnabled: true },
+      },
     },
     orderBy: { userId: "asc" },
     take: RECIPIENTS_MAX,
@@ -317,6 +325,7 @@ function slaEvents(
       events.push({ kind: "SLA_AT_RISK", eventKey: `sla:${name}:at_risk` });
     } else if (
       clock.state === "breached" &&
+      clock.stoppedAt === null &&
       clock.dueAt !== null &&
       clock.dueAt.getTime() > now.getTime() - STAFF_NOTICE_LOOKBACK_MS
     ) {
@@ -330,19 +339,52 @@ async function findCandidates(
   recipients: Recipient[],
   now: Date,
 ): Promise<Candidate[]> {
-  const tickets = await db.supportTicket.findMany({
-    where: { status: { not: "CLOSED" } },
-    orderBy: SCAN_ORDER,
-    take: SLA_SCAN_MAX,
-    select: TICKET_SELECT,
-  });
-  if (tickets.length === 0) return [];
-  const anySla = recipients.some((recipient) => recipient.seesSla);
-  const [waiting, measured] = await Promise.all([
-    awaitingStaff(tickets.map((ticket) => ticket.id)),
-    anySla ? measureTickets(tickets, now) : Promise.resolve(new Map()),
-  ]);
   const since = now.getTime() - STAFF_NOTICE_LOOKBACK_MS;
+  const anySla = recipients.some((recipient) => recipient.seesSla);
+  const [recent, open] = await Promise.all([
+    db.supportTicket.findMany({
+      where: {
+        status: { not: "CLOSED" },
+        messages: {
+          some: {
+            side: "CLIENT",
+            internal: false,
+            createdAt: { gt: new Date(since) },
+          },
+        },
+      },
+      orderBy: SCAN_ORDER,
+      take: SLA_SCAN_MAX + 1,
+      select: TICKET_SELECT,
+    }),
+    anySla
+      ? db.supportTicket.findMany({
+          where: { status: { not: "CLOSED" } },
+          orderBy: SCAN_ORDER,
+          take: SLA_SCAN_MAX + 1,
+          select: TICKET_SELECT,
+        })
+      : Promise.resolve([]),
+  ]);
+  if (recent.length > SLA_SCAN_MAX || open.length > SLA_SCAN_MAX) {
+    log.warn("support.staff_notices_truncated", {
+      recent: recent.length,
+      open: open.length,
+    });
+  }
+  const byId = new Map(
+    [...recent.slice(0, SLA_SCAN_MAX), ...open.slice(0, SLA_SCAN_MAX)].map(
+      (ticket) => [ticket.id, ticket],
+    ),
+  );
+  const tickets = [...byId.values()];
+  if (tickets.length === 0) return [];
+  const [waiting, measured] = await Promise.all([
+    awaitingStaff(recent.slice(0, SLA_SCAN_MAX).map((ticket) => ticket.id)),
+    anySla
+      ? measureTickets(open.slice(0, SLA_SCAN_MAX), now)
+      : Promise.resolve(new Map()),
+  ]);
   const candidates: Candidate[] = [];
   for (const ticket of tickets) {
     const audience = recipients.filter(
@@ -433,6 +475,25 @@ async function createNotice(candidate: Candidate, now: Date): Promise<boolean> {
   }
 }
 
+async function stillCurrent(
+  kind: NoticeKind,
+  eventKey: string,
+  ticket: TicketForSla,
+  now: Date,
+): Promise<boolean> {
+  if (kind === "NEW" || kind === "CLIENT_REPLY") {
+    const wait = (await awaitingStaff([ticket.id])).get(ticket.id);
+    return kind === "NEW" ? wait?.kind === "new" : wait !== undefined;
+  }
+  const sla = (await measureTickets([ticket], now)).get(ticket.id);
+  if (!sla || sla.unavailable) return false;
+  const clock = eventKey.startsWith("sla:first:")
+    ? sla.firstResponse
+    : sla.resolution;
+  const wanted = kind === "SLA_AT_RISK" ? "at_risk" : "breached";
+  return clock.stoppedAt === null && clock.state === wanted;
+}
+
 type DeliveryOutcome = "sent" | "skipped" | "failed" | "retry" | "not_taken";
 
 async function deliverStaffEmail(
@@ -470,13 +531,18 @@ async function deliverStaffEmail(
       notice: {
         select: {
           kind: true,
+          eventKey: true,
           ticket: {
             select: {
               id: true,
+              organizationId: true,
               number: true,
               priority: true,
               status: true,
               assignedStaffUserId: true,
+              createdAt: true,
+              firstStaffResponseAt: true,
+              closedAt: true,
             },
           },
         },
@@ -486,7 +552,13 @@ async function deliverStaffEmail(
           role: true,
           disabledAt: true,
           noticePreference: { select: { email: true } },
-          user: { select: { email: true, emailVerified: true } },
+          user: {
+            select: {
+              email: true,
+              emailVerified: true,
+              twoFactorEnabled: true,
+            },
+          },
         },
       },
     },
@@ -511,6 +583,9 @@ async function deliverStaffEmail(
   if (!row.staff.user.emailVerified) {
     return skip("La cuenta no tiene el correo confirmado.");
   }
+  if (!row.staff.user.twoFactorEnabled) {
+    return skip("La cuenta no tiene activos los dos pasos.");
+  }
   if ((ticket.status as SupportTicketStatus) === "CLOSED") {
     return skip("El ticket ya se cerró.");
   }
@@ -519,6 +594,20 @@ async function deliverStaffEmail(
     ticket.assignedStaffUserId !== row.staffUserId
   ) {
     return skip("El ticket es de otra persona.");
+  }
+  if (
+    !(await stillCurrent(
+      kind,
+      row.notice.eventKey,
+      {
+        ...ticket,
+        priority: ticket.priority as SupportTicketPriority,
+        status: ticket.status as SupportTicketStatus,
+      },
+      now,
+    ))
+  ) {
+    return skip("El ticket ya se atendió.");
   }
   try {
     await sendEmail(

@@ -497,8 +497,13 @@ describe("the staff attends tickets", () => {
     const staff = await staffMember("SUPPORT");
     const low = await openTicket(a, { ...ticketInput, priority: "P4" });
     const high = await openTicket(b, { ...ticketInput, priority: "P1" });
-    const list = await listTicketsForStaff(staff, { filter: "all" });
-    const ids = list.rows.map((row) => row.id);
+    const ids: string[] = [];
+    for (let page = 1; ; page += 1) {
+      const list = await listTicketsForStaff(staff, { filter: "all", page });
+      ids.push(...list.rows.map((row) => row.id));
+      if (page >= list.pages) break;
+    }
+    expect(ids.indexOf(high.ticketId)).toBeGreaterThanOrEqual(0);
     expect(ids.indexOf(high.ticketId)).toBeLessThan(ids.indexOf(low.ticketId));
     const onlyB = await listTicketsForStaff(staff, {
       company: (
