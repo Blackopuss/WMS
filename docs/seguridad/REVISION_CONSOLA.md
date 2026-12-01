@@ -139,7 +139,9 @@ Riesgos que quedan:
 | Enlaces de un artículo que llevan fuera (phishing) o con `javascript:` | Solo `[texto](/ruta)` con `isInternalHref`; al guardar se rechaza cualquier otro y, si llegara a la base, se pinta como texto. |
 | Comodines en la búsqueda (`%`, `_`, `\`) recorren toda la tabla o encuentran de más | Se escapan antes de `contains`; hasta 6 palabras y 100 caracteres; tope de 20 resultados en `searchArticles`. |
 | Se pierde o se reescribe lo que decía un artículo | Las versiones son inmutables y el artículo no se borra (disparadores); la clave, el autor y la fecha de creación no cambian; editar un publicado crea versión nueva con motivo. |
-| Dos personas editan a la vez y una pisa a la otra | Candado de la fila del artículo y versión esperada: la segunda recibe «Alguien publicó otra versión mientras editabas». |
+| Dos personas editan a la vez y una pisa a la otra | Candado de la fila del artículo y `revision` esperada en borradores, publicación y versiones nuevas: la segunda recibe «Alguien cambió este artículo mientras lo editabas»; publicar algo ya publicado con otro texto responde lo mismo en vez de descartarlo. |
+| Un enlace interno que el navegador convierte en otro host (`/.//evil`, `/%2F%2Fevil`) | `isInternalHref` rechaza segmentos `.` y `..` y `%2F`/`%5C` codificados (vale también para avisos y búsqueda); los enlaces de un artículo no se precargan. |
+| Se cambian las ligas de un ticket ya cerrado | Ligar y desligar se rechazan con el ticket cerrado, leído bajo su candado. |
 | El personal liga artículos a tickets de otra empresa cambiando el formulario | La empresa sale de la fila del ticket; la liga se escribe con `forOrganization(ticket.organizationId)`, el evento con `platformAuditWriterOf` y desligar busca la liga solo dentro de ese ticket. |
 | Secretos o datos personales de clientes en un artículo | Lo dice la pantalla de edición y el ADR; no hay detección automática. La bitácora nunca guarda el cuerpo. |
 

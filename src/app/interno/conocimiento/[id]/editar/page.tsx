@@ -52,7 +52,7 @@ export default async function EditarArticuloPage({
           category: article.category,
           body: article.body,
         }}
-        expectedVersion={published ? article.versionCount : undefined}
+        expectedRevision={article.revision}
       />
     </PageContainer>
   );

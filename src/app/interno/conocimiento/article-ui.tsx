@@ -30,6 +30,7 @@ function Inline({ parts }: { parts: InlinePart[] }) {
           <Link
             key={index}
             href={part.href}
+            prefetch={false}
             className="font-medium underline underline-offset-4"
           >
             {part.text}

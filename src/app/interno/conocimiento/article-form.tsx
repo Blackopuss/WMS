@@ -20,7 +20,7 @@ export function ArticleForm({
   action,
   categories,
   initial,
-  expectedVersion,
+  expectedRevision,
 }: {
   mode: ArticleFormMode;
   action: (
@@ -29,7 +29,7 @@ export function ArticleForm({
   ) => Promise<ArticleFormState>;
   categories: Option[];
   initial: { title: string; category: string; body: string };
-  expectedVersion?: number;
+  expectedRevision?: number;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction, pending] = useActionState(action, {
@@ -59,8 +59,8 @@ export function ArticleForm({
           {state.done}
         </p>
       )}
-      {expectedVersion !== undefined && (
-        <input type="hidden" name="expectedVersion" value={expectedVersion} />
+      {expectedRevision !== undefined && (
+        <input type="hidden" name="expectedRevision" value={expectedRevision} />
       )}
       <FormField id="title" label="Título" error={state.fieldErrors?.title}>
         {(control) => (

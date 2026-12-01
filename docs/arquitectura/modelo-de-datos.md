@@ -721,6 +721,7 @@ No es de una empresa (sin `organizationId`).
 | `status` | `KbArticleStatus` | `DRAFT` |  |
 | `body` | `String · Text` |  |  |
 | `versionCount` | `Int` | `0` |  |
+| `revision` | `Int` | `0` |  |
 | `createdByUserId` | `String · Char(36)` |  |  |
 | `updatedByUserId` | `String · Char(36)` |  |  |
 | `createdAt` | `DateTime · DateTime(3)` | `now()` |  |

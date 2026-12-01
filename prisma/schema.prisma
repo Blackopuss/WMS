@@ -6049,6 +6049,7 @@ model KbArticle {
   status          KbArticleStatus        @default(DRAFT)
   body            String                 @db.Text
   versionCount    Int                    @default(0)
+  revision        Int                    @default(0)
   createdByUserId String                 @db.Char(36)
   updatedByUserId String                 @db.Char(36)
   createdAt       DateTime               @default(now()) @db.DateTime(3)
