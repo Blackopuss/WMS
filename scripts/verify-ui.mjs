@@ -405,6 +405,7 @@ try {
       "/interno/personal",
       "/interno/soporte",
       "/interno/buscar",
+      "/interno/monitoreo",
       "/interno/conocimiento",
       "/interno/conocimiento/nuevo",
       "/interno/soporte/sla",

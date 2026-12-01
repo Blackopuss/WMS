@@ -290,11 +290,21 @@ async function keyboard(page, stops = 40) {
     const stop = await page.evaluate(() => {
       const el = document.activeElement;
       if (!el || el === document.body) return null;
-      const style = getComputedStyle(el);
       const rect = el.getBoundingClientRect();
-      const ring =
-        (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
-        (style.boxShadow && style.boxShadow !== "none");
+      const drawsRing = (node) => {
+        if (!node) return false;
+        const look = getComputedStyle(node);
+        return (
+          (look.outlineStyle !== "none" && parseFloat(look.outlineWidth) > 0) ||
+          (look.boxShadow && look.boxShadow !== "none")
+        );
+      };
+      const ownLabel =
+        el instanceof HTMLInputElement &&
+        (el.type === "checkbox" || el.type === "radio")
+          ? el.closest("label")
+          : null;
+      const ring = drawsRing(el) || drawsRing(ownLabel);
       const name =
         el.getAttribute("aria-label") ||
         el.textContent?.trim().slice(0, 40) ||
