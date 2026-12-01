@@ -153,6 +153,30 @@ Veredicto «unir», sin críticos ni mayores. Seis menores:
 También se quitaron los comentarios que se habían agregado en
 `scripts/verify-a11y.mjs` y `scripts/verify-ui.mjs`.
 
+## SLA y contratos de soporte (WMS-108, ADR 0099)
+
+| Amenaza | Control |
+| --- | --- |
+| Alguien sin permiso cambia los tiempos comprometidos o el contrato de una empresa | `console.sla.manage` solo ADMIN y BILLING, crítico: contraseña y código en el mismo envío (`confirmStaffAction`, código de un solo uso); el servicio vuelve a llamar `assertStaffPermission`, que deja `DENIED`. |
+| Se gasta un código de dos pasos en un envío que se iba a rechazar | Los envoltorios `…WithConfirmation` validan forma, fechas, plantilla, que el contrato sea de esa empresa y que no se encime antes de pedir el código; el núcleo vuelve a validar bajo candado. |
+| El personal corrige el contrato de otra empresa cambiando el formulario | El contrato se busca entre los de la empresa de la página, bajo el candado de esa empresa; uno ajeno «no existe» (prueba «a company never edits the contract of another one»). |
+| Dos contratos se enciman y un ticket queda medido con dos plantillas | Registro y corrección bloquean la fila de la empresa y comprueban el encime bajo el candado (prueba de carrera con `Promise.all`); un `CHECK` impide terminar antes de empezar. |
+| Quedan dos plantillas por omisión | `defaultKey` único (solo `1` o vacío) y toda escritura de plantillas bloquea antes todas las plantillas (prueba de carrera). |
+| Alguien reescribe el historial de estados para esconder un SLA vencido | `support_ticket_status_change` lo escriben solo disparadores de `support_ticket`; otros disparadores rechazan `UPDATE` y `DELETE`. |
+| Cobranza o Consulta ven tickets por la puerta del SLA | El estado del SLA solo se calcula dentro de las pantallas de tickets (que piden `console.ticket.read`) y además pide `console.sla.read`; la pestaña «Soporte» de la empresa muestra a BILLING solo el total de horas del mes, nunca tickets, personas ni textos. |
+| La empresa ve compromisos que no son contractuales | La empresa no ve el SLA en esta entrega; la plantilla sembrada se marca «Provisional, no contractual» en cada pantalla de la consola. |
+| Un cálculo de tiempo hábil se queda en un ciclo o tumba la consola | El calendario exige al menos un día hábil y apertura antes del cierre (servicio y `CHECK`); sumar tiempo hábil se detiene a los 3,700 días; el filtro «Vencidos» y los conteos de Inicio revisan como mucho 2,000 tickets sin cerrar y lo dicen si hay más. |
+
+Riesgos que quedan:
+
+- Cambiar una plantilla recalcula el SLA de los tickets anteriores que mide
+  (no hay copia por ticket): la bitácora de plataforma registra quién y
+  cuándo, no los valores anteriores.
+- Los tickets abiertos antes de la migración tienen un historial
+  aproximado (su creación y, si cambiaron, su última actualización).
+- La hora del historial la pone el reloj de la base y la de creación el de
+  la aplicación; en la misma máquina la diferencia es de milisegundos.
+
 ## Riesgos que quedan
 
 - **La bitácora se protege de la aplicación, no de quien administra

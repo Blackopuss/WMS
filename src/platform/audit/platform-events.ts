@@ -194,6 +194,11 @@ export const PLATFORM_ACTION_LABELS: Record<string, string> = {
   "console.ticket_priority_changed": "Cambió la prioridad de un ticket",
   "console.ticket_assigned": "Asignó un ticket",
   "console.ticket_time_logged": "Registró tiempo en un ticket",
+  "console.sla_template_created": "Creó una plantilla de SLA",
+  "console.sla_template_changed": "Cambió una plantilla de SLA",
+  "console.sla_template_default": "Eligió la plantilla de SLA por omisión",
+  "console.support_contract_saved":
+    "Registró o corrigió un contrato de soporte",
   "staff.added": "Alta de personal (línea de comandos)",
   "staff.role_changed": "Cambio de rol del personal (línea de comandos)",
   "staff.removed": "Retiro de personal (línea de comandos)",

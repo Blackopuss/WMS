@@ -14,6 +14,7 @@ import {
   SUPPORT_TICKET_PRIORITIES,
   SUPPORT_TICKET_PRIORITY_SHORT,
   countOpenTicketsByPriority,
+  countSlaAlerts,
 } from "@/platform/support";
 import { EnterSupport } from "./enter-support";
 const CHECK_LABELS: Record<keyof Health["checks"], string> = {
@@ -48,11 +49,13 @@ export default async function InternoPage() {
   const seesHealth = staff.can("console.health.read");
   const entersSupport = staff.can("console.support.enter");
   const seesTickets = staff.can("console.ticket.read");
-  const [overview, health, support, tickets] = await Promise.all([
+  const seesSla = seesTickets && staff.can("console.sla.read");
+  const [overview, health, support, tickets, sla] = await Promise.all([
     seesCompanies ? getConsoleOverview(staff.userId) : null,
     seesHealth ? checkHealth() : null,
     entersSupport ? listOpenSupportAccess(staff.userId) : [],
     seesTickets ? countOpenTicketsByPriority(staff.userId) : null,
+    seesSla ? countSlaAlerts(staff.userId) : null,
   ]);
   const healthAt = new Date();
   return (
@@ -128,6 +131,40 @@ export default async function InternoPage() {
               </li>
             ))}
           </ul>
+          {sla && (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              <li>
+                <Link
+                  href="/interno/soporte?sla=vencidos"
+                  className="flex min-h-24 flex-col justify-between rounded-xl border bg-card p-4 outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 sm:p-5"
+                >
+                  <span className="text-sm text-muted-foreground">
+                    SLA vencido
+                  </span>
+                  <span
+                    className={`text-3xl font-semibold tabular-nums ${sla.breached > 0 ? "text-destructive" : ""}`}
+                  >
+                    {sla.breached.toLocaleString("es-MX")}
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <div className="flex min-h-24 flex-col justify-between rounded-xl border bg-card p-4 sm:p-5">
+                  <span className="text-sm text-muted-foreground">
+                    SLA por vencer
+                  </span>
+                  <span className="text-3xl font-semibold tabular-nums">
+                    {sla.atRisk.toLocaleString("es-MX")}
+                  </span>
+                </div>
+              </li>
+            </ul>
+          )}
+          {sla?.truncated && (
+            <p className="text-sm text-muted-foreground">
+              El SLA se revisó en los primeros 2,000 tickets sin cerrar.
+            </p>
+          )}
         </section>
       )}
 

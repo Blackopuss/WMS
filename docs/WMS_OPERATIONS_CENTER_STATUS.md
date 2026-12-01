@@ -15,7 +15,7 @@ fundador, 2026-11-30). Se pone al día al cerrar cada entrega.
 | WMS-105.5 Verificación en navegador | Hecha (ver abajo) | — | — |
 | WMS-106 Ficha completa de empresa | Hecha | 0097 | ver historial de la rama |
 | WMS-107 Mesa de ayuda | Hecha; **los adjuntos no se descargan hasta que haya escáner** | 0098 | ver historial de la rama |
-| WMS-108 SLA y contratos | Pendiente | — | — |
+| WMS-108 SLA y contratos | Hecha; **valores de SLA provisionales, no contractuales** | 0099 | ver historial de la rama |
 | WMS-109 Monitoreo con CloudWatch | Pendiente; **necesita datos y autorización del fundador** | — | — |
 | WMS-110 Base de conocimiento interna | Pendiente | — | — |
 | WMS-111 Búsqueda de la consola | Pendiente | — | — |
@@ -63,8 +63,12 @@ a los demás; solo ADMIN y BILLING ven pagos y el correo del titular.
 
 ## Decisiones pendientes del fundador
 
-- Tiempos de SLA por prioridad y horas incluidas por plan (WMS-108): sin
-  ellos se usan valores provisionales marcados como no contractuales.
+- Tiempos de SLA por prioridad, calendario y días festivos (WMS-108): la
+  plantilla «Soporte estándar (provisional)» trae valores provisionales
+  marcados «Provisional, no contractual» y sin festivos; se cambian en
+  `/interno/soporte/sla`. También: si la empresa debe ver su SLA, si
+  «Esperando al cliente» pausa la resolución y el umbral de «Por vencer»
+  (ADR 0099).
 - Si los nombres de personas que aparecen junto a operaciones (quién
   registró un movimiento) deben ocultarse también al soporte.
 - Quitar los comentarios que ya existen en todo el repositorio (paso

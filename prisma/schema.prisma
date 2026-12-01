@@ -229,6 +229,8 @@ model Organization {
   supportTicketMessages        SupportTicketMessage[]
   supportTicketTimeEntries     SupportTicketTimeEntry[]
   supportTicketAttachments     SupportTicketAttachment[]
+  supportTicketStatusChanges   SupportTicketStatusChange[]
+  supportContracts             SupportContract[]
   evidencePhotos               EvidencePhoto[]
   equipmentTypes               EquipmentType[]
   equipment                    Equipment[]
@@ -5940,24 +5942,25 @@ enum SupportAttachmentScan {
 }
 
 model SupportTicket {
-  id                   String                    @id @db.Char(36)
-  organizationId       String                    @db.Char(36)
-  organization         Organization              @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  id                   String                      @id @db.Char(36)
+  organizationId       String                      @db.Char(36)
+  organization         Organization                @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   number               Int
-  subject              String                    @db.VarChar(120)
+  subject              String                      @db.VarChar(120)
   category             SupportTicketCategory
   priority             SupportTicketPriority
-  status               SupportTicketStatus       @default(OPEN)
-  createdByUserId      String                    @db.Char(36)
-  assignedStaffUserId  String?                   @db.Char(36)
-  createdAt            DateTime                  @default(now()) @db.DateTime(3)
-  updatedAt            DateTime                  @default(now()) @updatedAt @db.DateTime(3)
-  firstStaffResponseAt DateTime?                 @db.DateTime(3)
-  resolvedAt           DateTime?                 @db.DateTime(3)
-  closedAt             DateTime?                 @db.DateTime(3)
+  status               SupportTicketStatus         @default(OPEN)
+  createdByUserId      String                      @db.Char(36)
+  assignedStaffUserId  String?                     @db.Char(36)
+  createdAt            DateTime                    @default(now()) @db.DateTime(3)
+  updatedAt            DateTime                    @default(now()) @updatedAt @db.DateTime(3)
+  firstStaffResponseAt DateTime?                   @db.DateTime(3)
+  resolvedAt           DateTime?                   @db.DateTime(3)
+  closedAt             DateTime?                   @db.DateTime(3)
   messages             SupportTicketMessage[]
   timeEntries          SupportTicketTimeEntry[]
   attachments          SupportTicketAttachment[]
+  statusChanges        SupportTicketStatusChange[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, number])
@@ -6019,4 +6022,65 @@ model SupportTicketAttachment {
   @@unique([organizationId, fileId])
   @@index([organizationId, ticketId, messageId])
   @@map("support_ticket_attachment")
+}
+
+model SupportTicketStatusChange {
+  id             String               @id @db.Char(36)
+  organizationId String               @db.Char(36)
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  ticketId       String               @db.Char(36)
+  ticket         SupportTicket        @relation(fields: [organizationId, ticketId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  fromStatus     SupportTicketStatus?
+  toStatus       SupportTicketStatus
+  changedAt      DateTime             @db.DateTime(3)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, ticketId, changedAt])
+  @@index([ticketId, changedAt])
+  @@map("support_ticket_status_change")
+}
+
+model SupportSlaTemplate {
+  id                     String            @id @db.Char(36)
+  name                   String            @unique @db.VarChar(80)
+  p1FirstResponseMinutes Int
+  p1ResolutionMinutes    Int
+  p2FirstResponseMinutes Int
+  p2ResolutionMinutes    Int
+  p3FirstResponseMinutes Int
+  p3ResolutionMinutes    Int
+  p4FirstResponseMinutes Int
+  p4ResolutionMinutes    Int
+  workDays               String            @default("12345") @db.VarChar(7)
+  startMinute            Int               @default(540)
+  endMinute              Int               @default(1080)
+  timeZone               String            @default("America/Mexico_City") @db.VarChar(64)
+  holidays               Json
+  contractual            Boolean           @default(false)
+  defaultKey             Int?              @unique
+  createdByUserId        String?           @db.Char(36)
+  createdAt              DateTime          @default(now()) @db.DateTime(3)
+  updatedAt              DateTime          @default(now()) @updatedAt @db.DateTime(3)
+  contracts              SupportContract[]
+
+  @@map("support_sla_template")
+}
+
+model SupportContract {
+  id              String             @id @db.Char(36)
+  organizationId  String             @db.Char(36)
+  organization    Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  templateId      String             @db.Char(36)
+  template        SupportSlaTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  startsOn        DateTime           @db.Date
+  endsOn          DateTime?          @db.Date
+  includedHours   Int?
+  notes           String             @default("") @db.VarChar(500)
+  createdByUserId String             @db.Char(36)
+  createdAt       DateTime           @default(now()) @db.DateTime(3)
+  updatedAt       DateTime           @default(now()) @updatedAt @db.DateTime(3)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, startsOn, id])
+  @@map("support_contract")
 }

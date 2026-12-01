@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   LifeBuoy,
   ScrollText,
+  Timer,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -14,20 +15,34 @@ import { cn } from "cn";
 export type ConsoleNavItem = {
   href: string;
   label: string;
-  icon: "home" | "companies" | "tickets" | "demos" | "audit" | "staff";
+  icon: "home" | "companies" | "tickets" | "sla" | "demos" | "audit" | "staff";
 };
 const ICONS: Record<ConsoleNavItem["icon"], LucideIcon> = {
   home: LayoutDashboard,
   companies: Building2,
   tickets: LifeBuoy,
+  sla: Timer,
   demos: FlaskConical,
   audit: ScrollText,
   staff: Users,
 };
-function isCurrent(pathname: string, href: string): boolean {
+function matches(pathname: string, href: string): boolean {
   return href === "/interno"
     ? pathname === "/interno"
     : pathname === href || pathname.startsWith(`${href}/`);
+}
+function isCurrent(
+  pathname: string,
+  href: string,
+  items: ConsoleNavItem[],
+): boolean {
+  return (
+    matches(pathname, href) &&
+    !items.some(
+      (other) =>
+        other.href.length > href.length && matches(pathname, other.href),
+    )
+  );
 }
 export function ConsoleNav({ items }: { items: ConsoleNavItem[] }) {
   const pathname = usePathname();
@@ -36,7 +51,7 @@ export function ConsoleNav({ items }: { items: ConsoleNavItem[] }) {
       <ul className="flex flex-wrap gap-1 lg:flex-col lg:flex-nowrap">
         {items.map((item) => {
           const Icon = ICONS[item.icon];
-          const current = isCurrent(pathname, item.href);
+          const current = isCurrent(pathname, item.href, items);
           return (
             <li key={item.href}>
               <Link

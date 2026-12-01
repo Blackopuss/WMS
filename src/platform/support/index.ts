@@ -6,6 +6,7 @@ export {
   changeTicketPriority,
   changeTicketStatus,
   countOpenTicketsByPriority,
+  countSlaAlerts,
   getTicketForStaff,
   isStaffTicketFilter,
   listTicketAssignees,
@@ -18,9 +19,40 @@ export type {
   StaffTicketDetail,
   StaffTicketFilter,
   StaffTicketMessage,
+  StaffSlaFilter,
   StaffTicketResult,
   StaffTicketRow,
 } from "./console";
+export { statutoryHolidays } from "./business-time";
+export {
+  CONTRACT_HOURS_MAX,
+  CONTRACT_NOTES_MAX,
+  PROVISIONAL_NOTICE,
+  SLA_HOLIDAYS_MAX,
+  SLA_MINUTES_MAX,
+  SLA_SCAN_MAX,
+  formatClock,
+  getCompanySupport,
+  getSlaTemplate,
+  listSlaTemplates,
+  saveSlaTemplateWithConfirmation,
+  saveSupportContractWithConfirmation,
+} from "./sla";
+export type {
+  CompanySupportView,
+  ContractField,
+  ContractInput,
+  ContractView,
+  MonthUsage,
+  SlaMinutesField,
+  SlaTemplateField,
+  SlaTemplateInput,
+  SlaTemplateView,
+  TicketSlaSummary,
+  TicketSlaView,
+} from "./sla";
+export { SLA_CLOCK_STATE_LABELS } from "./sla-rules";
+export type { SlaClock, SlaClockState } from "./sla-rules";
 export { SUPPORT_ANSWER_NOTICE, SUPPORT_NOTIFICATION_TYPES } from "./notices";
 export {
   ATTACHMENTS_PER_MESSAGE,

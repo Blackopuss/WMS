@@ -8,6 +8,15 @@ cerrar cada paso.
 
 ## 2026-12-01
 
+- **WMS-108** SLA y contratos de soporte: plantillas con tiempos de primera
+  respuesta y resolución por prioridad en minutos hábiles, calendario
+  (días, horario, zona y festivos) y una plantilla por omisión sembrada con
+  valores provisionales no contractuales (`/interno/soporte/sla`); contrato
+  de soporte por empresa con horas incluidas al mes en la pestaña «Soporte»
+  de su ficha; estado del SLA de cada ticket (a tiempo, por vencer, vencido,
+  en pausa, cumplido) derivado al consultar con el historial de estados
+  que escriben disparadores, filtro «Vencidos» y conteo en Inicio. Crear o
+  cambiar plantillas y contratos pide contraseña y código (ADR 0099).
 - **WMS-107** Mesa de ayuda: el titular y la Administración abren tickets
   en Configuración › Tickets de soporte (asunto, categoría, prioridad, mensaje e
   imágenes) y siguen la conversación; el personal (ADMIN y SUPPORT) los

@@ -2132,6 +2132,31 @@ beforeAll(async () => {
         fileId: supportFileId,
       },
     });
+    const slaTemplateId = newId();
+    await db.supportSlaTemplate.create({
+      data: {
+        id: slaTemplateId,
+        name: `SLA ${organizationId}`,
+        p1FirstResponseMinutes: 60,
+        p1ResolutionMinutes: 540,
+        p2FirstResponseMinutes: 60,
+        p2ResolutionMinutes: 540,
+        p3FirstResponseMinutes: 60,
+        p3ResolutionMinutes: 540,
+        p4FirstResponseMinutes: 60,
+        p4ResolutionMinutes: 540,
+        holidays: [],
+      },
+    });
+    await db.supportContract.create({
+      data: {
+        id: newId(),
+        organizationId,
+        templateId: slaTemplateId,
+        startsOn: new Date("2026-01-01T00:00:00Z"),
+        createdByUserId: supportAuthor,
+      },
+    });
     await db.supportAccess.create({
       data: {
         id: newId(),
