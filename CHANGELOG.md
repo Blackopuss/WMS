@@ -8,6 +8,9 @@ cerrar cada paso.
 
 ## 2026-12-01
 
+- **Prueba de estrés** Comando `almacen stress:company crear|desactivar` para
+  que el personal ADMIN cree en el servidor una empresa de demostración con
+  cuentas de prueba de carga y la cierre al terminar (ADR 0103).
 - **WMS-110** Base de conocimiento interna del personal en
   `/interno/conocimiento`: artículos con clave estable, categoría,
   borrador, publicación con versiones inmutables, historial con diferencias

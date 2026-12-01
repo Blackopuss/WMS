@@ -186,6 +186,9 @@ export const PLATFORM_ACTION_LABELS: Record<string, string> = {
   "console.payment_recorded": "Registró un pago",
   "console.payment_reversed": "Anuló un pago",
   "console.demo_created": "Creó una empresa de demostración",
+  "console.load_test_company_created": "Creó una empresa de prueba de carga",
+  "console.load_test_company_closed":
+    "Desactivó las cuentas de una prueba de carga",
   "console.companies_exported": "Descargó la lista de empresas",
   "console.support_entered": "Entró a una empresa como soporte",
   "console.ticket_replied": "Contestó un ticket de soporte",
