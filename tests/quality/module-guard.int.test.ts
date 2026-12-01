@@ -86,6 +86,7 @@ describe("Calidad without the module", () => {
         "startPlanDraft",
         "updateDefect",
         "updatePlanDraft",
+        "getQualityIndicators",
       ].sort(),
     );
   });

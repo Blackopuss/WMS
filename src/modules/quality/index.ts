@@ -131,3 +131,15 @@ export type {
   StartInspectionInput,
   StartInspectionResult,
 } from "./inspections";
+export {
+  QUALITY_KPI_DEFECTS_MAX,
+  QUALITY_KPI_ROWS_MAX,
+  QUALITY_KPI_TOP,
+  getQualityIndicators,
+  type QualityIndicators,
+  type QualityKpiDefectRow,
+  type QualityKpiHeadline,
+  type QualityKpiOriginRow,
+  type QualityKpiProductRow,
+  type QualityKpiTimes,
+} from "./indicators";

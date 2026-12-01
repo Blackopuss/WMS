@@ -198,12 +198,14 @@ export const PERMISSIONS = [
   "production.scrap.create",
   "production.shift.manage",
   "production.output.verify",
+  "production.kpi.read",
   "quality.inspection.read",
   "quality.inspection.create",
   "quality.inspection.decide",
   "quality.lot.release",
   "quality.plan.read",
   "quality.plan.manage",
+  "quality.kpi.read",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -354,12 +356,14 @@ export const OWNER_PERMISSIONS: readonly Permission[] = [
   "production.scrap.create",
   "production.shift.manage",
   "production.output.verify",
+  "production.kpi.read",
   "quality.inspection.read",
   "quality.inspection.create",
   "quality.inspection.decide",
   "quality.lot.release",
   "quality.plan.read",
   "quality.plan.manage",
+  "quality.kpi.read",
 ];
 
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
@@ -488,6 +492,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "production.recipe.read",
     "production.recipe.manage",
     "production.order.read",
+    "production.kpi.read",
     "production.order.create",
     "production.order.release",
     "production.order.cancel",
@@ -501,6 +506,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "production.shift.manage",
     "production.output.verify",
     "quality.inspection.read",
+    "quality.kpi.read",
     "quality.inspection.create",
     "quality.inspection.decide",
     "quality.lot.release",
@@ -664,8 +670,10 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "inventory.equipment.read",
     "production.recipe.read",
     "production.order.read",
+    "production.kpi.read",
     "production.request.read",
     "quality.inspection.read",
+    "quality.kpi.read",
     "quality.plan.read",
   ],
   supervisor: [
@@ -859,8 +867,10 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "inventory.equipment.read",
     "production.recipe.read",
     "production.order.read",
+    "production.kpi.read",
     "production.request.read",
     "quality.inspection.read",
+    "quality.kpi.read",
     "quality.plan.read",
   ],
   // WMS-59 (ADR 0062): tied to their module (ROLE_MODULE); without it they
@@ -901,6 +911,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "production.recipe.read",
     "production.recipe.manage",
     "production.order.read",
+    "production.kpi.read",
     "production.order.create",
     "production.order.release",
     "production.order.cancel",
@@ -927,6 +938,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "inventory.incident.create",
     "production.order.read",
     "quality.inspection.read",
+    "quality.kpi.read",
     "quality.inspection.create",
     "quality.inspection.decide",
     "quality.lot.release",

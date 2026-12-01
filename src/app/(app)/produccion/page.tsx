@@ -98,6 +98,8 @@ export default async function ProduccionPage({
         </Link>
       </Button>
     ) : undefined;
+  const seesQualityKpi =
+    access.can("quality.kpi.read") && access.moduleState("quality") !== "none";
   const filters = [
     { value: "open", label: "Abiertas" },
     ...PRODUCTION_ORDER_STATUSES.map((status) => ({
@@ -111,13 +113,27 @@ export default async function ProduccionPage({
     <PageContainer>
       {moduleState === "read_only" && <ReadOnlyNotice module="Producción" />}
       <PageHeader title="Producción" actions={newButton} />
-      {access.can("production.request.read") && (
+      {(access.can("production.request.read") ||
+        access.can("production.kpi.read") ||
+        seesQualityKpi) && (
         <div className="-mt-2 flex flex-wrap gap-x-6">
-          <Link href="/produccion/solicitudes" className={linkClass}>
-            {toDecide > 0
-              ? `Solicitudes por atender (${toDecide})`
-              : "Solicitudes de producción"}
-          </Link>
+          {access.can("production.request.read") && (
+            <Link href="/produccion/solicitudes" className={linkClass}>
+              {toDecide > 0
+                ? `Solicitudes por atender (${toDecide})`
+                : "Solicitudes de producción"}
+            </Link>
+          )}
+          {access.can("production.kpi.read") && (
+            <Link href="/produccion/indicadores" className={linkClass}>
+              Indicadores
+            </Link>
+          )}
+          {seesQualityKpi && (
+            <Link href="/calidad/indicadores" className={linkClass}>
+              Indicadores de calidad
+            </Link>
+          )}
         </div>
       )}
       <nav aria-label="Estado de las órdenes" className="flex flex-wrap gap-2">

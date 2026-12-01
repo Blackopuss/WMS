@@ -52,10 +52,13 @@ Si el lugar no admite nada disponible (por ejemplo, un área dentro de una cuare
 ### Etapas de proceso
 Si tu empresa publicó etapas con tu área, aparecen en **Tareas** con la insignia **Etapa**: toma la etapa, sube la nota o foto que pida y termínala.
 
+### Indicadores de calidad
+**Calidad › Indicadores de calidad** (enlace **Indicadores de calidad** en **Verificaciones** y bajo el título de Producción): de un periodo y de tu almacén, **Aprobadas a la primera** (verificaciones decididas sin rechazos ni faltantes), **Con defectos**, **Abiertas ahora**, **De iniciar a decidir** y **De reportar a decidir**; **Por origen**, **Por producto** (esperado, aprobado y no aprobado) y **Por defecto**. Arriba, **Comparado con el periodo anterior**. Solo cuentan los lugares que alcanzas.
+
 ## Lo que no puedes hacer (y a quién pedirlo)
 Producir, crear órdenes, corregir existencias, cambiar planes o ver costos: [Encargado de producción](rol-encargado-produccion.md), [Almacén](rol-almacen.md) o [Administrador](rol-administrador.md).
 
 ## Si algo falla
 **Reportar un problema** ([común](comun.md), sección 8).
 
-Vigente al 2026-11-20 (WMS-31)
+Vigente al 2026-12-01 (indicadores de calidad: WMS-33; WMS-31)

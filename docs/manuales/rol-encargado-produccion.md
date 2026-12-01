@@ -64,10 +64,13 @@ Si la empresa publicó un proceso para la orden de producción, **Tareas** muest
 - **Con Calidad** contratada, lo producido lo verifica el Inspector de calidad; tú lo ves en el reporte (**Verificación**) y recibes el aviso **Se verificó lo que reportaste** cuando lo reportaste tú.
 - **Sin Calidad**, verificas tú: en el reporte, **Iniciar verificación** (o desde **Inventario › Por inspeccionar**); cuentas, repartes lo contado (**Aprobadas**, rechazadas, dañadas, en cuarentena o a restauración) y dices qué pasó con lo que falta (**Merma**, **Eran menos desde el inicio** u **Otra causa**, con foto). Si quitaron Calidad con verificaciones abiertas, puedes cancelarlas para soltar lo retenido.
 
+### Indicadores de producción
+**Producción › Indicadores** (pantalla «Indicadores de producción», enlace **Indicadores** bajo el título de Producción): de un periodo (**7 días**, **30 días**, **90 días**, **Este mes**, **Mes anterior**, o fechas en **Más filtros**) y de tu almacén (con varios, eliges cuál en **Más filtros**): órdenes cerradas **Completas**, **A tiempo** (contra su día de entrega) y **Completas y a tiempo**, **De liberar a cerrar**, **De liberar al primer reporte** y **Canceladas**; **Lo producido** por producto (buenas, malas y **Rendimiento**), **Merma de material**, **Material contra receta** (de las órdenes cerradas: lo que pide la receta para las buenas contra lo que se usó) y **Por área**. Arriba, **Comparado con el periodo anterior**. Solo cuentan las áreas que alcanzas.
+
 ## Lo que no puedes hacer (y a quién pedirlo)
 Corregir existencias (Almacén o Supervisor), administrar equipos o ver costos, ni cambiar la configuración (Administrador).
 
 ## Si algo falla
 **Reportar un problema** ([común](comun.md), sección 8).
 
-Vigente al 2026-11-20 (cierre de la orden: WMS-31; pedido ligado a producción: WMS-79)
+Vigente al 2026-12-01 (indicadores de producción: WMS-33; cierre de la orden: WMS-31; pedido ligado a producción: WMS-79)

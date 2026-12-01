@@ -8,6 +8,12 @@ cerrar cada paso.
 
 ## 2026-12-01
 
+- **WMS-33** Indicadores de producción (`/produccion/indicadores`) y de
+  calidad (`/calidad/indicadores`): órdenes completas y a tiempo, tiempos,
+  rendimiento, merma, material contra receta, costo de lo producido con
+  `inventory.cost.read`, primera pasada, defectos y tiempos de verificación,
+  con el periodo anterior y dentro del alcance; permisos
+  `production.kpi.read` y `quality.kpi.read`; sin migraciones (ADR 0106).
 - **WMS-110** Base de conocimiento interna del personal en
   `/interno/conocimiento`: artículos con clave estable, categoría,
   borrador, publicación con versiones inmutables, historial con diferencias
