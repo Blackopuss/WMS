@@ -1,6 +1,7 @@
 "use client";
 import {
   BookOpen,
+  Activity,
   Building2,
   FlaskConical,
   LayoutDashboard,
@@ -25,6 +26,7 @@ export type ConsoleNavItem = {
     | "sla"
     | "knowledge"
     | "demos"
+    | "monitoring"
     | "audit"
     | "staff";
 };
@@ -36,6 +38,7 @@ const ICONS: Record<ConsoleNavItem["icon"], LucideIcon> = {
   knowledge: BookOpen,
   sla: Timer,
   demos: FlaskConical,
+  monitoring: Activity,
   audit: ScrollText,
   staff: Users,
 };

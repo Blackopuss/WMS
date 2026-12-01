@@ -8,7 +8,7 @@ import {
   getConsoleOverview,
   type CompanyState,
 } from "@/platform/billing";
-import { checkHealth, type CheckState, type Health } from "@/platform/ops";
+import { checkHealth } from "@/platform/ops";
 import { requireStaff } from "@/platform/staff";
 import {
   SUPPORT_TICKET_PRIORITIES,
@@ -17,24 +17,7 @@ import {
   countSlaAlerts,
 } from "@/platform/support";
 import { EnterSupport } from "./enter-support";
-const CHECK_LABELS: Record<keyof Health["checks"], string> = {
-  database: "Base de datos",
-  worker: "Worker de la cola",
-  queue: "Cola de trabajos",
-  backup: "Respaldo diario",
-  errors: "Errores del servidor",
-  storage: "Almacenamiento de archivos",
-};
-const STATE_TEXT: Record<CheckState, string> = {
-  ok: "Correcto",
-  falla: "Falla",
-  sin_configurar: "Sin configurar",
-};
-const STATE_CLASS: Record<CheckState, string> = {
-  ok: "text-success",
-  falla: "text-destructive",
-  sin_configurar: "text-muted-foreground",
-};
+import { HealthCard } from "./health-card";
 const INDICATORS: CompanyState[] = [
   "vigente",
   "por_vencer",
@@ -209,39 +192,7 @@ export default async function InternoPage() {
       )}
 
       {health && (
-        <section
-          aria-labelledby="instalacion"
-          className="rounded-xl border bg-card"
-        >
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b p-4 sm:px-5">
-            <h2 id="instalacion" className="font-medium">
-              Instalación
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Consultado el {formatDateTime(healthAt)}
-            </p>
-          </div>
-          <dl className="divide-y">
-            {(Object.keys(CHECK_LABELS) as (keyof Health["checks"])[]).map(
-              (check) => (
-                <div
-                  key={check}
-                  className="flex items-center justify-between gap-3 p-4 sm:px-5"
-                >
-                  <dt>{CHECK_LABELS[check]}</dt>
-                  <dd
-                    className={`font-medium ${STATE_CLASS[health.checks[check]]}`}
-                  >
-                    {STATE_TEXT[health.checks[check]]}
-                  </dd>
-                </div>
-              ),
-            )}
-          </dl>
-          <p className="border-t p-4 text-sm text-muted-foreground sm:px-5">
-            CPU, memoria y disco se agregan con el monitoreo (WMS-109).
-          </p>
-        </section>
+        <HealthCard health={health} at={healthAt} showMonitoringLink />
       )}
     </PageContainer>
   );

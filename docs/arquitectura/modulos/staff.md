@@ -77,6 +77,8 @@ en `TENANT_MODELS`; la empresa de un evento va en `eventOrganizationId`.
 - Lo que hace el personal se registra con `recordPlatformEvent` dentro de
   la transacción de la operación; los rechazos y fallos, con
   `recordPlatformEventSafely`. Su frase va en `PLATFORM_ACTION_LABELS`.
+- «Monitoreo» (`/interno/monitoreo`, WMS-109) usa `console.health.read`
+  y su servicio vive en `platform/ops` (`getServerMonitoring`).
 - `members.ts`, `guard.ts` y `step-up.ts` no usan al cargar valores de otras
   áreas de plataforma (hay ciclos de importación entre auth, notifications,
   authorization y tenancy).

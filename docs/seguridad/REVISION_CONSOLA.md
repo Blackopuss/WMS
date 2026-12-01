@@ -241,13 +241,41 @@ Riesgos que quedan:
 - La hora del historial la pone el reloj de la base (`UTC_TIMESTAMP(3)`) y
   la de creación la del ticket; en la misma máquina la diferencia es de
   milisegundos.
+## Monitoreo con CloudWatch (WMS-109, ADR 0101)
+
+Preparación sin credenciales: `MONITORING_DRIVER=off` por omisión; con eso
+no hay ninguna llamada a AWS.
+
+| Amenaza | Control |
+| --- | --- |
+| Llaves de AWS en el repositorio, el entorno o los registros | No existe ninguna variable para llaves; las credenciales salen solo del rol de la instancia por IMDSv2, viven en memoria del proceso y se descartan 5 minutos antes de vencer o si AWS dice que vencieron. Una prueba comprueba que ni la respuesta ni los registros llevan la llave, el token de sesión ni la firma. |
+| Errores que filtran cabeceras o cuerpo | `MonitoringError` lleva solo operación, estado y el código de AWS limpiado a `[A-Za-z0-9.]`; la pantalla muestra un motivo propio y ese código. |
+| Desviar las consultas a otro servidor (SSRF) | El extremo de CloudWatch se arma con la región validada (`[a-z]{2}(-[a-z]+)+-[0-9]`) y el de metadatos es fijo; los extremos de prueba solo se aceptan fuera de producción y hacia el loopback. Sin redirecciones, sin proxy del entorno, tiempo y tamaño de respuesta acotados (1 MB; 16 KB en metadatos). |
+| Robo de credenciales de la instancia por otro proceso o contenedor | Se pide IMDSv2 obligatorio con límite de saltos 1 (`docs/MONITOREO.md`); la política del rol es solo `cloudwatch:GetMetricData` y `cloudwatch:ListMetrics`: quien las robe solo lee métricas. |
+| Lector de XML lento o engañado | Una sola pasada con `indexOf` que arma un árbol, sin expresiones regulares sobre el contenido; topes de 1 MB, 32 niveles y 100,000 elementos, y una entidad se busca solo en los 8 caracteres siguientes: lineal en los bytes. Pruebas con 110,000 niveles anidados, un millón de `&` y una respuesta plana de casi 1 MB, cada una por debajo de un segundo. Lo que no cumple es `MalformedResponse`. |
+| Personal sin permiso ve el servidor o gasta llamadas | Pantalla con `requireStaff("console.health.read")` y servicio con `assertStaffPermission` (deja el evento de rechazo); Cobranza y quien no es personal no llegan a llamar a AWS (probado por rol). |
+| Recargas que disparan el costo | Caché de un minuto por ventana (15 s tras un error) y una sola consulta en curso para visitas simultáneas (probado con cinco a la vez: una llamada a `GetMetricData`); nada consulta en segundo plano. |
+
+Riesgos que quedan: sin una cuenta real no está probado que CloudWatch
+acepte la petición tal cual ni el formato exacto de sus respuestas (se probó
+contra un CloudWatch falso que verifica la firma con código propio y un
+IMDSv2 falso); la caché es por proceso (con varias instancias de la app,
+cada una consulta por su cuenta); ver no deja bitácora.
+
+Revisión independiente (2026-12-01, veredicto «unir», sin críticos ni
+mayores): tres menores corregidos. El lector XML era cuadrático con
+anidamiento profundo (110,000 niveles tardaban 66 s de CPU síncrona) y
+`decodeXmlText` con muchos `&` sin `;` (un millón tardaba 6.2 s); ambos
+quedaron lineales. Varias visitas al vencer la caché consultaban cada una a
+AWS; ahora comparten la consulta en curso.
 
 ## Riesgos que quedan
 
 - **La bitácora se protege de la aplicación, no de quien administra
   MySQL:** con acceso directo a la base se pueden quitar los disparadores y
   reescribir eventos. Solo una copia externa inmutable (por ejemplo S3
-  Object Lock) lo cubre; se evalúa con costos en WMS-109 y no se activó.
+  Object Lock) lo cubre; quedó evaluada en `docs/MONITOREO.md` (WMS-109) y
+  no se activó.
 - Las pantallas de la consola se revisaron en navegador en WMS-105.5 (ver
   el informe de esa entrega); lo que no se pudo revisar queda anotado ahí.
 

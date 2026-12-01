@@ -16,7 +16,7 @@ fundador, 2026-11-30). Se pone al día al cerrar cada entrega.
 | WMS-106 Ficha completa de empresa | Hecha | 0097 | ver historial de la rama |
 | WMS-107 Mesa de ayuda | Hecha; **los adjuntos no se descargan hasta que haya escáner** | 0098 | ver historial de la rama |
 | WMS-108 SLA y contratos | Hecha; **valores de SLA provisionales, no contractuales** | 0099 | ver historial de la rama |
-| WMS-109 Monitoreo con CloudWatch | Pendiente; **necesita datos y autorización del fundador** | — | — |
+| WMS-109 Monitoreo con CloudWatch | Preparado y apagado (`MONITORING_DRIVER=off`): pantalla, lector y pruebas listos; **espera al fundador** para encenderlo (cuenta y región, rol IAM de solo lectura en la instancia, IMDSv2, autorización de costos; ver `docs/MONITOREO.md`) | 0101 | ver historial de la rama |
 | WMS-110 Base de conocimiento interna | Hecha (sin revisión en navegador) | 0100 | ver historial de la rama |
 | WMS-111 Búsqueda de la consola | Hecha, con la fuente de artículos de WMS-110 | 0102 | ver historial de la rama |
 
@@ -31,12 +31,13 @@ pasa por un revisor independiente y quien coordina lo une.
 | --- | --- | --- | --- |
 | WMS-108 SLA y contratos | `session_01QMjUPWrWPeZJDiseY6fcJG` | `claude/wms-108-sla` | 0099 |
 | WMS-110 Base de conocimiento | `session_01QMjUPUTAeBwdN6DQ3muDmR` | `claude/wms-110-conocimiento` | 0100 |
-| WMS-109 Monitoreo (preparación sin credenciales) | `session_01QMjUPUpBS8iQDdoyBEHo9R` | `claude/wms-109-monitoreo` | 0101 |
+| WMS-109 Monitoreo con CloudWatch | Preparado y apagado (`MONITORING_DRIVER=off`): pantalla, lector y pruebas listos; **espera al fundador** para encenderlo (cuenta y región, rol IAM de solo lectura en la instancia, IMDSv2, autorización de costos; ver `docs/MONITOREO.md`) | 0101 | ver historial de la rama |
 | WMS-111 Búsqueda de la consola | `session_01QMjUPVT4Dp8JK2N1VkE81z` | `claude/wms-111-busqueda-consola` | 0102 |
 
-Orden de unión previsto: WMS-108 y WMS-110 primero (en el orden en que
-lleguen), después WMS-111 (agrega la fuente de artículos si WMS-110 ya está),
-y WMS-109 cuando llegue.
+Los cuatro pasaron por revisor independiente (WMS-108 en dos vueltas; los
+demás con «unir» y menores corregidos) y quedaron unidos el 2026-12-01 en
+este orden: WMS-111, WMS-110 (con la fuente de artículos de la búsqueda),
+WMS-108 y WMS-109.
 
 ## Verificación en navegador (WMS-105.5, 2026-12-01)
 
@@ -68,12 +69,25 @@ Consumo e Historial; BILLING: Resumen, Plan y pagos, Consumo e Historial;
 VIEWER: Resumen y Consumo); la descarga responde 200 a ADMIN y BILLING y 404
 a los demás; solo ADMIN y BILLING ven pagos y el correo del titular.
 
+## Verificación en navegador de WMS-109 (2026-12-01)
+
+`/interno/monitoreo` con la cuenta demo como ADMIN, en escritorio (1280 px,
+claro) y teléfono (390 px, oscuro): apagado con la app compilada
+(«Monitoreo no configurado» y la lista de lo que falta) y encendido con
+`npm run dev` contra el IMDSv2 y el CloudWatch falsos de las pruebas (CPU,
+red, verificación de estado, memoria y disco). axe-core (WCAG 2.1 A/AA y
+buenas prácticas): 0 violaciones en los cuatro casos; sin desborde
+horizontal. No probado contra AWS real.
+
 ## Dependencias externas
 
-- **WMS-109:** cuenta y región de AWS, rol IAM de solo lectura para la
-  aplicación, rol de publicación para la instancia, decidir si se instala
-  CloudWatch Agent, autorización de costos (CloudWatch y, si se quiere, S3
-  Object Lock para la copia inmutable de la bitácora).
+- **WMS-109:** lo construido no necesita nada para funcionar apagado. Para
+  encenderlo: confirmar cuenta y región, crear la política IAM de solo
+  lectura y el rol de la instancia, exigir IMDSv2, autorizar el costo de
+  `GetMetricData` y poner `MONITORING_DRIVER=cloudwatch` (pasos exactos en
+  `docs/MONITOREO.md`). Decisiones aparte: instalar CloudWatch Agent
+  (memoria y disco, métricas personalizadas con costo mensual) y la copia
+  inmutable de la bitácora con S3 Object Lock (evaluada, no activada).
 - **WMS-107:** herramienta de escaneo antimalware para adjuntos (no hay
   ninguna instalada). Desde WMS-107 cada adjunto se guarda como «En
   revisión de seguridad» (`PENDING`) y nadie lo puede descargar; se abre

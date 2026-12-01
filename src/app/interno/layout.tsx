@@ -59,6 +59,15 @@ export default async function InternoLayout({
           },
         ]
       : []),
+    ...(staff.can("console.health.read")
+      ? [
+          {
+            href: "/interno/monitoreo",
+            label: "Monitoreo",
+            icon: "monitoring" as const,
+          },
+        ]
+      : []),
     ...(staff.can("console.audit.read")
       ? [
           {
