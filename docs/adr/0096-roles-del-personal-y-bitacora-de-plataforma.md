@@ -220,5 +220,11 @@ La bitácora de cada empresa sigue recibiendo lo que el cliente debe ver
   conocimiento interna; no son críticos. La sección «Conocimiento» de la
   barra lateral aparece con `console.kb.read`. VIEWER sigue sin escribir
   nada: su único permiso nuevo es de lectura.
+- **WMS-108 (ADR 0099):** permisos nuevos `console.sla.read` (ADMIN, SUPPORT
+  y BILLING) y `console.sla.manage` (ADMIN y BILLING, **crítico**: crear o
+  editar plantillas de SLA y registrar o corregir contratos piden contraseña
+  y código con `saveSlaTemplateWithConfirmation` y
+  `saveSupportContractWithConfirmation`). La barra lateral agrega «SLA» con
+  `console.sla.read` y la ficha de la empresa, la pestaña «Soporte».
 - **Sin comentarios en el código** (fundador, 2026-12-01): el código de la
   consola no lleva comentarios; las razones viven en este ADR.

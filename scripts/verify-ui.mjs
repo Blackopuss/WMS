@@ -407,6 +407,8 @@ try {
       "/interno/buscar",
       "/interno/conocimiento",
       "/interno/conocimiento/nuevo",
+      "/interno/soporte/sla",
+      "/interno/soporte/sla/nueva",
     ]) {
       const response = await page.goto(`${BASE}${path}`, {
         waitUntil: "networkidle",

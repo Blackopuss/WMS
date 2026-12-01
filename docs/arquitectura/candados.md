@@ -152,6 +152,15 @@ ubicación, que todo servicio que mete existencias ya bloqueó) y
 `location` ya bloqueó). Los que ya existían antes (por ejemplo
 `stock_balance_transit_rule`, que lee la ubicación) cumplen la misma regla.
 
+Un disparador que solo inserta tampoco es gratis: las llaves foráneas de la
+fila insertada toman un candado compartido de la fila a la que apuntan. Los
+disparadores `support_ticket_status_opened` y `support_ticket_status_changed`
+(WMS-108, ADR 0099) insertan el historial de estados de un ticket: toman la
+fila del ticket (ya bloqueada en exclusivo por quien la cambia) y, en
+compartido, la fila de la empresa. Ningún servicio que cambia un ticket toma
+después la empresa en exclusivo, y los que la toman en exclusivo no bloquean
+tickets.
+
 `lockAllFacilities` lanza `FacilitySetChanged` si en la segunda vuelta
 aparece un almacén con id menor que uno ya tomado (otra instancia con el
 reloj atrasado); `inFacilities` y `changeTree` repiten la transacción completa

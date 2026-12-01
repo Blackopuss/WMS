@@ -30,6 +30,7 @@ import {
   TicketStatusBadge,
   TicketThread,
 } from "../../../(app)/configuracion/soporte/ticket-ui";
+import { SlaBadge, TicketSlaPanel } from "../sla-ui";
 import {
   StaffAssignForm,
   StaffPriorityForm,
@@ -88,6 +89,11 @@ export default async function SoporteTicketInternoPage({
       <div className="flex flex-wrap items-center gap-2">
         <TicketStatusBadge status={ticket.status} />
         <TicketPriorityBadge priority={ticket.priority} />
+        {ticket.sla && (
+          <SlaBadge
+            state={ticket.sla.unavailable ? "unknown" : ticket.sla.overall}
+          />
+        )}
         <span className="text-sm text-muted-foreground">
           {SUPPORT_TICKET_CATEGORY_LABELS[ticket.category]}
         </span>
@@ -132,6 +138,7 @@ export default async function SoporteTicketInternoPage({
           <dd>{minutesText(ticket.totalMinutes)}</dd>
         </div>
       </dl>
+      {ticket.seesSla && <TicketSlaPanel sla={ticket.sla} />}
       <section aria-label="Conversación" className="max-w-3xl">
         <TicketThread messages={ticket.messages} ownSide="STAFF" />
       </section>

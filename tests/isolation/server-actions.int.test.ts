@@ -1798,6 +1798,20 @@ const REVIEWED: Record<string, Review> = {
       "sesión de personal con console.kb.manage (requireStaff); el servicio lo vuelve a comprobar y bloquea el artículo",
     coveredBy: "tests/platform/knowledge-base.int.test.ts",
   },
+  saveTemplateAction: {
+    input:
+      "id de la plantilla (fijado por la página, o ninguno al crear), nombre, minutos por prioridad, días, horario, zona horaria, festivos, si es contractual y si es la de omisión, contraseña y código",
+    identity:
+      "sesión de personal con console.sla.manage (requireStaff); el servicio vuelve a comprobar el permiso y pide contraseña y código (confirmStaffAction) antes de escribir",
+    coveredBy: "tests/platform/support-sla.int.test.ts",
+  },
+  saveContractAction: {
+    input:
+      "id de la empresa y del contrato (fijados por la página), plantilla, fechas, horas incluidas, notas, contraseña y código",
+    identity:
+      "sesión de personal con console.sla.manage (requireStaff); el contrato se escribe en la empresa de la página bajo su candado y nunca toca otra",
+    coveredBy: "tests/platform/support-sla.int.test.ts",
+  },
   // WMS-60 (ADR 0058): API keys and webhook destinations.
   createApiKeyAction: {
     input:

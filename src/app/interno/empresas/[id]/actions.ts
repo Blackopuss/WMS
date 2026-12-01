@@ -17,6 +17,12 @@ import {
   type ProvisionField,
 } from "@/platform/billing";
 
+import { requireStaff } from "@/platform/staff";
+import {
+  saveSupportContractWithConfirmation,
+  type ContractField,
+} from "@/platform/support";
+
 import type { StepUpState } from "../../step-up-fields";
 
 function confirmationOf(formData: FormData) {
@@ -213,4 +219,60 @@ export async function enterSupportAction(
   if (!result.ok) return { error: result.error };
   revalidatePath("/", "layout");
   redirect("/inicio");
+}
+
+export type ContractFormValues = {
+  templateId: string;
+  startsOn: string;
+  endsOn: string;
+  includedHours: string;
+  notes: string;
+};
+
+export type ContractFormState = StepUpState & {
+  fieldErrors: Partial<Record<ContractField, string>>;
+  formError?: string;
+  saved?: boolean;
+  values?: ContractFormValues;
+};
+
+export async function saveContractAction(
+  organizationId: string,
+  contractId: string | null,
+  _prev: ContractFormState,
+  formData: FormData,
+): Promise<ContractFormState> {
+  const staff = await requireStaff("console.sla.manage");
+  const values: ContractFormValues = {
+    templateId: String(formData.get("templateId") ?? ""),
+    startsOn: String(formData.get("startsOn") ?? ""),
+    endsOn: String(formData.get("endsOn") ?? ""),
+    includedHours: String(formData.get("includedHours") ?? ""),
+    notes: String(formData.get("notes") ?? ""),
+  };
+  const result = await saveSupportContractWithConfirmation(
+    staff.userId,
+    String(organizationId),
+    contractId,
+    values,
+    confirmationOf(formData),
+    await headers(),
+  );
+  if (!result.ok) {
+    if ("stepUpError" in result) {
+      return {
+        fieldErrors: {},
+        stepUpError: result.stepUpError,
+        stepUpField: result.stepUpField,
+        values,
+      };
+    }
+    return {
+      fieldErrors: result.fieldErrors ?? {},
+      formError: result.formError,
+      values,
+    };
+  }
+  revalidatePath(`/interno/empresas/${organizationId}`);
+  return { fieldErrors: {}, saved: true };
 }

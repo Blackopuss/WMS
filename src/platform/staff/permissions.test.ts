@@ -89,6 +89,16 @@ describe("staff permission matrix", () => {
     }
     expect(isCriticalStaffPermission("console.ticket.manage")).toBe(false);
   });
+  it("ADMIN, SUPPORT and BILLING read SLA; only ADMIN and BILLING manage it", () => {
+    for (const role of STAFF_ROLES) {
+      expect(staffRoleCan(role, "console.sla.read")).toBe(role !== "VIEWER");
+      expect(staffRoleCan(role, "console.sla.manage")).toBe(
+        role === "ADMIN" || role === "BILLING",
+      );
+    }
+    expect(isCriticalStaffPermission("console.sla.manage")).toBe(true);
+    expect(isCriticalStaffPermission("console.sla.read")).toBe(false);
+  });
   it("denies by default anything unknown", () => {
     expect(staffRoleCan("OWNER", "console.dashboard.read")).toBe(false);
     expect(staffRoleCan("ADMIN", "console.nothing")).toBe(false);
@@ -96,13 +106,14 @@ describe("staff permission matrix", () => {
     expect(staffRoleCan(null, "console.dashboard.read")).toBe(false);
     expect(staffRoleCan("admin", "console.dashboard.read")).toBe(false);
   });
-  it("the critical operations are the ones that move plans and money", () => {
+  it("the critical operations are the ones that move plans, money and service commitments", () => {
     expect([...CRITICAL_STAFF_PERMISSIONS].sort()).toEqual(
       [
         "console.demo.create",
         "console.payment.record",
         "console.payment.reverse",
         "console.plan.manage",
+        "console.sla.manage",
       ].sort(),
     );
     expect(isCriticalStaffPermission("console.company.read")).toBe(false);

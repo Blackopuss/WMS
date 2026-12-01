@@ -2,7 +2,7 @@
 
 <!-- Generado por scripts/data-model.mjs a partir de prisma/schema.prisma. No editar a mano: correr `node scripts/data-model.mjs`. -->
 
-167 tablas en 36 áreas, en el orden de abajo. Para cada tabla: nombre del modelo de Prisma y de la tabla en MySQL, su comentario del esquema (en inglés, como el código), columnas, llaves únicas, índices y relaciones que guarda (las inversas se ven en la otra tabla). Un tipo con `?` admite `NULL`. Las reglas que viven en la base (`CHECK`, disparadores) están en `prisma/migrations/`, no en el esquema.
+170 tablas en 36 áreas, en el orden de abajo. Para cada tabla: nombre del modelo de Prisma y de la tabla en MySQL, su comentario del esquema (en inglés, como el código), columnas, llaves únicas, índices y relaciones que guarda (las inversas se ven en la otra tabla). Un tipo con `?` admite `NULL`. Las reglas que viven en la base (`CHECK`, disparadores) están en `prisma/migrations/`, no en el esquema.
 
 | Área | Tablas | Documento |
 | --- | --- | --- |
@@ -11,7 +11,7 @@
 | Plataforma › Equipo, permisos y alcance | 6 | [authorization](modulos/authorization.md) |
 | Plataforma › Plan, módulos y pagos | 10 | [billing](modulos/billing.md) |
 | Plataforma › Personal y consola interna | 2 | [staff](modulos/staff.md) |
-| Plataforma › Mesa de ayuda | 4 | [support](modulos/support.md) |
+| Plataforma › Mesa de ayuda | 7 | [support](modulos/support.md) |
 | Plataforma › Base de conocimiento | 3 | [knowledge](modulos/knowledge.md) |
 | Plataforma › Derechos y cupos | 2 | [entitlements](modulos/entitlements.md) |
 | Plataforma › Bitácora | 3 | [audit](modulos/audit.md) |
@@ -611,7 +611,7 @@ No es de una empresa (sin `organizationId`).
 
 ## Plataforma › Mesa de ayuda
 
-Tickets de soporte de cada empresa: conversación con el personal (las notas internas nunca llegan a la empresa), tiempo dedicado y adjuntos que no se descargan hasta pasar una revisión de seguridad (WMS-107, ADR 0098).
+Tickets de soporte de cada empresa: conversación con el personal (las notas internas nunca llegan a la empresa), tiempo dedicado y adjuntos que no se descargan hasta pasar una revisión de seguridad (WMS-107, ADR 0098). Historial de estados, plantillas de SLA y contratos de soporte para medir los tiempos de atención (WMS-108, ADR 0099).
 
 Documento: [modulos/support.md](modulos/support.md).
 
@@ -693,6 +693,71 @@ De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
 - Únicas: (`organizationId`, `id`); (`organizationId`, `fileId`).
 - Índices: (`organizationId`, `ticketId`, `messageId`).
 - Relaciones: `ticket` → `SupportTicket` por (`organizationId`, `ticketId`) (al borrar: Restrict); `message` → `SupportTicketMessage` por (`organizationId`, `ticketId`, `messageId`) (al borrar: Restrict); `file` → `StoredFile` por (`organizationId`, `fileId`) (al borrar: Restrict).
+
+### SupportTicketStatusChange · `support_ticket_status_change`
+
+De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
+
+| Columna | Tipo | Por omisión | Nota |
+| --- | --- | --- | --- |
+| `id` | `String · Char(36)` |  | llave primaria |
+| `organizationId` | `String · Char(36)` |  |  |
+| `ticketId` | `String · Char(36)` |  |  |
+| `fromStatus` | `SupportTicketStatus?` |  |  |
+| `toStatus` | `SupportTicketStatus` |  |  |
+| `changedAt` | `DateTime · DateTime(3)` |  |  |
+
+- Únicas: (`organizationId`, `id`).
+- Índices: (`organizationId`, `ticketId`, `changedAt`); (`ticketId`, `changedAt`).
+- Relaciones: `ticket` → `SupportTicket` por (`organizationId`, `ticketId`) (al borrar: Restrict).
+
+### SupportSlaTemplate · `support_sla_template`
+
+No es de una empresa (sin `organizationId`).
+
+| Columna | Tipo | Por omisión | Nota |
+| --- | --- | --- | --- |
+| `id` | `String · Char(36)` |  | llave primaria |
+| `name` | `String · VarChar(80)` |  | única |
+| `p1FirstResponseMinutes` | `Int` |  |  |
+| `p1ResolutionMinutes` | `Int` |  |  |
+| `p2FirstResponseMinutes` | `Int` |  |  |
+| `p2ResolutionMinutes` | `Int` |  |  |
+| `p3FirstResponseMinutes` | `Int` |  |  |
+| `p3ResolutionMinutes` | `Int` |  |  |
+| `p4FirstResponseMinutes` | `Int` |  |  |
+| `p4ResolutionMinutes` | `Int` |  |  |
+| `workDays` | `String · VarChar(7)` | `"12345"` |  |
+| `startMinute` | `Int` | `540` |  |
+| `endMinute` | `Int` | `1080` |  |
+| `timeZone` | `String · VarChar(64)` | `"America/Mexico_City"` |  |
+| `holidays` | `Json` |  |  |
+| `contractual` | `Boolean` | `false` |  |
+| `defaultKey` | `Int?` |  | única |
+| `createdByUserId` | `String? · Char(36)` |  |  |
+| `createdAt` | `DateTime · DateTime(3)` | `now()` |  |
+| `updatedAt` | `DateTime · DateTime(3)` | `now()` | Prisma la actualiza en cada cambio |
+
+### SupportContract · `support_contract`
+
+De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
+
+| Columna | Tipo | Por omisión | Nota |
+| --- | --- | --- | --- |
+| `id` | `String · Char(36)` |  | llave primaria |
+| `organizationId` | `String · Char(36)` |  |  |
+| `templateId` | `String · Char(36)` |  |  |
+| `startsOn` | `DateTime · Date` |  |  |
+| `endsOn` | `DateTime? · Date` |  |  |
+| `includedHours` | `Int?` |  |  |
+| `notes` | `String · VarChar(500)` | `""` |  |
+| `createdByUserId` | `String · Char(36)` |  |  |
+| `createdAt` | `DateTime · DateTime(3)` | `now()` |  |
+| `updatedAt` | `DateTime · DateTime(3)` | `now()` | Prisma la actualiza en cada cambio |
+
+- Únicas: (`organizationId`, `id`).
+- Índices: (`organizationId`, `startsOn`, `id`).
+- Relaciones: `template` → `SupportSlaTemplate` por `templateId` (al borrar: Restrict).
 
 #### Enumeraciones de Plataforma › Mesa de ayuda
 

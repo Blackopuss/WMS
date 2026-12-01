@@ -204,6 +204,11 @@ export const PLATFORM_ACTION_LABELS: Record<string, string> = {
   "console.kb_article_restored": "Restauró un artículo archivado",
   "console.ticket_article_linked": "Ligó un artículo a un ticket",
   "console.ticket_article_unlinked": "Desligó un artículo de un ticket",
+  "console.sla_template_created": "Creó una plantilla de SLA",
+  "console.sla_template_changed": "Cambió una plantilla de SLA",
+  "console.sla_template_default": "Eligió la plantilla de SLA por omisión",
+  "console.support_contract_saved":
+    "Registró o corrigió un contrato de soporte",
   "staff.added": "Alta de personal (línea de comandos)",
   "staff.role_changed": "Cambio de rol del personal (línea de comandos)",
   "staff.removed": "Retiro de personal (línea de comandos)",

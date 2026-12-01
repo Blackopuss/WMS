@@ -22,6 +22,9 @@ import {
 } from "../../(app)/configuracion/soporte/ticket-ui";
 import { FilterSelect } from "../../(app)/inventario/filter-select";
 import { Pager } from "../pager";
+import { SlaBadge } from "./sla-ui";
+
+const SLA_FILTERS = [{ id: "vencidos", name: "Vencidos" }];
 
 export default async function SoporteInternoPage({
   searchParams,
@@ -37,27 +40,42 @@ export default async function SoporteInternoPage({
   const requested = Number(
     typeof params.pagina === "string" ? params.pagina : "1",
   );
+  const seesSla = staff.can("console.sla.read");
+  const onlyBreached = seesSla && params.sla === "vencidos";
   const list = await listTicketsForStaff(staff.userId, {
     filter,
     priority,
     company,
     page: Number.isFinite(requested) ? requested : 1,
+    sla: onlyBreached ? "breached" : null,
   });
   const href = (page: number) => {
     const query = new URLSearchParams();
     if (filter !== "open") query.set("estado", filter);
     if (priority) query.set("prioridad", priority);
     if (company) query.set("empresa", company);
+    if (onlyBreached) query.set("sla", "vencidos");
     if (page > 1) query.set("pagina", String(page));
     const text = query.toString();
     return `/interno/soporte${text ? `?${text}` : ""}`;
   };
-  const filtered = filter !== "open" || priority !== null || company !== "";
+  const filtered =
+    filter !== "open" || priority !== null || company !== "" || onlyBreached;
 
   return (
     <PageContainer>
       <title>Soporte · Consola interna</title>
       <PageHeader title="Soporte" />
+      {seesSla && (
+        <p className="-mt-2 text-sm">
+          <Link
+            href="/interno/soporte/sla"
+            className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 sm:min-h-0"
+          >
+            Plantillas de SLA
+          </Link>
+        </p>
+      )}
       <Form
         action="/interno/soporte"
         className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end"
@@ -80,6 +98,17 @@ export default async function SoporteInternoPage({
           options={STAFF_PRIORITY_FILTERS}
           className="sm:max-w-60"
         />
+        {seesSla && (
+          <FilterSelect
+            id="sla"
+            name="sla"
+            label="SLA"
+            value={onlyBreached ? "vencidos" : ""}
+            allLabel="Todos"
+            options={SLA_FILTERS}
+            className="sm:max-w-48"
+          />
+        )}
         <div className="space-y-2 sm:w-64">
           <Label htmlFor="empresa">Empresa</Label>
           <Input
@@ -118,6 +147,7 @@ export default async function SoporteInternoPage({
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <TicketPriorityBadge priority={row.priority} />
                       <TicketStatusBadge status={row.status} />
+                      {row.sla && <SlaBadge state={row.sla.state} />}
                       <span className="text-sm font-medium [overflow-wrap:anywhere]">
                         {row.companyName} · {row.numberText}
                       </span>
@@ -130,6 +160,8 @@ export default async function SoporteInternoPage({
                       {row.assigneeName
                         ? `Asignado a ${row.assigneeName}`
                         : "Sin asignar"}
+                      {row.sla?.dueAt &&
+                        ` · ${row.sla.state === "breached" ? "Venció" : "Vence"} el ${formatDateTime(row.sla.dueAt)}`}
                     </span>
                   </span>
                   <ChevronRight
@@ -147,6 +179,12 @@ export default async function SoporteInternoPage({
             href={href}
           />
         </section>
+      )}
+      {list.truncated && (
+        <p role="status" className="text-sm text-muted-foreground">
+          La revisión del SLA llegó al tope de 2,000 tickets sin cerrar: puede
+          haber más vencidos que no aparecen aquí.
+        </p>
       )}
       <p className="text-sm text-muted-foreground">
         {list.total.toLocaleString("es-MX")}{" "}

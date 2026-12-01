@@ -31,6 +31,10 @@ export const STAFF_PERMISSIONS = {
   "console.kb.read": "Ver los artículos publicados de la base de conocimiento",
   "console.kb.manage":
     "Escribir, publicar, editar, archivar y restaurar artículos de la base de conocimiento",
+  "console.sla.read":
+    "Ver plantillas de SLA, contratos de soporte y su medición",
+  "console.sla.manage":
+    "Crear y editar plantillas de SLA y contratos de soporte",
 } as const;
 export type StaffPermission = keyof typeof STAFF_PERMISSIONS;
 export const ALL_STAFF_PERMISSIONS = Object.keys(
@@ -52,6 +56,7 @@ export const STAFF_ROLE_PERMISSIONS: Record<
     "console.ticket.manage",
     "console.kb.read",
     "console.kb.manage",
+    "console.sla.read",
   ],
   BILLING: [
     "console.dashboard.read",
@@ -66,6 +71,8 @@ export const STAFF_ROLE_PERMISSIONS: Record<
     "console.demo.read",
     "console.demo.create",
     "console.kb.read",
+    "console.sla.read",
+    "console.sla.manage",
   ],
   VIEWER: [
     "console.dashboard.read",
@@ -79,6 +86,7 @@ export const CRITICAL_STAFF_PERMISSIONS: readonly StaffPermission[] = [
   "console.payment.record",
   "console.payment.reverse",
   "console.demo.create",
+  "console.sla.manage",
 ];
 export function isStaffRole(value: unknown): value is StaffRole {
   return (

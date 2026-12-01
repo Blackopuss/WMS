@@ -14,11 +14,13 @@ import {
   listManualPayments,
 } from "@/platform/billing";
 import { requireStaff, type StaffContext } from "@/platform/staff";
+import { getCompanySupport } from "@/platform/support";
 import { openSupportAccess } from "@/platform/tenancy";
 
 import { ConfigTab } from "./config-tab";
 import { HistoryTab } from "./history-tab";
 import { PlanTab } from "./plan-tab";
+import { SupportTab } from "./support-tab";
 import { SummaryTab } from "./summary-tab";
 import { UsageTab } from "./usage-tab";
 
@@ -27,6 +29,7 @@ const TABS = [
   { key: "plan", label: "Plan y pagos" },
   { key: "configuracion", label: "Configuración" },
   { key: "consumo", label: "Consumo" },
+  { key: "soporte", label: "Soporte" },
   { key: "historial", label: "Historial" },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
@@ -41,6 +44,7 @@ function tabsFor(staff: StaffContext): TabKey[] {
     if (key === "configuracion")
       return staff.can("console.company.config.read");
     if (key === "historial") return staff.can("console.company.history.read");
+    if (key === "soporte") return staff.can("console.sla.read");
     return true;
   });
 }
@@ -86,6 +90,12 @@ export default async function EmpresaInternaPage({
     const usage = await getCompanyUsage(staff.userId, company.id);
     if (!usage) notFound();
     content = <UsageTab company={company} usage={usage} />;
+  } else if (tab === "soporte") {
+    const support = await getCompanySupport(staff.userId, company.id);
+    if (!support) notFound();
+    content = (
+      <SupportTab staff={staff} companyId={company.id} support={support} />
+    );
   } else if (tab === "historial") {
     const entries = await getCompanyHistory(staff.userId, company.id);
     if (!entries) notFound();

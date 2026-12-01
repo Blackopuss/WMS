@@ -6,7 +6,9 @@ import { migratorConnection, testDatabaseName } from "./test-db";
  * Tables seeded by migrations (fixed catalogs shared by every company).
  * They are part of the schema, not test data: never emptied.
  */
-const REFERENCE_TABLES = ["unit"];
+const REFERENCE_TABLES = ["unit", "support_sla_template"];
+
+const SEEDED_SLA_TEMPLATE = "019ad9a0-0000-7000-8000-000000000108";
 
 /** Empties every table except the reference catalogs. */
 async function emptyTables(database: string): Promise<void> {
@@ -23,6 +25,13 @@ async function emptyTables(database: string): Promise<void> {
     for (const { name } of tables) {
       await conn.query(`TRUNCATE TABLE \`${name}\``);
     }
+    await conn.query("DELETE FROM `support_sla_template` WHERE `id` <> ?", [
+      SEEDED_SLA_TEMPLATE,
+    ]);
+    await conn.query(
+      "UPDATE `support_sla_template` SET `defaultKey` = 1 WHERE `id` = ?",
+      [SEEDED_SLA_TEMPLATE],
+    );
     await conn.query("SET FOREIGN_KEY_CHECKS = 1");
   } finally {
     await conn.end();
