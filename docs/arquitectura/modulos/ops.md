@@ -27,13 +27,15 @@ Ninguno (no es de una empresa).
 - Cliente propio del protocolo Query de CloudWatch (`cloudwatch.ts`:
   `GetMetricData` y `ListMetrics`), firmado con `signV4` de
   `@/platform/files` y el token de sesión; sin SDK. Respuestas XML leídas
-  con `aws-xml.ts` (sin expresiones regulares sobre el contenido, 1 MB).
+  con `aws-xml.ts` en una sola pasada (sin expresiones regulares sobre el
+  contenido; 1 MB, 32 niveles y 100,000 elementos como tope).
 - Variables: `MONITORING_DRIVER` (`off`, `cloudwatch`),
   `MONITORING_REGION` e `MONITORING_INSTANCE_ID` (opcionales; si no, de los
   metadatos), `MONITORING_TIMEOUT_MS`; `MONITORING_IMDS_ENDPOINT` y
   `MONITORING_CLOUDWATCH_ENDPOINT` solo para pruebas (loopback, nunca en
   producción).
-- Caché de la vista: un minuto (15 s tras un error), por proceso.
+- Caché de la vista: un minuto (15 s tras un error), por proceso; las
+  visitas simultáneas comparten la consulta en curso.
 - Pruebas: `tests/platform/monitoring.int.test.ts` contra
   `tests/setup/fake-aws.ts` (IMDSv2 falso y CloudWatch falso que verifica la
   firma con código propio), y `aws-xml.test.ts`, `monitoring-config.test.ts`.
