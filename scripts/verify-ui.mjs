@@ -400,6 +400,9 @@ try {
     for (const path of [
       "/interno/demostraciones",
       "/interno/demostraciones/nueva",
+      "/interno/empresas",
+      "/interno/bitacora",
+      "/interno/personal",
     ]) {
       const response = await page.goto(`${BASE}${path}`, {
         waitUntil: "networkidle",
