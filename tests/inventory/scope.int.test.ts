@@ -144,12 +144,16 @@ import {
   closeProductionOrder,
   getProductionOrderClosing,
   createProductionOrder,
+  cancelProductionOrder,
   createRecipe,
+  createReworkOrder,
   findProductionOrderByNumber,
   getProductionOrder,
   getProductionReport,
   getProductionRequest,
+  getReworkDraft,
   listProductionOrders,
+  listReworkSources,
   listProductionRequests,
   rejectProductionRequest,
   releaseProductionOrder,
@@ -2268,6 +2272,54 @@ describe("PC-12: production orders (WMS-28)", () => {
       reason: "not_found",
     });
     expect(await getProductionOrder(free, made.orderId)).not.toBeNull();
+    expect(await reconcileStock(owner.organizationId)).toEqual([]);
+  });
+});
+
+describe("PC-12: rework orders (WMS-29B)", () => {
+  it("what A restores is not offered nor chosen from B, and its order does not exist there", async () => {
+    const area = await createLocation(owner, {
+      level: 1,
+      name: "Taller A",
+      type: "PRODUCTION",
+    });
+    if (!area.ok) throw new Error(JSON.stringify(area));
+    const damaged = await changeStockStatus(owner, {
+      productId,
+      locationId: shelfA,
+      from: "AVAILABLE",
+      to: "DAMAGED",
+      quantity: "1",
+      reason: "Golpe",
+      idempotencyKey: newId(),
+    });
+    if (!damaged.ok) throw new Error(JSON.stringify(damaged));
+    const source = [productId, shelfA, "DAMAGED", ""].join(".");
+    expect(
+      (await listReworkSources(limited)).items.map((item) => item.key),
+    ).not.toContain(source);
+    expect(
+      await createReworkOrder(limited, {
+        source,
+        quantity: "1",
+        areaLocationId: area.locationId,
+      }),
+    ).toMatchObject({ ok: false });
+    const made = await createReworkOrder(owner, {
+      source,
+      quantity: "1",
+      areaLocationId: area.locationId,
+    });
+    if (!made.ok) throw new Error(JSON.stringify(made));
+    expect(await getProductionOrder(limited, made.orderId)).toBeNull();
+    expect(await getReworkDraft(limited, made.orderId)).toBeNull();
+    expect(await releaseProductionOrder(limited, made.orderId)).toMatchObject({
+      ok: false,
+      reason: "not_found",
+    });
+    expect(
+      await cancelProductionOrder(owner, made.orderId, "Prueba de alcance"),
+    ).toMatchObject({ ok: true });
     expect(await reconcileStock(owner.organizationId)).toEqual([]);
   });
 });

@@ -39,6 +39,12 @@ cerrar cada paso.
   de la consola (nuevos, respuestas de la empresa y SLA vencido o por vencer)
   y correo opcional por persona, apagado por omisión, que manda el worker
   sin repetir el mismo hecho; solo para ADMIN y SUPPORT. ADR 0108.
+- **WMS-29B** Orden de reproceso (ADR 0107): una orden de producción sin
+  receta que restaura lo que está en restauración, dañado o rechazado con
+  repuestos; retiene lo que se restaura al liberar, lo restaurado entra en
+  inspección con el valor de los repuestos sumado, y cerrar o cancelar suelta
+  la retención. Pantallas `/produccion/reproceso/nuevo` y
+  `/produccion/reproceso/[id]`.
 - **WMS-110** Base de conocimiento interna del personal en
   `/interno/conocimiento`: artículos con clave estable, categoría,
   borrador, publicación con versiones inmutables, historial con diferencias

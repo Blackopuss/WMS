@@ -139,7 +139,7 @@ type ClosedOrder = {
   releasedAt: Date | null;
   startedAt: Date | null;
   closedAt: Date | null;
-  recipeVersion: { baseQuantity: { toString(): string } };
+  recipeVersion: { baseQuantity: { toString(): string } } | null;
 };
 
 async function headlineOf(
@@ -586,7 +586,9 @@ export async function getProductionIndicators(
   const usage = new Map<string, { recipe: Decimal; used: Decimal }>();
   for (const line of closedLines) {
     const order = closedOf.get(line.orderId);
-    const base = order ? num(order.recipeVersion.baseQuantity) : dec(0);
+    const base = order?.recipeVersion
+      ? num(order.recipeVersion.baseQuantity)
+      : dec(0);
     if (!order || !base.greaterThan(0)) continue;
     const good = current.good.get(order.id) ?? dec(0);
     const at = usage.get(line.productId) ?? { recipe: dec(0), used: dec(0) };

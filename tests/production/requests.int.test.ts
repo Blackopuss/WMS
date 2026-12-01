@@ -2,6 +2,7 @@ import { afterAll, afterEach, describe, expect, it } from "vitest";
 
 import { newId } from "@/lib";
 import {
+  changeStockStatus,
   createTask,
   reconcileStock,
   reconcileValue,
@@ -16,6 +17,7 @@ import {
   cancelProductionRequest,
   createProductionOrder,
   createRecipe,
+  createReworkOrder,
   getProductionOrder,
   getProductionRequest,
   listProductionRequests,
@@ -1368,5 +1370,36 @@ describe("review of WMS-28B", () => {
     expect(
       await rejectProductionRequest(w.encargado, id, "El área ya no produce"),
     ).toMatchObject({ ok: true });
+  });
+});
+
+describe("rework orders and the decision screen (WMS-29B)", () => {
+  it("counts only production orders in «en órdenes abiertas»", async () => {
+    const w = await workshop();
+    const damaged = await changeStockStatus(w.owner, {
+      productId: w.crate,
+      locationId: w.shelf,
+      from: "AVAILABLE",
+      to: "DAMAGED",
+      quantity: "2",
+      reason: "Golpe",
+      idempotencyKey: newId(),
+    });
+    if (!damaged.ok) throw new Error(JSON.stringify(damaged));
+    const rework = await createReworkOrder(w.owner, {
+      source: [w.crate, w.shelf, "DAMAGED", ""].join("."),
+      quantity: "2",
+      areaLocationId: w.area,
+    });
+    expect(rework.ok).toBe(true);
+    const made = await createProductionOrder(w.owner, {
+      productId: w.crate,
+      quantity: "3",
+      areaLocationId: w.area,
+    });
+    expect(made.ok).toBe(true);
+    const id = await ask(w.operator, w.crate);
+    const view = await getProductionRequest(w.owner, id);
+    expect(view?.decision?.product.inOrdersText).toBe("3 piezas");
   });
 });

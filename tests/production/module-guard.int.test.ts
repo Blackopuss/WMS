@@ -184,6 +184,10 @@ describe("Producción without the module (MOD-05)", () => {
         "getProductionOrderClosing",
         "warnMaterialShortage",
         "getProductionIndicators",
+        "createReworkOrder",
+        "getReworkDraft",
+        "listReworkSources",
+        "updateReworkOrder",
       ].sort(),
     );
   });

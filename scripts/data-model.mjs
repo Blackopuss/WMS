@@ -445,6 +445,7 @@ export const AREAS = [
       "RecipeLock",
       "ProductionOrder",
       "ProductionOrderLine",
+      "ProductionOrderLineUnit",
       "ProductionOrderOutput",
       "ProductionOrderAssignee",
       "ProductionReport",

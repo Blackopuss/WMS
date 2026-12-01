@@ -94,6 +94,18 @@ export {
   type ProductionOrderView,
   type ProductionShortage,
 } from "./orders";
+export {
+  REWORK_MAX_PARTS,
+  REWORK_SOURCES_PAGE_SIZE,
+  createReworkOrder,
+  getReworkDraft,
+  listReworkSources,
+  updateReworkOrder,
+  type ReworkDraft,
+  type ReworkOrderInput,
+  type ReworkSource,
+  type ReworkSourcePage,
+} from "./rework";
 export { setRecipeArea } from "./recipe-area";
 // WMS-28B (ADR 0075): production requests from the floor.
 export {

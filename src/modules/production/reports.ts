@@ -11,6 +11,7 @@ import {
   normalizeLotCode,
   parseCalendarDay,
   parseSerialList,
+  planHeldTakes,
   planMaterialTakes,
   postProduction,
   reachableMaterial,
@@ -179,6 +180,7 @@ const ORDER_SELECT = {
   facilityId: true,
   areaLocationId: true,
   productId: true,
+  kind: true,
   quantity: true,
   unitCode: true,
   product: {
@@ -198,6 +200,8 @@ const ORDER_SELECT = {
       quantity: true,
       unitCode: true,
       recipeQuantity: true,
+      sourceStatus: true,
+      sourceLot: { select: { expiresOn: true } },
       product: {
         select: {
           name: true,
@@ -231,6 +235,42 @@ const ORDER_SELECT = {
   },
   assignees: { select: { userId: true } },
 } as const;
+
+type ReadOrder = NonNullable<Awaited<ReturnType<typeof readOrder>>>;
+
+const baseOf = (order: ReadOrder) =>
+  (order.recipeVersion?.baseQuantity ?? order.quantity).toString();
+
+const outputPerBase = (order: ReadOrder) =>
+  new Map(
+    order.recipeVersion
+      ? order.recipeVersion.outputs.map((row) => [
+          row.productId,
+          row.quantity.toString(),
+        ])
+      : order.outputs.map((row) => [row.productId, row.quantity.toString()]),
+  );
+
+async function heldReach(
+  client: Tx,
+  line: ReadOrder["lines"][number],
+  within: object | null,
+): Promise<Decimal> {
+  const asked = await planHeldTakes(client, {
+    lineId: line.id,
+    product: {
+      id: line.productId,
+      name: line.product.name,
+      unitCode: line.unitCode,
+      tracking: "NONE",
+    },
+    quantity: dec("999999999.999"),
+    within,
+  });
+  return asked.ok
+    ? asked.takes.reduce((sum, take) => sum.plus(take.quantity), dec(0))
+    : asked.reachable;
+}
 
 async function readOrder(client: Client | Tx, orderId: string) {
   return client.productionOrder.findFirst({
@@ -298,7 +338,7 @@ async function planReport(
   },
 ): Promise<Plan> {
   const done = await standing(client, order.id);
-  const base = order.recipeVersion.baseQuantity.toString();
+  const base = baseOf(order);
   const cumulative = done.good.plus(done.bad).plus(input.good).plus(input.bad);
   const cumulativeGood = done.good.plus(input.good);
   const mode = await readSetting(client, MATERIALS_MODE);
@@ -330,11 +370,19 @@ async function planReport(
     };
     let reachable: Decimal | null = null;
     if (quantity.greaterThan(0) && !input.previewOnly) {
-      const taken = await planMaterialTakes(client, {
-        ...common,
-        quantity,
-        serials: input.serials[line.id],
-      });
+      const taken = line.sourceStatus
+        ? await planHeldTakes(client, {
+            lineId: line.id,
+            product: common.product,
+            quantity,
+            within,
+            serials: input.serials[line.id],
+          })
+        : await planMaterialTakes(client, {
+            ...common,
+            quantity,
+            serials: input.serials[line.id],
+          });
       if (taken.ok) {
         plan.takes.push(
           ...taken.takes.map((take) => ({ ...take, orderLineId: line.id })),
@@ -351,7 +399,9 @@ async function planReport(
       }
     }
     if (input.previewOnly || reachable !== null) {
-      reachable ??= await reachableMaterial(client, common);
+      reachable ??= line.sourceStatus
+        ? await heldReach(client, line, within)
+        : await reachableMaterial(client, common);
       const fits = cumulativeThatFits({
         recipeQuantity: line.recipeQuantity.toString(),
         baseQuantity: base,
@@ -364,12 +414,7 @@ async function planReport(
         plan.fits === null || fits.lessThan(plan.fits) ? fits : plan.fits;
     }
   }
-  const recipeOut = new Map(
-    order.recipeVersion.outputs.map((row) => [
-      row.productId,
-      row.quantity.toString(),
-    ]),
-  );
+  const recipeOut = outputPerBase(order);
   for (const output of order.outputs) {
     const quantity = produceNow({
       outputQuantity: recipeOut.get(output.productId) ?? "0",
@@ -654,10 +699,19 @@ export async function reportProduction(
     };
   }
   const materialSerials = input.materialSerials ?? {};
-  const outputSerials = input.outputSerials ?? {};
   const outputExpiry = input.outputExpiry ?? {};
   const before = await readOrder(forOrganization(organizationId), orderId);
   if (!before) return { ok: false, reason: "not_found", formError: NOT_FOUND };
+  const restored = before.lines.find((line) => line.sourceStatus !== null);
+  const outputSerials =
+    before.kind === "REWORK"
+      ? Object.fromEntries(
+          before.outputs.map((output) => [
+            output.id,
+            restored ? materialSerials[restored.id] : undefined,
+          ]),
+        )
+      : (input.outputSerials ?? {});
   const productIds = [
     ...before.lines.map((line) => line.productId),
     ...before.outputs.map((output) => output.productId),
@@ -764,6 +818,13 @@ export async function reportProduction(
     const bad = readAmount(data.bad, "bad");
     if (!good.plus(bad).greaterThan(0)) {
       return stop("invalid", "Escribe cuánto hiciste.", "good");
+    }
+    if (order.kind === "REWORK" && bad.greaterThan(0)) {
+      return stop(
+        "invalid",
+        "En un reproceso no hay piezas malas: lo que no se pudo restaurar se queda donde estaba. Cierra la orden con faltante y decídelo en Inventario.",
+        "bad",
+      );
     }
     if (bad.greaterThan(0) && (data.badReason ?? "").length < 3) {
       return stop("invalid", "Escribe por qué salieron malas.", "badReason");
@@ -1166,6 +1227,7 @@ export async function reverseProductionReport(
         .map((line) => ({
           movementLineId: line.movementLineId,
           sourceId: line.orderLineId!,
+          sourceText: formatProductionNumber(report.order.number),
           quantity: dec(line.reservedQuantity.toString()),
         })),
     });
@@ -1370,8 +1432,10 @@ export type ReportPreview = {
   fitsText: string | null;
   photoMode: "off" | "optional" | "required";
   mayReport: boolean;
+  rework: boolean;
   materials: {
     lineId: string;
+    restores: boolean;
     productName: string;
     unitCode: string;
     bySerial: boolean;
@@ -1384,6 +1448,7 @@ export type ReportPreview = {
     bySerial: boolean;
     /** «NONE», «OPTIONAL», «REQUIRED» for a product by lot; null otherwise. */
     lotExpiry: string | null;
+    defaultExpiry: string | null;
   }[];
 };
 
@@ -1411,23 +1476,29 @@ async function previewOf(
   const scope = await locationScopeWhere(client, actor.userId);
   // A material is enough when what is within reach makes at least what is
   // left of the order (or one more step when nothing is left).
-  const base = order.recipeVersion.baseQuantity.toString();
+  const base = baseOf(order);
   const materials = await Promise.all(
     order.lines.map(async (line) => {
       const consumed = done.consumed.get(line.id) ?? dec(0);
-      const reachable = await reachableMaterial(client as unknown as Tx, {
-        lineId: line.id,
-        product: {
-          id: line.productId,
-          name: line.product.name,
-          unitCode: line.unitCode,
-          tracking: line.product.tracking,
-        },
-        facilityId: order.facilityId,
-        within: isLimited(scope) ? scope : null,
-        onlyIn: mode === "issue" ? area : null,
-        area,
-      });
+      const reachable = line.sourceStatus
+        ? await heldReach(
+            client as unknown as Tx,
+            line,
+            isLimited(scope) ? scope : null,
+          )
+        : await reachableMaterial(client as unknown as Tx, {
+            lineId: line.id,
+            product: {
+              id: line.productId,
+              name: line.product.name,
+              unitCode: line.unitCode,
+              tracking: line.product.tracking,
+            },
+            facilityId: order.facilityId,
+            within: isLimited(scope) ? scope : null,
+            onlyIn: mode === "issue" ? area : null,
+            area,
+          });
       const fits = cumulativeThatFits({
         recipeQuantity: line.recipeQuantity.toString(),
         baseQuantity: base,
@@ -1438,6 +1509,7 @@ async function previewOf(
       });
       return {
         lineId: line.id,
+        restores: line.sourceStatus !== null,
         productName: line.product.name,
         unitCode: line.unitCode,
         bySerial: line.product.tracking === "SERIAL",
@@ -1473,6 +1545,7 @@ async function previewOf(
       REPORT_PHOTO,
     )) as ReportPreview["photoMode"],
     mayReport: mayReport(actor, order.assignees, await createsOrders(actor)),
+    rework: order.kind === "REWORK",
     materials,
     outputs: order.outputs.map((output) => ({
       outputId: output.id,
@@ -1481,6 +1554,13 @@ async function previewOf(
       bySerial: output.product.tracking === "SERIAL",
       lotExpiry:
         output.product.tracking === "LOT" ? output.product.lotExpiry : null,
+      defaultExpiry:
+        order.kind === "REWORK" && output.product.tracking === "LOT"
+          ? (order.lines
+              .find((line) => line.sourceStatus !== null)
+              ?.sourceLot?.expiresOn?.toISOString()
+              .slice(0, 10) ?? null)
+          : null,
     })),
   };
 }

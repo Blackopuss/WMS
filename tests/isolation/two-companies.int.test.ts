@@ -1364,6 +1364,14 @@ beforeAll(async () => {
         recipeQuantity: "2",
       },
     });
+    await db.productionOrderLineUnit.create({
+      data: {
+        id: newId(),
+        organizationId,
+        orderLineId: productionLineId,
+        serialUnitId,
+      },
+    });
     const productionOutputId = newId();
     await db.productionOrderOutput.create({
       data: {

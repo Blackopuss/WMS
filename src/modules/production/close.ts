@@ -5,6 +5,7 @@ import {
   PRODUCTION_ORDER_LINE_SOURCE,
   cancelLockedTasks,
   formatStock,
+  releaseHoldsOf,
   releaseReservations,
 } from "@/modules/inventory";
 import { recordAuditEvent } from "@/platform/audit";
@@ -274,6 +275,10 @@ export async function closeProductionOrder(
           type: PRODUCTION_ORDER_LINE_SOURCE,
           id: line.id,
         });
+        await releaseHoldsOf(tx, {
+          sourceType: PRODUCTION_ORDER_LINE_SOURCE,
+          sourceId: line.id,
+        });
       }
       await tx.productionOrder.update({
         where: { id: order.id },
@@ -540,15 +545,26 @@ export async function getProductionOrderClosing(
       where: { orderId: order.id },
       _sum: { quantity: true },
     }),
-    client.stockReservation.groupBy({
-      by: ["sourceId", "locationId"],
-      where: {
-        sourceType: PRODUCTION_ORDER_LINE_SOURCE,
-        sourceId: { in: lineIds },
-        state: "ACTIVE",
-      },
-      _sum: { remaining: true },
-    }),
+    Promise.all([
+      client.stockReservation.groupBy({
+        by: ["sourceId", "locationId"],
+        where: {
+          sourceType: PRODUCTION_ORDER_LINE_SOURCE,
+          sourceId: { in: lineIds },
+          state: "ACTIVE",
+        },
+        _sum: { remaining: true },
+      }),
+      client.stockHold.groupBy({
+        by: ["sourceId", "locationId"],
+        where: {
+          sourceType: PRODUCTION_ORDER_LINE_SOURCE,
+          sourceId: { in: lineIds },
+          state: "ACTIVE",
+        },
+        _sum: { remaining: true },
+      }),
+    ]).then(([reserved, held]) => [...reserved, ...held]),
     client.qualityInspection.findMany({
       where: {
         state: { in: ["OPEN", "DECIDED"] },

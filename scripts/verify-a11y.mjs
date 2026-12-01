@@ -158,6 +158,7 @@ const SCREENS = [
   "/produccion?estado=all",
   "/produccion/solicitudes",
   "/produccion/solicitudes/nueva",
+  "/produccion/reproceso/nuevo",
   // WMS-29: how the lots produced are named.
   "/configuracion/lotes-de-produccion",
   // WMS-66: the global search, empty, with results and with none.

@@ -186,6 +186,11 @@ STATUS`) y fija un tope.
   a `kpi-blocks` queda como pendiente chico.
 - Filtros por producto o persona, rendimiento por persona, gráficas,
   costo de mano de obra (fuera de la primera versión, D1).
+- **Órdenes de reproceso (WMS-29B, ADR 0107):** llegaron después de este
+  paso. Cuentan como cualquier orden en órdenes cerradas, a tiempo,
+  canceladas, reportes y lo producido, porque no se filtra por `kind`; no
+  tienen receta, así que «Material contra receta» las salta. Separarlas en
+  sus propias cifras queda como pendiente (decisión del fundador).
 
 ## Decisiones que el fundador puede cambiar
 
