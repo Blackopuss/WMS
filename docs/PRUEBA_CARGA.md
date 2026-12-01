@@ -81,3 +81,62 @@ menos núcleos que esta máquina.
 El plan pedía no publicar los niveles de 3,000 y 10,000 productos hasta probar
 su rendimiento: con 10,000 productos las pantallas comunes quedan por debajo de
 la meta. Falta confirmarlo una vez en el servidor de producción.
+
+## Prueba en el servidor
+
+Para probar la aplicación ya desplegada con personas reales a la vez (pedido
+del fundador, 2026-12-01; ADR 0103). Hace falta una cuenta de personal de
+plataforma con el rol ADMIN.
+
+1. En el servidor, crear la empresa de prueba y sus cuentas:
+
+   ```bash
+   almacen stress:company crear <correo de personal ADMIN> 10
+   ```
+
+   Imprime una sola vez el id de la empresa, los correos
+   (`carga.<n>.<marca>@carga.invalid`), el rol de cada uno y la contraseña
+   compartida. La empresa se llama «Prueba de carga AAAA-MM-DD», es una
+   empresa de demostración (datos ficticios que carga el worker en un par de
+   minutos, sin pagos, sin correos a proveedores, sin API ni webhooks, y en
+   solo lectura a los 14 días) y su cupo de usuarios se amplía a las cuentas
+   más la titular. Los correos `.invalid` no salen del servidor.
+2. Con esas cuentas, cada agente entra a la URL del servidor, acepta los
+   términos la primera vez y trabaja como su rol.
+3. Al terminar, cerrar el acceso:
+
+   ```bash
+   almacen stress:company desactivar <id de empresa> <correo de personal ADMIN>
+   ```
+
+   Desactiva las cuentas de prueba, les pone una contraseña nueva que no se
+   imprime y cierra sus sesiones; no borra nada. Lo
+   que hicieron (movimientos, tareas, bitácora) se queda en la empresa de
+   prueba.
+
+### Agentes en el navegador (pendiente)
+
+Quedó para otra ocasión (fundador, 2026-12-01). Lo que falta, para quien lo
+haga:
+
+- Con las credenciales que imprime `crear` y la versión con este comando ya
+  desplegada, unos 10 agentes, uno por cuenta, usan Playwright (Chromium) contra
+  la URL del servidor.
+- Cada uno entra con su cuenta (acepta términos la primera vez) y trabaja como su
+  rol, con pausas de 1 a 4 s entre acciones: Inicio, Inventario, buscar, fichas,
+  tareas, pedidos, recepción, conteos, y las operaciones que su rol permite dentro
+  de la empresa de prueba (entradas, salidas, reubicar, tomar y entregar tareas,
+  crear pedidos, capturar conteos, recibir órdenes). Nunca cambian configuración,
+  equipo ni nada de otra empresa.
+- Por acción se mide tiempo de respuesta, código y errores visibles; captura de
+  pantalla solo cuando algo falla.
+- Rampa: 1 agente 5 minutos, luego 5, luego 10.
+- Límites de seguridad: 30 minutos en total como máximo; se detiene todo si los
+  errores pasan de 2 %, si el p95 pasa de 5 s durante 2 minutos o si
+  `/api/salud` deja de responder 200 (se revisa cada minuto).
+- Todos los agentes salen de la misma IP: el límite de intentos fallidos de
+  inicio de sesión por IP es de 20 en 15 minutos, así que una contraseña mal
+  escrita repetida puede bloquear a los demás.
+- Reporte en español con p50, p95 y p99 por pantalla y por acción, errores con su
+  paso exacto, cuellos de botella, qué datos quedaron en la empresa de prueba y
+  recomendaciones; se agrega aquí. Al terminar, `desactivar`.

@@ -24,6 +24,7 @@ línea (ADR 0037).
 | Pagos | `payments.ts` | `recordManualPayment` (rechaza una empresa de demostración), `reverseManualPayment`, `listManualPayments(quienConsulta, empresa)`; cada una exige su permiso `console.payment.*` y las pantallas usan los envoltorios `…WithConfirmation` (ADR 0096) |
 | Búsqueda de la consola | `console-search.ts` | `searchCompaniesForStaff` (nombre, identificador y, con `console.company.contact.read`, correo del titular) y `searchDemosForStaff`; cada una vuelve a comprobar su permiso (WMS-111, ADR 0102) |
 | Demostraciones | `demo.ts` | `createDemoCompany` (personal de plataforma: empresa marcada `isDemo` para una cuenta existente sin empresa, con plan fijo `DEMO_PLAN` y el trabajo `platform.demo_prepare` en la misma transacción), `previewDemoAccount` (muestra a quién irá antes de crear; nunca a personal de plataforma), `claimDemoPreparation`/`finishDemoPreparation` (el worker), `listDemoCompanies`, `getDemoCompany` (WMS-44) |
+| Prueba de carga | `load-test.ts` | `createLoadTestCompany`, `disableLoadTestCompany` (solo personal ADMIN; los usa el comando `npm run stress:company`, no la app ni `index.ts`): empresa de demostración «Prueba de carga AAAA-MM-DD» con N cuentas `carga.<n>.<marca>@carga.invalid` y su cupo de usuarios ampliado con `provisionCompany`; desactivar usa `disableMember` (ADR 0103) |
 | Sitio | `prices.ts`, `contact.ts` | `PLAN_TIERS` (referencia, nada se cobra desde aquí), `CONTACT_EMAIL` |
 
 ## Permisos

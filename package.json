@@ -33,6 +33,7 @@
     "db:seed": "tsx --conditions=react-server scripts/seed-dev.mts",
     "demo:codigo": "node scripts/demo-code.mjs",
     "staff": "tsx --conditions=react-server scripts/staff.mts",
+    "stress:company": "tsx scripts/stress-company.mts",
     "dev:test": "node scripts/dev-test.mjs",
     "test:company": "tsx --conditions=react-server scripts/test-company.mts",
     "verify:pwa": "node scripts/verify-pwa.mjs",

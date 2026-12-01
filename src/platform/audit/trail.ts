@@ -151,6 +151,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "team.scope_changed": "Cambió los almacenes o zonas de una persona",
   "team.member_disabled": "Desactivó a una persona",
   "team.member_reactivated": "Reactivó a una persona",
+  "team.load_test_member_added": "Agregó una cuenta de prueba de carga",
   "team.session_revoked": "Cerró una sesión de una persona",
   "team.sessions_revoked":
     "Cerró todas las sesiones de una persona en la empresa",
