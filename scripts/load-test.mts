@@ -321,6 +321,11 @@ function screens(company: Company): Record<string, () => string> {
     "Búsqueda global": () =>
       `/buscar?q=${encodeURIComponent(`${pick(WORDS)} ${pick(SIZES_TEXT)}`)}`,
     "Búsqueda global, número": () => "/buscar?q=PS-0001",
+    Tareas: () => "/tareas",
+    Pedidos: () => "/pedidos",
+    Conteos: () => "/conteos",
+    "Sin acomodar": () => "/inventario/sin-acomodar",
+    Reubicaciones: () => "/inventario/reubicaciones",
     ...(company.lotIds.length > 0
       ? { "Ficha del lote": () => `/inventario/lotes/${pick(company.lotIds)}` }
       : {}),

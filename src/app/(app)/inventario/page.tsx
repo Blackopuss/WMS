@@ -102,17 +102,83 @@ export default async function InventarioPage({
   };
   const requested =
     typeof pagina === "string" && /^\d{1,6}$/.test(pagina) ? Number(pagina) : 1;
-  const filters = await listProductFilterOptions(actor);
   /** A filter of the address, kept only if it is one of the company's. */
   const chosen = (value: unknown, options: { id: string }[]) =>
     value === NONE || options.some((option) => option.id === value)
       ? (value as string)
       : "";
+  // VAL-05: what the stock is worth, only for who may see costs.
+  const worthRead =
+    !showArchived && access.can("inventory.cost.read")
+      ? getInventoryValue(actor)
+      : null;
+  const lowCountRead =
+    !showArchived &&
+    access.can("inventory.minimum.read") &&
+    access.can("inventory.stock.read")
+      ? countLowStock(actor)
+      : null;
+  // WMS-72: what still waits in «General» or in receiving.
+  const unplacedCountRead =
+    !showArchived && access.can("inventory.stock.read")
+      ? countUnplacedStock(actor)
+      : 0;
+  // WMS-30-0: what waits for inspection, for who decides or verifies it;
+  // only if any.
+  const inspectingCountRead =
+    !showArchived &&
+    access.can("inventory.stock.read") &&
+    (access.allows("inventory.status.release") ||
+      access.allows("inventory.status.change") ||
+      // WMS-30B (ADR 0091): who verifies, with Calidad or without it.
+      access.allows("quality.inspection.create") ||
+      (access.moduleState("quality") === "none" &&
+        access.allows("production.output.verify")))
+      ? countAwaitingInspection(actor)
+      : 0;
+  // WMS-75: what is being restored, for who decides it; only if any.
+  const repairCountRead =
+    !showArchived &&
+    access.can("inventory.stock.read") &&
+    (access.allows("inventory.status.release") ||
+      access.allows("inventory.status.change"))
+      ? countInRepair(actor)
+      : 0;
+  // WMS-53: pallets and boxes, only for a company that uses them.
+  const showContainersRead =
+    !showArchived && access.can("inventory.stock.read")
+      ? containersVisible(actor)
+      : false;
+  // WMS-23: replenishment, only for a warehouse with picking places.
+  const showReplenishmentRead =
+    !showArchived && access.can("inventory.minimum.read")
+      ? replenishmentVisible(actor)
+      : false;
+  // WMS-21: lots with stock that expired or are about to.
+  const expiringCountRead =
+    !showArchived && access.can("inventory.stock.read")
+      ? countExpiringLots(actor)
+      : 0;
+  const sideReads = Promise.all([
+    worthRead,
+    lowCountRead,
+    unplacedCountRead,
+    inspectingCountRead,
+    repairCountRead,
+    showContainersRead,
+    showReplenishmentRead,
+    expiringCountRead,
+  ]);
+  sideReads.catch(() => undefined);
+  const [filters, customFields] = await Promise.all([
+    listProductFilterOptions(actor),
+    listCustomFields(actor, "PRODUCT"),
+  ]);
   const category = chosen(categoria, filters.categories);
   const brand = chosen(marca, filters.brands);
   // WMS-58: custom fields that filter (a list or yes/no), as `c_<clave>`
   // in the address; a value that is not one of their options is ignored.
-  const customFilters = (await listCustomFields(actor, "PRODUCT"))
+  const customFilters = customFields
     .filter((field) => field.type === "CHOICE" || field.type === "BOOLEAN")
     .map((field) => ({
       key: field.key,
@@ -175,58 +241,16 @@ export default async function InventarioPage({
         [...products, ...(list.exact ? [list.exact] : [])].map((p) => p.id),
       )
     : null;
-  // VAL-05: what the stock is worth, only for who may see costs.
-  const worth =
-    !showArchived && access.can("inventory.cost.read")
-      ? await getInventoryValue(actor)
-      : null;
-  const lowCount =
-    !showArchived &&
-    access.can("inventory.minimum.read") &&
-    access.can("inventory.stock.read")
-      ? await countLowStock(actor)
-      : null;
-  // WMS-72: what still waits in «General» or in receiving.
-  const unplacedCount =
-    !showArchived && access.can("inventory.stock.read")
-      ? await countUnplacedStock(actor)
-      : 0;
-  // WMS-30-0: what waits for inspection, for who decides or verifies it;
-  // only if any.
-  const inspectingCount =
-    !showArchived &&
-    access.can("inventory.stock.read") &&
-    (access.allows("inventory.status.release") ||
-      access.allows("inventory.status.change") ||
-      // WMS-30B (ADR 0091): who verifies, with Calidad or without it.
-      access.allows("quality.inspection.create") ||
-      (access.moduleState("quality") === "none" &&
-        access.allows("production.output.verify")))
-      ? await countAwaitingInspection(actor)
-      : 0;
-  // WMS-75: what is being restored, for who decides it; only if any.
-  const repairCount =
-    !showArchived &&
-    access.can("inventory.stock.read") &&
-    (access.allows("inventory.status.release") ||
-      access.allows("inventory.status.change"))
-      ? await countInRepair(actor)
-      : 0;
-  // WMS-53: pallets and boxes, only for a company that uses them.
-  const showContainers =
-    !showArchived &&
-    access.can("inventory.stock.read") &&
-    (await containersVisible(actor));
-  // WMS-23: replenishment, only for a warehouse with picking places.
-  const showReplenishment =
-    !showArchived &&
-    access.can("inventory.minimum.read") &&
-    (await replenishmentVisible(actor));
-  // WMS-21: lots with stock that expired or are about to.
-  const expiringCount =
-    !showArchived && access.can("inventory.stock.read")
-      ? await countExpiringLots(actor)
-      : 0;
+  const [
+    worth,
+    lowCount,
+    unplacedCount,
+    inspectingCount,
+    repairCount,
+    showContainers,
+    showReplenishment,
+    expiringCount,
+  ] = await sideReads;
   const first = (list.page - 1) * list.pageSize + 1;
   const last = first + products.length - 1;
   const count = (n: number) => n.toLocaleString("es-MX");

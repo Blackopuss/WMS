@@ -63,6 +63,42 @@ Las empresas de prueba tienen además Ventas: precio en uno de cada diez product
 
 Todas las pantallas quedaron por debajo de 500 ms en p95 y sin respuestas con error.
 
+### Indicadores, Inicio e Inventario (WMS-91, 2026-12-01)
+
+WMS-32 y WMS-34 dejaron Indicadores e Inicio sobre la meta con 10,000
+productos. WMS-91 (ADR 0105) los bajó sin cambiar resultados. Mismo equipo
+(4 núcleos, 16 GB), mismos datos (todo el historial dentro del periodo, el
+peor caso para los indicadores) y estadísticas de la base al día; el script
+mide ahora también Tareas, Pedidos, Conteos, «Sin acomodar» y
+Reubicaciones. p95 en ms con 10,000 productos:
+
+| Pantalla | Antes · solo | Después · solo | Antes · real | Después · real |
+| --- | ---: | ---: | ---: | ---: |
+| Inicio | 501 | 295 | 938 | 356 |
+| Inventario | 289 | 162 | 698 | 312 |
+| Inventario, página | 310 | 201 | 956 | 326 |
+| Inventario, búsqueda | 338 | 167 | 887 | 402 |
+| Indicadores | 739 | 257 | 964 | 356 |
+| Indicadores, 90 días | 869 | 229 | 1,225 | 349 |
+| Indicadores por almacén | 776 | 258 | 1,054 | 432 |
+
+«Después · real» es una corrida con 100 lecturas por persona (≈90 por
+pantalla): con 40 (≈35 por pantalla) el p95 es ruidoso y, según la corrida,
+todo quedó bajo 500 ms o cuatro pantallas quedaron entre 503 y 642 ms; para la
+meta cuenta la de 100 lecturas. Las
+demás pantallas quedaron bajo 450 ms en todas las corridas; la tabla
+completa está en el ADR 0105. Con 100 y 1,000 productos, todo bajo 340 ms
+de p95 con 20 personas.
+
+**Con 2 núcleos para Node y MySQL juntos** (simulación del servidor real con
+`taskset` y `docker update --cpuset-cpus`) una persona queda bajo 320 ms,
+pero 20 a la vez no llegan a la meta: Indicadores, Inicio, Inventario y la
+ficha del lote quedan entre 500 y 1,000 ms. Es CPU (≈150 ms por lectura
+entre MySQL y Node); un pool de conexiones mayor no ayuda. Lo siguiente es
+memorizar por petición las lecturas repetidas de permisos y alcance (paso
+propio con revisión de seguridad), una instancia con más núcleos o MySQL
+aparte; ver el ADR 0105.
+
 ## Esfuerzo (20 personas sin pausa)
 
 Sin pausas, un proceso de Node atiende de 22 a 30 lecturas por segundo y el

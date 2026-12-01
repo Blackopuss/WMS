@@ -27,6 +27,13 @@ cerrar cada paso.
   `inventory.cost.read`, primera pasada, defectos y tiempos de verificación,
   con el periodo anterior y dentro del alcance; permisos
   `production.kpi.read` y `quality.kpi.read`; sin migraciones (ADR 0106).
+- **WMS-91** Rendimiento del servidor: «sin movimiento» de Indicadores sin la
+  lista `IN` de productos, resumen del día con un solo agrupado de
+  movimientos, Inicio e Inventario leen en paralelo, e índices
+  `stock_balance(organizationId, status, locationId)` y
+  `stock_movement_line(organizationId, createdAt)`; mismos resultados. Con
+  10,000 productos y 20 personas, todo bajo 500 ms de p95 en el equipo de
+  referencia; con 2 núcleos para Node y MySQL juntos todavía no (ADR 0105).
 - **WMS-110** Base de conocimiento interna del personal en
   `/interno/conocimiento`: artículos con clave estable, categoría,
   borrador, publicación con versiones inmutables, historial con diferencias

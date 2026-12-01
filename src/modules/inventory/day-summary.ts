@@ -93,11 +93,10 @@ export async function getDaySummary(
   const shipped = shippedOnWhere(facility.id, window);
 
   const [
-    byType,
+    byTypeAndAuthor,
     entryLines,
     exitLines,
     receiptLines,
-    byAuthor,
     byWorker,
     ordersPicked,
     orderLines,
@@ -105,20 +104,14 @@ export async function getDaySummary(
     shippedLines,
   ] = await Promise.all([
     client.stockMovement.groupBy({
-      by: ["type"],
-      where: { ...movements, type: { in: ["ENTRY", "EXIT", "RECEIPT"] } },
-      orderBy: { type: "asc" },
+      by: ["type", "createdByUserId"],
+      where: movements,
+      orderBy: [{ type: "asc" }, { createdByUserId: "asc" }],
       _count: { _all: true },
     }),
     linesOf("ENTRY"),
     linesOf("EXIT"),
     linesOf("RECEIPT"),
-    client.stockMovement.groupBy({
-      by: ["createdByUserId"],
-      where: movements,
-      orderBy: { createdByUserId: "asc" },
-      _count: { _all: true },
-    }),
     client.warehouseTask.groupBy({
       by: ["assignedToUserId"],
       where: delivered,
@@ -132,7 +125,16 @@ export async function getDaySummary(
   ]);
 
   const documents = (type: string) =>
-    byType.find((row) => row.type === type)?._count._all ?? 0;
+    byTypeAndAuthor
+      .filter((row) => row.type === type)
+      .reduce((total, row) => total + row._count._all, 0);
+  const byAuthor = new Map<string, number>();
+  for (const row of byTypeAndAuthor) {
+    byAuthor.set(
+      row.createdByUserId,
+      (byAuthor.get(row.createdByUserId) ?? 0) + row._count._all,
+    );
+  }
 
   const people = new Map<string, { movements: number; tasksDone: number }>();
   const person = (userId: string) => {
@@ -142,8 +144,8 @@ export async function getDaySummary(
     people.set(userId, fresh);
     return fresh;
   };
-  for (const row of byAuthor) {
-    person(row.createdByUserId).movements = row._count._all;
+  for (const [userId, count] of byAuthor) {
+    person(userId).movements = count;
   }
   let tasksDone = 0;
   for (const row of byWorker) {
