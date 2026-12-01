@@ -10,7 +10,7 @@ para arrancar sin releer la conversación anterior.
 - Coordinó la sesión `session_01QMjUPTrCDPf1WUzCyXHrsh`; cada paso lo hizo un chat nuevo (Opus 5.5, esfuerzo medio) en su rama, con revisor independiente antes de unir, y todo se juntó en `claude/focused-johnson-vv8mzp` y de ahí a `pruebas` y `main` por indicación del fundador. Estado y sesiones de cada chat en `docs/WMS_OPERATIONS_CENTER_STATUS.md`.
 - Hechos: WMS-105 a WMS-112 (consola), prueba de estrés fase A, WMS-100, WMS-113, WMS-91, WMS-33 y WMS-29B. Resumen y reglas en `AGENTS.md` («Segunda tanda del 2026-12-01») y en el plan («Estado al 2026-12-01»).
 - Reglas: sin comentarios en el código; commits sin atribución a IA; AWS es solo de pruebas y cada cliente tendrá su VPS.
-- No se desplegó: `produccion` sigue en `f8d8788`. Al desplegar: `sudo /usr/local/lib/almacen/sellar-copiador` y probar `copiar-archivos --recount` (Ubuntu 26.04); después, si el fundador lo pide, la fase B de la prueba de estrés (`MEMORY.md`).
+- **Desplegado el 2026-12-01** (`37005b1`, aprobado por el fundador; `/api/salud` en verde). Falta en el servidor (por SSH, lo hace el fundador): `sudo /usr/local/lib/almacen/sellar-copiador` y probar `copiar-archivos --recount` (Ubuntu 26.04); después, si el fundador lo pide, la fase B de la prueba de estrés (`MEMORY.md`).
 - Siguiente ADR libre: 0109.
 
 ## WARESYS y rediseño del sitio (WMS-102 a WMS-104, 2026-11-30)
