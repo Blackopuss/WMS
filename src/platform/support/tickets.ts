@@ -279,7 +279,7 @@ export async function replyToSupportTicket(
       });
       if (ticket.status === "CLOSED") refuse(CLOSED_MESSAGE);
       const messages = await tx.supportTicketMessage.count({
-        where: { ticketId: id },
+        where: { ticketId: id, internal: false },
       });
       if (messages >= MESSAGES_PER_TICKET_MAX) {
         refuse(
@@ -418,6 +418,32 @@ export type ClientTicketRow = {
   updatedAt: Date;
 };
 
+function visibleUpdateAt(
+  ticket: { createdAt: Date; resolvedAt: Date | null; closedAt: Date | null },
+  lastMessageAt: Date | undefined,
+): Date {
+  return [ticket.createdAt, ticket.resolvedAt, ticket.closedAt, lastMessageAt]
+    .filter((value): value is Date => value instanceof Date)
+    .reduce((latest, value) => (value > latest ? value : latest));
+}
+
+async function lastVisibleMessageAt(
+  client: ReturnType<typeof forOrganization>,
+  ticketIds: string[],
+): Promise<Map<string, Date>> {
+  if (ticketIds.length === 0) return new Map();
+  const groups = await client.supportTicketMessage.groupBy({
+    by: ["ticketId"],
+    where: { ticketId: { in: ticketIds }, internal: false },
+    _max: { createdAt: true },
+  });
+  return new Map(
+    groups
+      .filter((group) => group._max.createdAt !== null)
+      .map((group) => [group.ticketId, group._max.createdAt as Date]),
+  );
+}
+
 export type ClientTicketView = "open" | "closed";
 
 export async function listCompanyTickets(
@@ -459,9 +485,14 @@ export async function listCompanyTickets(
       priority: true,
       status: true,
       createdAt: true,
-      updatedAt: true,
+      resolvedAt: true,
+      closedAt: true,
     },
   });
+  const lastVisible = await lastVisibleMessageAt(
+    client,
+    rows.map((row) => row.id),
+  );
   return {
     total,
     page,
@@ -474,7 +505,7 @@ export async function listCompanyTickets(
       priority: row.priority,
       status: row.status,
       createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
+      updatedAt: visibleUpdateAt(row, lastVisible.get(row.id)),
     })),
   };
 }
@@ -525,7 +556,8 @@ export async function getCompanyTicket(
       priority: true,
       status: true,
       createdAt: true,
-      updatedAt: true,
+      resolvedAt: true,
+      closedAt: true,
       createdByUserId: true,
     },
   });
@@ -566,7 +598,7 @@ export async function getCompanyTicket(
     priority: ticket.priority,
     status,
     createdAt: ticket.createdAt,
-    updatedAt: ticket.updatedAt,
+    updatedAt: visibleUpdateAt(ticket, messages.at(-1)?.createdAt),
     reporterName: names.get(ticket.createdByUserId) ?? "Cuenta sin nombre",
     canReply: canWrite && isOpenTicketStatus(status),
     canClose: canWrite && canTransition("CLIENT", status, "CLOSED"),
