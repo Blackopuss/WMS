@@ -14,6 +14,7 @@ import {
   runConsoleSearch,
   type ConsoleSearchSource,
 } from "@/platform/search";
+import { createArticle } from "@/platform/knowledge";
 import {
   createSupportTicket,
   searchTicketsForStaff,
@@ -81,6 +82,7 @@ let beta: SupportActor;
 let alphaTicket = "";
 let betaTicket = "";
 let demoId = "";
+let publishedArticle = "";
 const alphaEmail = `titular.alfa.${stamp}@example.test`;
 
 beforeAll(async () => {
@@ -109,6 +111,21 @@ beforeAll(async () => {
   if (!demo.ok) throw new Error(JSON.stringify(demo));
   demoId = demo.organizationId;
   companies.push(demoId);
+  const published = await createArticle(staff.ADMIN, {
+    title: `Consola artículo ${stamp}`,
+    category: "ACCESS",
+    body: "Pasos para restablecer el acceso.",
+    publish: true,
+  });
+  if (!published.ok) throw new Error(JSON.stringify(published));
+  publishedArticle = published.articleId;
+  const draft = await createArticle(staff.ADMIN, {
+    title: `Consola borrador ${stamp}`,
+    category: "ACCESS",
+    body: "Todavía sin publicar.",
+    publish: false,
+  });
+  if (!draft.ok) throw new Error(JSON.stringify(draft));
 }, 60_000);
 
 afterAll(async () => {
@@ -119,10 +136,19 @@ afterAll(async () => {
 describe("console search by staff role (WMS-111, ADR 0102)", () => {
   it("each role searches only the groups of the screens it may open", async () => {
     const expected: Record<StaffRole, string[]> = {
-      ADMIN: ["Empresas", "Tickets", "Demostraciones"],
-      SUPPORT: ["Empresas", "Tickets"],
-      BILLING: ["Empresas", "Demostraciones"],
-      VIEWER: ["Empresas"],
+      ADMIN: [
+        "Empresas",
+        "Tickets",
+        "Demostraciones",
+        "Artículos de la base de conocimiento",
+      ],
+      SUPPORT: ["Empresas", "Tickets", "Artículos de la base de conocimiento"],
+      BILLING: [
+        "Empresas",
+        "Demostraciones",
+        "Artículos de la base de conocimiento",
+      ],
+      VIEWER: ["Empresas", "Artículos de la base de conocimiento"],
     };
     for (const role of Object.keys(expected) as StaffRole[]) {
       const empty = await search(role, "");
@@ -381,6 +407,32 @@ describe("the contract", () => {
 });
 
 describe("cost", () => {
+  it("finds only published articles, for every staff role, and opens none by itself", async () => {
+    for (const role of ["ADMIN", "SUPPORT", "BILLING", "VIEWER"] as const) {
+      const result = await search(role, `Consola artículo ${stamp}`);
+      expect(
+        hitsOf(result, "console.articles").map((hit) => hit.id),
+        role,
+      ).toEqual([publishedArticle]);
+      expect(result.open, role).toBeNull();
+    }
+    expect(
+      hitsOf(
+        await search("ADMIN", `Consola borrador ${stamp}`),
+        "console.articles",
+      ),
+    ).toEqual([]);
+    expect(
+      (
+        await runConsoleSearch(
+          outsider,
+          `Consola artículo ${stamp}`,
+          consoleSearchSources,
+        )
+      ).groups,
+    ).toEqual([]);
+  });
+
   it("reads the database a fixed number of times, whatever is typed", async () => {
     let counting = false;
     let count = 0;
@@ -408,7 +460,7 @@ describe("cost", () => {
     for (const [text, queries] of Object.entries(measured)) {
       expect(queries, text).toBeGreaterThan(0);
       expect(queries, text).toBeLessThanOrEqual(
-        text.startsWith("TK-") ? 13 : 11,
+        text.startsWith("TK-") ? 15 : 13,
       );
     }
   });

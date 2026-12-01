@@ -8,6 +8,13 @@ cerrar cada paso.
 
 ## 2026-12-01
 
+- **WMS-110** Base de conocimiento interna del personal en
+  `/interno/conocimiento`: artículos con clave estable, categoría,
+  borrador, publicación con versiones inmutables, historial con diferencias
+  por renglón, archivar y restaurar; ligas de artículos con tickets desde la
+  ficha del ticket (nunca visibles para la empresa); `searchArticles` para la
+  búsqueda de la consola. Todo el personal lee lo publicado; ADMIN y SUPPORT
+  escriben (ADR 0100).
 - **WMS-111** Búsqueda de la consola: «Buscar» en la barra lateral de
   `/interno` encuentra empresas (por nombre, identificador y, con permiso de
   contacto, correo del titular), tickets por número `TK-…` completo o a

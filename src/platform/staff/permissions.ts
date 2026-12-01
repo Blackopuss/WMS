@@ -28,6 +28,9 @@ export const STAFF_PERMISSIONS = {
   "console.ticket.read": "Ver los tickets de soporte de todas las empresas",
   "console.ticket.manage":
     "Atender tickets: responder, notas internas, estado, prioridad, asignación y tiempo",
+  "console.kb.read": "Ver los artículos publicados de la base de conocimiento",
+  "console.kb.manage":
+    "Escribir, publicar, editar, archivar y restaurar artículos de la base de conocimiento",
 } as const;
 export type StaffPermission = keyof typeof STAFF_PERMISSIONS;
 export const ALL_STAFF_PERMISSIONS = Object.keys(
@@ -47,6 +50,8 @@ export const STAFF_ROLE_PERMISSIONS: Record<
     "console.health.read",
     "console.ticket.read",
     "console.ticket.manage",
+    "console.kb.read",
+    "console.kb.manage",
   ],
   BILLING: [
     "console.dashboard.read",
@@ -60,11 +65,13 @@ export const STAFF_ROLE_PERMISSIONS: Record<
     "console.payment.reverse",
     "console.demo.read",
     "console.demo.create",
+    "console.kb.read",
   ],
   VIEWER: [
     "console.dashboard.read",
     "console.company.read",
     "console.health.read",
+    "console.kb.read",
   ],
 };
 export const CRITICAL_STAFF_PERMISSIONS: readonly StaffPermission[] = [

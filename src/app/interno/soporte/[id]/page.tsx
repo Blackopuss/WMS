@@ -1,9 +1,19 @@
 import { ChevronLeft } from "lucide-react";
+import Form from "next/form";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageContainer, PageHeader } from "@/components/states";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { formatDateTime } from "@/lib";
+import {
+  KB_CATEGORY_LABELS,
+  KB_STATUS_LABELS,
+  listTicketArticles,
+  searchArticles,
+} from "@/platform/knowledge";
 import { requireStaff } from "@/platform/staff";
 import {
   REPORTER_STANDING_LABELS,
@@ -27,6 +37,8 @@ import {
   StaffStatusForm,
   StaffTimeForm,
 } from "./staff-ticket-forms";
+import { TicketArticleButton } from "./ticket-articles";
+import { linkTicketArticleAction, unlinkTicketArticleAction } from "../actions";
 
 const backClass =
   "inline-flex min-h-11 items-center gap-1 rounded-lg text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -40,6 +52,7 @@ function minutesText(minutes: number): string {
 
 export default async function SoporteTicketInternoPage({
   params,
+  searchParams,
 }: PageProps<"/interno/soporte/[id]">) {
   const staff = await requireStaff("console.ticket.read");
   const { id } = await params;
@@ -49,6 +62,20 @@ export default async function SoporteTicketInternoPage({
   const manages = staff.can("console.ticket.manage");
   const assignees = manages ? await listTicketAssignees(staff.userId) : [];
   const open = ticket.status !== "CLOSED";
+  const readsKb = staff.can("console.kb.read");
+  const links = readsKb
+    ? await listTicketArticles(staff.userId, ticket.id)
+    : [];
+  const query = await searchParams;
+  const articleSearch =
+    typeof query.articulo === "string" ? query.articulo.slice(0, 100) : "";
+  const linkedIds = new Set(links.map((link) => link.articleId));
+  const found =
+    readsKb && manages && open && articleSearch
+      ? (await searchArticles(staff.userId, articleSearch, 8)).filter(
+          (article) => !linkedIds.has(article.id),
+        )
+      : [];
 
   return (
     <PageContainer>
@@ -155,6 +182,111 @@ export default async function SoporteTicketInternoPage({
             </>
           )}
           <StaffTimeForm ticketId={ticket.id} />
+        </section>
+      )}
+      {readsKb && (
+        <section
+          aria-labelledby="articulos"
+          className="max-w-3xl space-y-4 rounded-xl border bg-card p-4 sm:p-5"
+        >
+          <h2 id="articulos" className="font-medium">
+            Artículos de la base de conocimiento
+          </h2>
+          {links.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Ningún artículo ligado.
+            </p>
+          ) : (
+            <ul className="divide-y rounded-lg border">
+              {links.map((link) => (
+                <li
+                  key={link.linkId}
+                  className="flex flex-col gap-2 p-3 text-sm sm:flex-row sm:items-center"
+                >
+                  <span className="min-w-0 flex-1 space-y-1">
+                    <Link
+                      href={`/interno/conocimiento/${link.articleId}`}
+                      className="inline-flex min-h-11 items-center font-medium [overflow-wrap:anywhere] underline underline-offset-4 sm:min-h-0"
+                    >
+                      {link.title}
+                    </Link>
+                    <span className="block text-muted-foreground">
+                      {link.status !== "PUBLISHED" &&
+                        `${KB_STATUS_LABELS[link.status]} · `}
+                      Lo ligó {link.linkedByName} el{" "}
+                      {formatDateTime(link.linkedAt)}
+                    </span>
+                  </span>
+                  {manages && open && (
+                    <TicketArticleButton
+                      label="Desligar"
+                      action={unlinkTicketArticleAction.bind(
+                        null,
+                        ticket.id,
+                        link.linkId,
+                      )}
+                    />
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {manages && open && (
+            <>
+              <Form
+                action={`/interno/soporte/${ticket.id}`}
+                className="flex flex-col gap-3 sm:flex-row sm:items-end"
+              >
+                <div className="space-y-2 sm:w-80">
+                  <Label htmlFor="articulo">Buscar un artículo publicado</Label>
+                  <Input
+                    id="articulo"
+                    name="articulo"
+                    type="search"
+                    defaultValue={articleSearch}
+                    autoComplete="off"
+                    maxLength={100}
+                  />
+                </div>
+                <Button type="submit" variant="outline">
+                  Buscar
+                </Button>
+              </Form>
+              {articleSearch !== "" &&
+                (found.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    No hay artículos publicados sin ligar con esa búsqueda.
+                  </p>
+                ) : (
+                  <ul className="divide-y rounded-lg border">
+                    {found.map((article) => (
+                      <li
+                        key={article.id}
+                        className="flex flex-col gap-2 p-3 text-sm sm:flex-row sm:items-center"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-medium [overflow-wrap:anywhere]">
+                            {article.title}
+                          </span>
+                          <span className="block [overflow-wrap:anywhere] text-muted-foreground">
+                            {KB_CATEGORY_LABELS[article.category]} ·{" "}
+                            {article.key}
+                          </span>
+                        </span>
+                        <TicketArticleButton
+                          label="Ligar"
+                          action={linkTicketArticleAction.bind(
+                            null,
+                            ticket.id,
+                            article.id,
+                          )}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                ))}
+            </>
+          )}
         </section>
       )}
       {ticket.time.length > 0 && (

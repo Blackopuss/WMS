@@ -10,6 +10,8 @@ describe("isInternalHref (WMS-39)", () => {
       "/pedidos?estado=por-empacar",
       "/tareas?vista=mine&pagina=2",
       "/inventario/lotes/abc#detalle",
+      "/inventario/lotes/abc.def",
+      "/buscar?q=%20pin",
     ]) {
       expect(isInternalHref(href), href).toBe(true);
     }
@@ -28,6 +30,16 @@ describe("isInternalHref (WMS-39)", () => {
       "/a:b",
       "/<script>",
       `/${"a".repeat(300)}`,
+      "/.//evil.example",
+      "/..//evil.example",
+      "/a/../b",
+      "/a/./b",
+      "/.",
+      "/%2F%2Fevil.example",
+      "/%2f%2fevil.example",
+      "/%5Cevil.example",
+      "/%5cevil.example",
+      "/a?next=%2F%2Fevil.example",
       null,
       42,
     ]) {

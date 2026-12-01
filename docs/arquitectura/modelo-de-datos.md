@@ -2,7 +2,7 @@
 
 <!-- Generado por scripts/data-model.mjs a partir de prisma/schema.prisma. No editar a mano: correr `node scripts/data-model.mjs`. -->
 
-164 tablas en 35 áreas, en el orden de abajo. Para cada tabla: nombre del modelo de Prisma y de la tabla en MySQL, su comentario del esquema (en inglés, como el código), columnas, llaves únicas, índices y relaciones que guarda (las inversas se ven en la otra tabla). Un tipo con `?` admite `NULL`. Las reglas que viven en la base (`CHECK`, disparadores) están en `prisma/migrations/`, no en el esquema.
+167 tablas en 36 áreas, en el orden de abajo. Para cada tabla: nombre del modelo de Prisma y de la tabla en MySQL, su comentario del esquema (en inglés, como el código), columnas, llaves únicas, índices y relaciones que guarda (las inversas se ven en la otra tabla). Un tipo con `?` admite `NULL`. Las reglas que viven en la base (`CHECK`, disparadores) están en `prisma/migrations/`, no en el esquema.
 
 | Área | Tablas | Documento |
 | --- | --- | --- |
@@ -12,6 +12,7 @@
 | Plataforma › Plan, módulos y pagos | 10 | [billing](modulos/billing.md) |
 | Plataforma › Personal y consola interna | 2 | [staff](modulos/staff.md) |
 | Plataforma › Mesa de ayuda | 4 | [support](modulos/support.md) |
+| Plataforma › Base de conocimiento | 3 | [knowledge](modulos/knowledge.md) |
 | Plataforma › Derechos y cupos | 2 | [entitlements](modulos/entitlements.md) |
 | Plataforma › Bitácora | 3 | [audit](modulos/audit.md) |
 | Plataforma › Aceptación de documentos | 1 | [legal](modulos/legal.md) |
@@ -700,6 +701,78 @@ De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
 - `SupportTicketStatus`: `OPEN`, `IN_REVIEW`, `IN_PROGRESS`, `WAITING_CUSTOMER`, `RESOLVED`, `CLOSED`.
 - `SupportTicketSide`: `CLIENT`, `STAFF`.
 - `SupportAttachmentScan`: `PENDING`, `CLEAN`, `INFECTED`, `FAILED`.
+
+## Plataforma › Base de conocimiento
+
+Artículos internos del personal con versiones inmutables (no son tablas de empresa) y las ligas de cada ticket con los artículos que sirvieron, que se desligan sin borrarse (WMS-110, ADR 0100). La empresa no ve ninguna.
+
+Documento: [modulos/knowledge.md](modulos/knowledge.md).
+
+### KbArticle · `kb_article`
+
+No es de una empresa (sin `organizationId`).
+
+| Columna | Tipo | Por omisión | Nota |
+| --- | --- | --- | --- |
+| `id` | `String · Char(36)` |  | llave primaria |
+| `key` | `String · VarChar(80)` |  | única |
+| `title` | `String · VarChar(160)` |  |  |
+| `category` | `KbArticleCategory` |  |  |
+| `status` | `KbArticleStatus` | `DRAFT` |  |
+| `body` | `String · Text` |  |  |
+| `versionCount` | `Int` | `0` |  |
+| `revision` | `Int` | `0` |  |
+| `createdByUserId` | `String · Char(36)` |  |  |
+| `updatedByUserId` | `String · Char(36)` |  |  |
+| `createdAt` | `DateTime · DateTime(3)` | `now()` |  |
+| `updatedAt` | `DateTime · DateTime(3)` | `now()` |  |
+| `publishedAt` | `DateTime? · DateTime(3)` |  |  |
+| `archivedAt` | `DateTime? · DateTime(3)` |  |  |
+
+- Índices: (`status`, `updatedAt`, `id`); (`category`, `status`, `updatedAt`, `id`).
+
+### KbArticleVersion · `kb_article_version`
+
+No es de una empresa (sin `organizationId`).
+
+| Columna | Tipo | Por omisión | Nota |
+| --- | --- | --- | --- |
+| `id` | `String · Char(36)` |  | llave primaria |
+| `articleId` | `String · Char(36)` |  |  |
+| `number` | `Int` |  |  |
+| `title` | `String · VarChar(160)` |  |  |
+| `body` | `String · Text` |  |  |
+| `authorUserId` | `String · Char(36)` |  |  |
+| `reason` | `String · VarChar(300)` |  |  |
+| `createdAt` | `DateTime · DateTime(3)` | `now()` |  |
+
+- Únicas: (`articleId`, `number`).
+- Relaciones: `article` → `KbArticle` por `articleId` (al borrar: Restrict).
+
+### SupportTicketArticle · `support_ticket_article`
+
+De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
+
+| Columna | Tipo | Por omisión | Nota |
+| --- | --- | --- | --- |
+| `id` | `String · Char(36)` |  | llave primaria |
+| `organizationId` | `String · Char(36)` |  |  |
+| `ticketId` | `String · Char(36)` |  |  |
+| `articleId` | `String · Char(36)` |  |  |
+| `activeKey` | `String? · Char(36)` |  |  |
+| `linkedByUserId` | `String · Char(36)` |  |  |
+| `linkedAt` | `DateTime · DateTime(3)` | `now()` |  |
+| `unlinkedByUserId` | `String? · Char(36)` |  |  |
+| `unlinkedAt` | `DateTime? · DateTime(3)` |  |  |
+
+- Únicas: (`organizationId`, `id`); (`organizationId`, `ticketId`, `activeKey`).
+- Índices: (`organizationId`, `ticketId`, `linkedAt`, `id`); `articleId`.
+- Relaciones: `ticket` → `SupportTicket` por (`organizationId`, `ticketId`) (al borrar: Restrict); `article` → `KbArticle` por `articleId` (al borrar: Restrict).
+
+#### Enumeraciones de Plataforma › Base de conocimiento
+
+- `KbArticleCategory`: `ACCESS`, `INVENTORY`, `PURCHASING`, `PRODUCTION`, `QUALITY`, `BILLING`, `INTEGRATIONS`, `CONSOLE`, `OTHER`.
+- `KbArticleStatus`: `DRAFT`, `PUBLISHED`, `ARCHIVED`.
 
 ## Plataforma › Derechos y cupos
 

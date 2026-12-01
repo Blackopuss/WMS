@@ -4,6 +4,7 @@ import {
   searchCompaniesForStaff,
   searchDemosForStaff,
 } from "@/platform/billing";
+import { KB_CATEGORY_LABELS, searchArticles } from "@/platform/knowledge";
 import { searchTicketsForStaff } from "@/platform/support";
 
 import {
@@ -15,6 +16,7 @@ import { documentNumberQuery } from "./numbers";
 export const CONSOLE_COMPANY_LIMIT = 8;
 export const CONSOLE_TICKET_LIMIT = 8;
 export const CONSOLE_DEMO_LIMIT = 5;
+export const CONSOLE_ARTICLE_LIMIT = 5;
 
 const companies: ConsoleSearchSource = {
   kind: "console.companies",
@@ -52,10 +54,31 @@ const demos: ConsoleSearchSource = {
     searchDemosForStaff(viewer.userId, query, take),
 };
 
+const articles: ConsoleSearchSource = {
+  kind: "console.articles",
+  label: "Artículos de la base de conocimiento",
+  permission: "console.kb.read",
+  hint: "Título, clave o texto del artículo",
+  limit: CONSOLE_ARTICLE_LIMIT,
+  moreHref: (query) =>
+    `/interno/conocimiento?q=${encodeURIComponent(query.words.join(" "))}`,
+  search: async (viewer, query, take) =>
+    (await searchArticles(viewer.userId, query.words.join(" "), take)).map(
+      (row) => ({
+        id: row.id,
+        title: row.title,
+        detail: `${KB_CATEGORY_LABELS[row.category]} · ${row.key}`,
+        href: `/interno/conocimiento/${encodeURIComponent(row.id)}`,
+        exact: false,
+      }),
+    ),
+};
+
 export const consoleSearchSources: readonly ConsoleSearchSource[] = [
   companies,
   tickets,
   demos,
+  articles,
 ];
 
 assertValidConsoleSearchSources(consoleSearchSources);

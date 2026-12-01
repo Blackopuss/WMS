@@ -98,6 +98,14 @@ titular no se busca ni se muestra sin `console.company.contact.read`
 
 ### Base de conocimiento (WMS-110)
 
+**Hecho al unir (2026-12-01):** la fuente `console.articles` («Artículos de
+la base de conocimiento», permiso `console.kb.read`, tope de 5) llama a
+`searchArticles`, que vuelve a comprobar el permiso y solo devuelve
+artículos publicados; busca por título, clave o texto y nunca abre un
+artículo por sí sola. La ven los cuatro roles. La prueba de costo subió su
+tope en 2 sentencias.
+
+
 Los artículos los construye otro paso a la vez (WMS-110), que dejará
 `searchArticles(viewer, texto, tope)`. El contrato de este paso ya los
 admite: la fuente es una entrada más de `consoleSearchSources` con el
@@ -167,6 +175,5 @@ máximo: 11 para un texto y 13 para un número de ticket (medido).
 
 ## Pendiente
 
-- La fuente de artículos (WMS-110).
 - Buscar en los mensajes de los tickets, en pagos y en la bitácora.
 - Pantalla sin revisar con lector de pantalla real.

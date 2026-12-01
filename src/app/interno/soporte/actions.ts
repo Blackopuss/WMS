@@ -11,6 +11,10 @@ import {
   type StaffTicketResult,
   type TicketField,
 } from "@/platform/support";
+import {
+  linkArticleToTicket,
+  unlinkArticleFromTicket,
+} from "@/platform/knowledge";
 import { requireStaff } from "@/platform/staff";
 
 export type StaffTicketFormState = {
@@ -135,4 +139,36 @@ export async function staffTicketTimeAction(
   };
   const result = await logTicketTime(staff.userId, ticketId, values);
   return answer(ticketId, prev, result, values, "Se registró el tiempo.");
+}
+
+export type TicketArticleState = { error?: string; answers: number };
+
+export async function linkTicketArticleAction(
+  ticketId: string,
+  articleId: string,
+  prev: TicketArticleState,
+): Promise<TicketArticleState> {
+  const staff = await requireStaff("console.ticket.manage");
+  if (!ID.test(ticketId) || !ID.test(articleId)) {
+    return { error: "Este ticket no existe.", answers: prev.answers + 1 };
+  }
+  const result = await linkArticleToTicket(staff.userId, ticketId, articleId);
+  if (!result.ok) return { error: result.formError, answers: prev.answers + 1 };
+  revalidatePath(`/interno/soporte/${ticketId}`);
+  return { answers: prev.answers + 1 };
+}
+
+export async function unlinkTicketArticleAction(
+  ticketId: string,
+  linkId: string,
+  prev: TicketArticleState,
+): Promise<TicketArticleState> {
+  const staff = await requireStaff("console.ticket.manage");
+  if (!ID.test(ticketId) || !ID.test(linkId)) {
+    return { error: "Este ticket no existe.", answers: prev.answers + 1 };
+  }
+  const result = await unlinkArticleFromTicket(staff.userId, ticketId, linkId);
+  if (!result.ok) return { error: result.formError, answers: prev.answers + 1 };
+  revalidatePath(`/interno/soporte/${ticketId}`);
+  return { answers: prev.answers + 1 };
 }

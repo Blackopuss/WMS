@@ -34,6 +34,7 @@ describe("staff permission matrix", () => {
         "console.company.read",
         "console.dashboard.read",
         "console.health.read",
+        "console.kb.read",
       ].sort(),
     );
     for (const permission of STAFF_ROLE_PERMISSIONS.VIEWER) {
@@ -70,6 +71,15 @@ describe("staff permission matrix", () => {
       expect(staffRoleCan(role, "console.audit.read")).toBe(role === "ADMIN");
       expect(staffRoleCan(role, "console.staff.read")).toBe(role === "ADMIN");
     }
+  });
+  it("all the staff reads the knowledge base; only ADMIN and SUPPORT write it", () => {
+    for (const role of STAFF_ROLES) {
+      expect(staffRoleCan(role, "console.kb.read")).toBe(true);
+      expect(staffRoleCan(role, "console.kb.manage")).toBe(
+        role === "ADMIN" || role === "SUPPORT",
+      );
+    }
+    expect(isCriticalStaffPermission("console.kb.manage")).toBe(false);
   });
   it("only ADMIN and SUPPORT read and attend support tickets", () => {
     for (const role of STAFF_ROLES) {
