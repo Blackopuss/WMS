@@ -2,7 +2,7 @@
 
 <!-- Generado por scripts/data-model.mjs a partir de prisma/schema.prisma. No editar a mano: correr `node scripts/data-model.mjs`. -->
 
-170 tablas en 36 áreas, en el orden de abajo. Para cada tabla: nombre del modelo de Prisma y de la tabla en MySQL, su comentario del esquema (en inglés, como el código), columnas, llaves únicas, índices y relaciones que guarda (las inversas se ven en la otra tabla). Un tipo con `?` admite `NULL`. Las reglas que viven en la base (`CHECK`, disparadores) están en `prisma/migrations/`, no en el esquema.
+173 tablas en 36 áreas, en el orden de abajo. Para cada tabla: nombre del modelo de Prisma y de la tabla en MySQL, su comentario del esquema (en inglés, como el código), columnas, llaves únicas, índices y relaciones que guarda (las inversas se ven en la otra tabla). Un tipo con `?` admite `NULL`. Las reglas que viven en la base (`CHECK`, disparadores) están en `prisma/migrations/`, no en el esquema.
 
 | Área | Tablas | Documento |
 | --- | --- | --- |
@@ -10,8 +10,8 @@
 | Plataforma › Empresas | 1 | [tenancy](modulos/tenancy.md) |
 | Plataforma › Equipo, permisos y alcance | 6 | [authorization](modulos/authorization.md) |
 | Plataforma › Plan, módulos y pagos | 10 | [billing](modulos/billing.md) |
-| Plataforma › Personal y consola interna | 2 | [staff](modulos/staff.md) |
-| Plataforma › Mesa de ayuda | 7 | [support](modulos/support.md) |
+| Plataforma › Personal y consola interna | 3 | [staff](modulos/staff.md) |
+| Plataforma › Mesa de ayuda | 9 | [support](modulos/support.md) |
 | Plataforma › Base de conocimiento | 3 | [knowledge](modulos/knowledge.md) |
 | Plataforma › Derechos y cupos | 2 | [entitlements](modulos/entitlements.md) |
 | Plataforma › Bitácora | 3 | [audit](modulos/audit.md) |
@@ -604,6 +604,19 @@ No es de una empresa (sin `organizationId`).
 
 - Índices: (`createdAt`, `id`); (`outcome`, `createdAt`); (`eventOrganizationId`, `createdAt`); (`actorUserId`, `createdAt`).
 
+### StaffNoticePreference · `staff_notice_preference`
+
+No es de una empresa (sin `organizationId`).
+
+| Columna | Tipo | Por omisión | Nota |
+| --- | --- | --- | --- |
+| `userId` | `String · Char(36)` |  | llave primaria |
+| `email` | `Boolean` | `false` |  |
+| `updatedAt` | `DateTime · DateTime(3)` | `now()` | Prisma la actualiza en cada cambio |
+
+- Índices: `email`.
+- Relaciones: `staff` → `PlatformStaff` por `userId` (al borrar: Cascade).
+
 #### Enumeraciones de Plataforma › Personal y consola interna
 
 - `PlatformStaffRole`: `ADMIN`, `SUPPORT`, `BILLING`, `VIEWER`.
@@ -611,7 +624,7 @@ No es de una empresa (sin `organizationId`).
 
 ## Plataforma › Mesa de ayuda
 
-Tickets de soporte de cada empresa: conversación con el personal (las notas internas nunca llegan a la empresa), tiempo dedicado y adjuntos que no se descargan hasta pasar una revisión de seguridad (WMS-107, ADR 0098). Historial de estados, plantillas de SLA y contratos de soporte para medir los tiempos de atención (WMS-108, ADR 0099).
+Tickets de soporte de cada empresa: conversación con el personal (las notas internas nunca llegan a la empresa), tiempo dedicado y adjuntos que no se descargan hasta pasar una revisión de seguridad (WMS-107, ADR 0098). Historial de estados, plantillas de SLA y contratos de soporte para medir los tiempos de atención (WMS-108, ADR 0099). Avisos al personal por correo, sin repetir el mismo hecho (WMS-112, ADR 0108).
 
 Documento: [modulos/support.md](modulos/support.md).
 
@@ -655,7 +668,7 @@ De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
 | `createdAt` | `DateTime · DateTime(3)` | `now()` |  |
 
 - Únicas: (`organizationId`, `id`); (`organizationId`, `ticketId`, `id`).
-- Índices: (`organizationId`, `ticketId`, `createdAt`, `id`).
+- Índices: (`organizationId`, `ticketId`, `createdAt`, `id`); (`ticketId`, `internal`, `side`, `createdAt`).
 - Relaciones: `ticket` → `SupportTicket` por (`organizationId`, `ticketId`) (al borrar: Restrict).
 
 ### SupportTicketTimeEntry · `support_ticket_time_entry`
@@ -759,6 +772,46 @@ De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
 - Índices: (`organizationId`, `startsOn`, `id`).
 - Relaciones: `template` → `SupportSlaTemplate` por `templateId` (al borrar: Restrict).
 
+### SupportStaffNotice · `support_staff_notice`
+
+De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
+
+| Columna | Tipo | Por omisión | Nota |
+| --- | --- | --- | --- |
+| `id` | `String · Char(36)` |  | llave primaria |
+| `organizationId` | `String · Char(36)` |  |  |
+| `ticketId` | `String · Char(36)` |  |  |
+| `kind` | `SupportStaffNoticeKind` |  |  |
+| `eventKey` | `String · VarChar(60)` |  |  |
+| `createdAt` | `DateTime · DateTime(3)` | `now()` |  |
+
+- Únicas: (`organizationId`, `id`); (`ticketId`, `eventKey`).
+- Índices: `createdAt`.
+- Relaciones: `ticket` → `SupportTicket` por (`organizationId`, `ticketId`) (al borrar: Restrict).
+
+### SupportStaffEmail · `support_staff_email`
+
+De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
+
+| Columna | Tipo | Por omisión | Nota |
+| --- | --- | --- | --- |
+| `id` | `String · Char(36)` |  | llave primaria |
+| `organizationId` | `String · Char(36)` |  |  |
+| `noticeId` | `String · Char(36)` |  |  |
+| `staffUserId` | `String · Char(36)` |  |  |
+| `status` | `SupportStaffEmailStatus` | `QUEUED` |  |
+| `attempts` | `Int` | `0` |  |
+| `nextAttemptAt` | `DateTime · DateTime(3)` |  |  |
+| `claimToken` | `String? · Char(36)` |  |  |
+| `claimedAt` | `DateTime? · DateTime(3)` |  |  |
+| `sentAt` | `DateTime? · DateTime(3)` |  |  |
+| `reason` | `String? · VarChar(300)` |  |  |
+| `createdAt` | `DateTime · DateTime(3)` | `now()` |  |
+
+- Únicas: (`organizationId`, `id`); (`noticeId`, `staffUserId`).
+- Índices: (`status`, `nextAttemptAt`); (`status`, `createdAt`).
+- Relaciones: `notice` → `SupportStaffNotice` por (`organizationId`, `noticeId`) (al borrar: Restrict); `staff` → `PlatformStaff` por `staffUserId` (al borrar: Cascade).
+
 #### Enumeraciones de Plataforma › Mesa de ayuda
 
 - `SupportTicketCategory`: `ACCESS`, `INVENTORY`, `PURCHASING`, `PRODUCTION`, `QUALITY`, `BILLING`, `OTHER`.
@@ -766,6 +819,8 @@ De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
 - `SupportTicketStatus`: `OPEN`, `IN_REVIEW`, `IN_PROGRESS`, `WAITING_CUSTOMER`, `RESOLVED`, `CLOSED`.
 - `SupportTicketSide`: `CLIENT`, `STAFF`.
 - `SupportAttachmentScan`: `PENDING`, `CLEAN`, `INFECTED`, `FAILED`.
+- `SupportStaffNoticeKind`: `NEW`, `CLIENT_REPLY`, `SLA_AT_RISK`, `SLA_BREACHED`.
+- `SupportStaffEmailStatus`: `QUEUED`, `SENT`, `SKIPPED`, `FAILED`.
 
 ## Plataforma › Base de conocimiento
 

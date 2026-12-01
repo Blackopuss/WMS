@@ -18,6 +18,8 @@ import { cn } from "cn";
 export type ConsoleNavItem = {
   href: string;
   label: string;
+  count?: number;
+  countLabel?: string;
   icon:
     | "home"
     | "search"
@@ -82,6 +84,12 @@ export function ConsoleNav({ items }: { items: ConsoleNavItem[] }) {
               >
                 <Icon aria-hidden="true" className="size-4 shrink-0" />
                 {item.label}
+                {item.count ? (
+                  <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular-nums">
+                    {item.count > 99 ? "99+" : item.count}
+                    <span className="sr-only"> {item.countLabel}</span>
+                  </span>
+                ) : null}
               </Link>
             </li>
           );

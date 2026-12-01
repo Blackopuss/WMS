@@ -231,7 +231,7 @@ notas libres.
 - BILLING administra plantillas y contratos; SUPPORT solo los ve.
 - Las horas incluidas son por mes de calendario y no se acumulan; solo se
   informa el excedente, no se cobra.
-- No hay avisos cuando un ticket está por vencer.
+- No hay avisos cuando un ticket está por vencer (los agrega WMS-112, ADR 0108).
 
 ## Consecuencias
 

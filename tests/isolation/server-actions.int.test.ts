@@ -1730,6 +1730,12 @@ const REVIEWED: Record<string, Review> = {
       "sesión y empresa activa (requireOrganizationContext); el servicio exige platform.support_ticket.create y bloquea el ticket solo en esa empresa",
     coveredBy: "tests/platform/support-tickets.int.test.ts",
   },
+  setNoticeEmailAction: {
+    input: "encender o apagar el correo (fijado por la página)",
+    identity:
+      "sesión de personal con console.ticket.read (requireStaff, ADR 0108); el servicio lo vuelve a comprobar con assertStaffPermission y solo escribe la preferencia de la persona de la sesión",
+    coveredBy: "tests/platform/support-staff-notices.int.test.ts",
+  },
   staffReplyTicketAction: {
     input: "id del ticket (fijado por la página), mensaje y si es nota interna",
     identity:

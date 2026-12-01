@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { STAFF_ROLE_LABELS, requireStaff } from "@/platform/staff";
+import { countTicketsAwaitingStaff } from "@/platform/support";
 import { ConsoleNav, type ConsoleNavItem } from "./console-nav";
 export const metadata: Metadata = {
   robots: { index: false },
@@ -11,6 +12,9 @@ export default async function InternoLayout({
   children,
 }: LayoutProps<"/interno">) {
   const staff = await requireStaff("console.dashboard.read");
+  const awaiting = staff.can("console.ticket.read")
+    ? await countTicketsAwaitingStaff(staff.userId)
+    : null;
   const items: ConsoleNavItem[] = [
     { href: "/interno", label: "Inicio", icon: "home" as const },
     { href: "/interno/buscar", label: "Buscar", icon: "search" as const },
@@ -29,6 +33,11 @@ export default async function InternoLayout({
             href: "/interno/soporte",
             label: "Soporte",
             icon: "tickets" as const,
+            count: awaiting ?? 0,
+            countLabel:
+              awaiting === 1
+                ? "ticket espera respuesta"
+                : "tickets esperan respuesta",
           },
         ]
       : []),

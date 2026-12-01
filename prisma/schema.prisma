@@ -232,6 +232,8 @@ model Organization {
   supportTicketArticles        SupportTicketArticle[]
   supportTicketStatusChanges   SupportTicketStatusChange[]
   supportContracts             SupportContract[]
+  supportStaffNotices          SupportStaffNotice[]
+  supportStaffEmails           SupportStaffEmail[]
   evidencePhotos               EvidencePhoto[]
   equipmentTypes               EquipmentType[]
   equipment                    Equipment[]
@@ -995,6 +997,8 @@ model PlatformStaff {
   createdAt  DateTime          @default(now()) @db.DateTime(3)
   /// Set when access is withdrawn; the row stays as a record.
   disabledAt DateTime?         @db.DateTime(3)
+  noticePreference StaffNoticePreference?
+  supportEmails    SupportStaffEmail[]
 
   @@map("platform_staff")
 }
@@ -5963,6 +5967,7 @@ model SupportTicket {
   attachments          SupportTicketAttachment[]
   articles             SupportTicketArticle[]
   statusChanges        SupportTicketStatusChange[]
+  staffNotices         SupportStaffNotice[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, number])
@@ -5990,6 +5995,7 @@ model SupportTicketMessage {
   @@unique([organizationId, id])
   @@unique([organizationId, ticketId, id])
   @@index([organizationId, ticketId, createdAt, id])
+  @@index([ticketId, internal, side, createdAt])
   @@map("support_ticket_message")
 }
 
@@ -6164,4 +6170,69 @@ model SupportContract {
   @@unique([organizationId, id])
   @@index([organizationId, startsOn, id])
   @@map("support_contract")
+}
+
+model StaffNoticePreference {
+  userId    String        @id @db.Char(36)
+  staff     PlatformStaff @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  email     Boolean       @default(false)
+  updatedAt DateTime      @default(now()) @updatedAt @db.DateTime(3)
+
+  @@index([email])
+  @@map("staff_notice_preference")
+}
+
+enum SupportStaffNoticeKind {
+  NEW
+  CLIENT_REPLY
+  SLA_AT_RISK
+  SLA_BREACHED
+}
+
+model SupportStaffNotice {
+  id             String                 @id @db.Char(36)
+  organizationId String                 @db.Char(36)
+  organization   Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  ticketId       String                 @db.Char(36)
+  ticket         SupportTicket          @relation(fields: [organizationId, ticketId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  kind           SupportStaffNoticeKind
+  eventKey       String                 @db.VarChar(60)
+  createdAt      DateTime               @default(now()) @db.DateTime(3)
+  emails         SupportStaffEmail[]
+
+  @@unique([organizationId, id])
+  @@unique([ticketId, eventKey])
+  @@index([createdAt])
+  @@map("support_staff_notice")
+}
+
+enum SupportStaffEmailStatus {
+  QUEUED
+  SENT
+  SKIPPED
+  FAILED
+}
+
+model SupportStaffEmail {
+  id             String                  @id @db.Char(36)
+  organizationId String                  @db.Char(36)
+  organization   Organization            @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  noticeId       String                  @db.Char(36)
+  notice         SupportStaffNotice      @relation(fields: [organizationId, noticeId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  staffUserId    String                  @db.Char(36)
+  staff          PlatformStaff           @relation(fields: [staffUserId], references: [userId], onDelete: Cascade)
+  status         SupportStaffEmailStatus @default(QUEUED)
+  attempts       Int                     @default(0)
+  nextAttemptAt  DateTime                @db.DateTime(3)
+  claimToken     String?                 @db.Char(36)
+  claimedAt      DateTime?               @db.DateTime(3)
+  sentAt         DateTime?               @db.DateTime(3)
+  reason         String?                 @db.VarChar(300)
+  createdAt      DateTime                @default(now()) @db.DateTime(3)
+
+  @@unique([organizationId, id])
+  @@unique([noticeId, staffUserId])
+  @@index([status, nextAttemptAt])
+  @@index([status, createdAt])
+  @@map("support_staff_email")
 }

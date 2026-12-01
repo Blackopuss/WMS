@@ -193,6 +193,8 @@ export const PLATFORM_ACTION_LABELS: Record<string, string> = {
   "console.ticket_status_changed": "Cambió el estado de un ticket",
   "console.ticket_priority_changed": "Cambió la prioridad de un ticket",
   "console.ticket_assigned": "Asignó un ticket",
+  "console.notice_preference_changed":
+    "Cambió sus avisos de soporte por correo",
   "console.ticket_time_logged": "Registró tiempo en un ticket",
   "console.kb_article_created": "Creó un artículo de la base de conocimiento",
   "console.kb_draft_saved": "Editó el borrador de un artículo",

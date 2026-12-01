@@ -7,7 +7,10 @@ sigue sus tickets desde Configuración › Tickets de soporte; el personal de la
 plataforma los atiende desde la consola interna (`/interno/soporte`). Desde
 WMS-108 (ADR 0099) también mide el SLA de cada ticket en horario hábil con
 plantillas (`/interno/soporte/sla`) y guarda el contrato de soporte de cada
-empresa (pestaña «Soporte» de su ficha). No conoce módulos.
+empresa (pestaña «Soporte» de su ficha). Desde WMS-112 (ADR 0108) avisa al
+personal: contador junto a «Soporte», lista «Por atender» en el Inicio de la
+consola y, si cada persona lo pide en `/interno/soporte/avisos`, correos que
+manda el worker. No conoce módulos.
 
 ## Servicios públicos (`index.ts`)
 
@@ -20,6 +23,7 @@ empresa (pestaña «Soporte» de su ficha). No conoce módulos.
 | Reglas del SLA | `sla-rules.ts` (pura) | `ticketSla` (relojes de primera respuesta y resolución, con pausa en «Esperando al cliente» y «Resuelto»), `worstState`, `isBreached`, `isAtRisk`, `SLA_CLOCK_STATE_LABELS` |
 | SLA y contratos | `sla.ts` | `listSlaTemplates`, `getSlaTemplate`, `saveSlaTemplateWithConfirmation`, `getCompanySupport` (contratos y horas del mes), `saveSupportContractWithConfirmation`; internos (sin salir en `index.ts`): los núcleos `saveSlaTemplate` y `saveSupportContract`, `measureTickets` y `summarize`. La consola agrega `countSlaAlerts` y el filtro `sla: "breached"` de `listTicketsForStaff` |
 | Avisos | `notices.ts` | `SUPPORT_NOTIFICATION_TYPES` (`support.ticket_answered`), registrado en `src/modules/registry/notifications.ts` |
+| Avisos al personal | `staff-notices.ts` | `countTicketsAwaitingStaff` (contador de la barra lateral), `listStaffTicketAlerts` (lista «Por atender» del Inicio de la consola), `getStaffNoticeEmail`/`setStaffNoticeEmail` (preferencia de correo), `runSupportStaffNoticeRound` (worker, cada minuto) y `purgeSupportStaffNotices` (ronda de cuenta); interno: `awaitingStaff` (WMS-112, ADR 0108) |
 
 ## Permisos
 
@@ -38,8 +42,12 @@ empresa (pestaña «Soporte» de su ficha). No conoce módulos.
 
 `support_ticket`, `support_ticket_message`, `support_ticket_time_entry`,
 `support_ticket_attachment`, `support_ticket_status_change` y
-`support_contract`, de empresa (en `TENANT_MODELS`), y
-`support_sla_template`, de plataforma. El historial de estados lo escriben
+`support_contract`, `support_staff_notice` y `support_staff_email`, de
+empresa (en `TENANT_MODELS`), y `support_sla_template`, de plataforma.
+`support_staff_notice` es un hecho avisado por correo (único por ticket y
+llave: `new`, `reply:<ms>`, `sla:<reloj>:<estado>`) y `support_staff_email`
+un correo por hecho y persona (`QUEUED → SENT | SKIPPED | FAILED`); se borran
+a los 90 días. El historial de estados lo escriben
 solo los disparadores `support_ticket_status_opened` y
 `support_ticket_status_changed` y no cambia ni se borra; una plantilla no se
 borra y solo una lleva `defaultKey = 1`; un contrato no se borra y no se
@@ -73,6 +81,14 @@ adjunto solo cambia `scanStatus`.
 - Toda escritura de plantillas bloquea antes todas las plantillas
   (`SELECT … FOR UPDATE`); toda escritura de contratos bloquea la fila de la
   empresa y comprueba el encime bajo ese candado.
+- «Espera al personal» tiene una sola definición (`awaitingStaff`: último
+  mensaje público de la empresa, o ninguno público del personal) y la usan
+  el contador, la lista del Inicio y la ronda de correo. El SLA de los avisos
+  sale de `measureTickets`, nunca de un cálculo aparte.
+- Un aviso al personal nunca lleva asunto, mensajes, nombre de la empresa
+  ni de quien reporta: solo número, prioridad y el enlace a la consola. Se
+  vuelve a revisar el rol, la preferencia y el correo confirmado justo antes
+  de mandarlo; asignado avisa solo al responsable.
 - Una lista que filtre por SLA revisa como mucho `SLA_SCAN_MAX` (2,000)
   tickets sin cerrar y lo dice si hay más.
 - Una plantilla solo se guarda si el horario alcanza todas sus metas dentro
@@ -97,4 +113,7 @@ semana, festivos, cambio de horario, medianoche, pausas) y
 `tests/platform/support-sla.int.test.ts` (permisos por rol del personal,
 validación, plantilla por omisión y contratos con carreras, aislamiento
 entre empresas, confirmación con contraseña y código, historial de estados
-y medición).
+y medición). Avisos al personal:
+`tests/platform/support-staff-notices.int.test.ts` (quién ve y recibe y quién
+no, sin repetir, topes, rondas a la vez, cuentas que dejaron de ser personal,
+tickets cerrados y limpieza).

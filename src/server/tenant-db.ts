@@ -173,6 +173,8 @@ export const TENANT_MODELS = [
   "SupportTicketArticle",
   "SupportTicketStatusChange",
   "SupportContract",
+  "SupportStaffNotice",
+  "SupportStaffEmail",
 ] as const;
 
 const tenantModels = new Set<string>(TENANT_MODELS);

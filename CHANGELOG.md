@@ -8,6 +8,11 @@ cerrar cada paso.
 
 ## 2026-12-01
 
+- **WMS-112** Avisos de la mesa de ayuda al personal: contador de tickets
+  que esperan respuesta junto a «Soporte», lista «Por atender» en el Inicio
+  de la consola (nuevos, respuestas de la empresa y SLA vencido o por vencer)
+  y correo opcional por persona, apagado por omisión, que manda el worker
+  sin repetir el mismo hecho; solo para ADMIN y SUPPORT. ADR 0108.
 - **WMS-110** Base de conocimiento interna del personal en
   `/interno/conocimiento`: artículos con clave estable, categoría,
   borrador, publicación con versiones inmutables, historial con diferencias

@@ -6,6 +6,7 @@ import {
   runReplenishmentRound,
 } from "@/modules/inventory";
 import { purgeExpiredSecurityEvents } from "@/platform/auth";
+import { purgeSupportStaffNotices } from "@/platform/support";
 import {
   allOrganizations,
   type AccountRound,
@@ -127,5 +128,9 @@ export const accountRounds: readonly AccountRound[] = [
   {
     name: "platform.security_events_cleanup",
     run: () => purgeExpiredSecurityEvents(),
+  },
+  {
+    name: "platform.support_staff_notices_cleanup",
+    run: () => purgeSupportStaffNotices(),
   },
 ];

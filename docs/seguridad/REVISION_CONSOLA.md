@@ -241,6 +241,24 @@ Riesgos que quedan:
 - La hora del historial la pone el reloj de la base (`UTC_TIMESTAMP(3)`) y
   la de creación la del ticket; en la misma máquina la diferencia es de
   milisegundos.
+## Avisos de la mesa de ayuda al personal (WMS-112, ADR 0108)
+
+| Amenaza | Control |
+| --- | --- |
+| Cobranza o Consulta se enteran de tickets por un aviso | El contador, la lista «Por atender» y la preferencia piden `console.ticket.read` (pantalla con `requireStaff`, servicio con `assertStaffPermission`, que deja `DENIED`); la ronda solo cuenta roles con ese permiso, aunque tengan una preferencia vieja encendida, y vuelve a revisarlo antes de cada envío. |
+| Un correo saca datos de la empresa o del ticket | El correo solo lleva número, prioridad, el hecho y el enlace a la consola: nunca asunto, mensajes, nombre de la empresa ni de quien reporta (prueba que busca el asunto, el cuerpo y el nombre de la empresa en el texto). |
+| Una cuenta que dejó de ser personal sigue recibiendo avisos | Justo antes de mandar se revisa que la fila de `platform_staff` siga activa, el rol vigente (y `console.sla.read` para los de SLA), la preferencia encendida y el correo confirmado; si no, queda `SKIPPED` con su motivo. |
+| Alguien enciende o apaga los avisos de otra persona | La Server Action toma a la persona de `requireStaff`; el servicio solo escribe la fila de quien llama. El cambio queda en la bitácora de plataforma. |
+| Una ola de correos repetidos (o dos workers a la vez) | La llave única por ticket y hecho impide crear el mismo aviso dos veces, también entre procesos (prueba con `Promise.all`); cada correo se reclama con una actualización condicionada; topes de 100 avisos y 50 correos por vuelta; solo hechos de las últimas 24 horas. |
+| Un ticket asignado avisa a quien no lo atiende | Asignado avisa solo a su responsable, revisado otra vez al enviar. |
+
+Riesgos que quedan:
+
+- La lista y el contador de la consola se calculan al cargar la página; no
+  hay aviso en tiempo real.
+- Un aviso no se repite aunque el reloj del SLA vuelva a quedar por vencer
+  después de una pausa.
+
 ## Monitoreo con CloudWatch (WMS-109, ADR 0101)
 
 Preparación sin credenciales: `MONITORING_DRIVER=off` por omisión; con eso

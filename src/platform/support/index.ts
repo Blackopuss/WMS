@@ -58,6 +58,16 @@ export { SLA_CLOCK_STATE_LABELS } from "./sla-rules";
 export type { SlaClock, SlaClockState } from "./sla-rules";
 export { SUPPORT_ANSWER_NOTICE, SUPPORT_NOTIFICATION_TYPES } from "./notices";
 export {
+  STAFF_ALERT_REASON_LABELS,
+  countTicketsAwaitingStaff,
+  getStaffNoticeEmail,
+  listStaffTicketAlerts,
+  purgeSupportStaffNotices,
+  runSupportStaffNoticeRound,
+  setStaffNoticeEmail,
+} from "./staff-notices";
+export type { StaffAlertReason, StaffAlertRow } from "./staff-notices";
+export {
   ATTACHMENTS_PER_MESSAGE,
   ATTACHMENTS_TOTAL_BYTES,
   BODY_MAX,

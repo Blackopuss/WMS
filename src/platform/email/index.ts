@@ -26,6 +26,7 @@ export {
   noticeEmail,
   operationsAlertEmail,
   staffStepUpLockedEmail,
+  staffTicketNoticeEmail,
   ownershipEmail,
   mfaEnabledEmail,
   passwordChangedEmail,
@@ -33,6 +34,6 @@ export {
   purchaseOrderEmail,
   verificationEmail,
 } from "./templates";
-export type { AccessAlertKind } from "./templates";
+export type { AccessAlertKind, StaffTicketNoticeKind } from "./templates";
 export { escapeHtml, htmlEmail } from "./html";
 export type { HtmlBlock } from "./html";
