@@ -85,6 +85,7 @@ export async function serialsForEntry(
   product: SerialRuleProduct,
   input: unknown,
   units: Decimal | string,
+  leaving: ReadonlySet<string> = new Set(),
 ): Promise<SerialAnswer> {
   const list = serialListFor(product, input, units, "entran");
   if (!list.ok) return list;
@@ -93,7 +94,9 @@ export async function serialsForEntry(
     where: { productId: product.id, serial: { in: list.serials } },
     select: { id: true, serial: true, locationId: true },
   });
-  const inside = known.filter((unit) => unit.locationId !== null);
+  const inside = known.filter(
+    (unit) => unit.locationId !== null && !leaving.has(unit.id),
+  );
   if (inside.length > 0) {
     const names = inside.map((unit) => unit.serial);
     return {

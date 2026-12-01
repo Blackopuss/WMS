@@ -19,6 +19,15 @@ y el `DISPOSAL` de la merma los escribe Inventario (`production-entry.ts`,
 `postDisposal`) con lo que Producción decide; Producción no escribe saldos
 por sí mismo.
 
+Desde WMS-29B (ADR 0107) una orden puede ser **de reproceso**
+(`production_order.kind = REWORK`, sin receta): restaura un producto que
+está en «En restauración», dañado o rechazado, con repuestos opcionales.
+Liberarla **retiene** lo que se restaura (`holdStock` de Inventario, fuente
+`production_order_line`); el reporte lo saca de su retención
+(`planHeldTakes`) y lo restaurado entra en inspección como todo lo
+producido; la reversa lo vuelve a retener; cerrar y cancelar sueltan la
+retención (`releaseHoldsOf`).
+
 ## Servicios públicos (`index.ts`)
 
 | Qué | Para qué |
@@ -45,6 +54,8 @@ por sí mismo.
 | `acceptProductionRequest` | Nace la orden a nombre de quien acepta y queda liberada (o en borrador); `short`/`take`/`draft`; `repeated` (WMS-28B) |
 | `rejectProductionRequest`, `cancelProductionRequest` | Rechazar con motivo; cancelar (solo quien pidió) (WMS-28B) |
 | `getProductionRequest`, `listProductionRequests`, `countProductionRequestsToDecide` | Lecturas: la solicitud con la pantalla de decisión (existencias del producto y de sus materiales dentro del alcance de quien decide), lista paginada, cuántas esperan (WMS-28B) |
+| `createReworkOrder`, `updateReworkOrder` | Borrador de una orden de reproceso (WMS-29B): de dónde sale lo que se restaura (producto, ubicación, estado, lote y series), cantidad y repuestos por clave; guardar vuelve a validar todo; el producto no cambia |
+| `listReworkSources`, `getReworkDraft` | Lo que se puede restaurar en el almacén activo y dentro del alcance (sin lo retenido), y el borrador como lo muestra su formulario (WMS-29B) |
 | `productionOpenWork` | Trabajo a medias al quitar el módulo (borradores sin activar, órdenes abiertas, solicitudes por atender) |
 | `recipe-rules.ts`, `recipe-states.ts` | Reglas puras: porcentajes, partes del costo, qué impide activar, ciclos (`findRecipeCycle`), estados (`RECIPE_VERSION_TRANSITIONS`) |
 | `order-rules.ts`, `order-states.ts` | Reglas puras de la orden: escalar la receta (materiales hacia arriba, salidas hacia abajo), estados (`PRODUCTION_ORDER_TRANSITIONS`), `formatProductionNumber` |
@@ -201,7 +212,8 @@ módulo no dan nada.
 | `recipe_output` | Lo que sale: cantidad en su unidad y parte del costo (%) |
 | `recipe_lock` | Candado de activaciones de la empresa (su id es el de la empresa) |
 | `production_order` | Orden `OP-0001`: almacén, área (uso «Producción»), producto, versión de la receta, cantidad, día, prioridad, notas, estado (`DRAFT → RELEASED → IN_PROGRESS → CLOSED`, `DRAFT | RELEASED → CANCELLED`, disparador `production_order_transition`) y quién la creó, liberó, canceló, empezó y cerró |
-| `production_order_line` | Material de la orden: cantidad escalada (hacia arriba al paso del material), su unidad, lo de la receta y la merma esperada |
+| `production_order_line` | Material de la orden: cantidad escalada (hacia arriba al paso del material), su unidad, lo de la receta y la merma esperada; en una orden de reproceso, la línea de lo que se restaura lleva `sourceStatus`, `sourceLocationId` y `sourceLotId` (WMS-29B, `CHECK`) |
+| `production_order_line_unit` | Series de lo que restaura una orden de reproceso; solo cambian en borrador (WMS-29B) |
 | `production_order_output` | Lo que sale: cantidad esperada (hacia abajo) y parte del costo |
 | `production_order_assignee` | Personas asignadas (cambian hasta cerrar o cancelar) |
 | `production_report` | Reporte `R-01` de una orden: movimiento `PRODUCTION` (único), buenas, malas y su motivo, código de lote, quién y cuándo; se marca revertido una vez (con su movimiento de reversa) y nada más cambia |
@@ -232,7 +244,11 @@ orden, `/produccion/[id]/reportar`, `/produccion/[id]/merma`,
 `/produccion/reportes/[id]` (reporte, fotos, proceso del lote, revertir) y
 `/configuracion/lotes-de-produccion`. Cierre (WMS-31):
 `/produccion/[id]/cerrar` (conciliación y «Cerrar orden»; con la orden
-cerrada, el resumen del cierre).
+cerrada, el resumen del cierre). Reproceso (WMS-29B): enlace «Nueva orden
+de reproceso» bajo el título de Producción, `/produccion/reproceso/nuevo`
+(elegir qué se restaura y el formulario) y `/produccion/reproceso/[id]`
+(cambiar el borrador); la ficha, el reporte, la reversa y el cierre son los
+de cualquier orden.
 
 ## Ajustes y trabajos
 
@@ -269,7 +285,7 @@ con órdenes abiertas o solicitudes por atender de ese almacén.
 0062 (roles y permisos de producción y calidad), 0066 (recetas), 0073
 (órdenes de producción), 0075 (solicitudes de producción), 0087
 (reporte de producción), 0093 (cierre de la orden y producto a su lugar),
-0094 (pedido del cliente ligado a producción).
+0094 (pedido del cliente ligado a producción), 0107 (orden de reproceso).
 
 ## Pruebas
 
@@ -277,6 +293,9 @@ con órdenes abiertas o solicitudes por atender de ese almacén.
 `tests/production/recipes.int.test.ts` (servicio, base, ciclos y
 activaciones simultáneas, roles, solo lectura, entre empresas) y
 `tests/production/module-guard.int.test.ts` (guarda del módulo),
+`tests/production/rework.int.test.ts` (orden de reproceso: retención,
+reporte, costo, reversa, cancelar y cerrar, series, lotes, alcance y dos
+empresas),
 `tests/production/close.int.test.ts` (cierre, conciliación, acomodo de lo
 aprobado y «Se guardó"), `tests/production/make-to-order.int.test.ts`
 (pedido ligado a producción, WMS-79) y

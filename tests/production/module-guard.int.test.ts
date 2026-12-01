@@ -183,6 +183,11 @@ describe("Producción without the module (MOD-05)", () => {
         "closeProductionOrder",
         "getProductionOrderClosing",
         "warnMaterialShortage",
+        // WMS-29B (ADR 0107).
+        "createReworkOrder",
+        "getReworkDraft",
+        "listReworkSources",
+        "updateReworkOrder",
       ].sort(),
     );
   });

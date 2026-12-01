@@ -131,6 +131,13 @@ const REVIEWED: Record<string, Review> = {
     coveredBy: "tests/inventory/outbound-orders.int.test.ts",
   },
   // WMS-28 (ADR 0073): production orders.
+  saveReworkOrderAction: {
+    input:
+      "id de la orden (fijado por la página), lo que se restaura (producto, ubicación, estado y lote), cantidad, series, repuestos por clave, id del área, día, prioridad, notas e ids de personas",
+    identity:
+      "sesión y empresa activa (requireOrganizationContext); producto, ubicación, lote, series, repuestos, área y personas se buscan solo en esa empresa y en el alcance de la persona",
+    coveredBy: "tests/production/rework.int.test.ts",
+  },
   saveProductionOrderAction: {
     input:
       "id del producto o de la orden (fijado por la página), cantidad, id del área, día, prioridad, notas e ids de personas",

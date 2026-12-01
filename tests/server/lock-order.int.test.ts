@@ -54,7 +54,9 @@ import { updateOperationSetting } from "@/platform/settings";
 import { createOrganization } from "@/platform/tenancy";
 import {
   acceptProductionRequest,
+  cancelProductionOrder,
   closeProductionOrder,
+  createReworkOrder,
   rejectProductionRequest,
   releaseProductionOrder,
   reportMaterialScrap,
@@ -1812,6 +1814,120 @@ describe("locks in one order (WMS-76)", () => {
       const total = Number(held._sum.remaining ?? 0);
       if (line.order.status === "CANCELLED" ? total !== 0 : total > 6) {
         errors.push(`round ${round}: ${total} set aside`);
+      }
+    }
+    expect(errors).toEqual([]);
+    expect(await reconcileStock(owner.organizationId)).toEqual([]);
+    expect(await reconcileValue(owner.organizationId)).toEqual([]);
+  }, 300_000);
+  it("a rework order never deadlocks nor holds twice: release, report, reversal, cancel, status changes and disposals of the same pieces (WMS-29B)", async () => {
+    const { owner } = await production.company();
+    await production.setting(owner, "production.report.photo", "optional");
+    const area = await production.place(owner, "Taller", {
+      type: "PRODUCTION",
+    });
+    const shelf = await production.place(owner, "Rack");
+    const chair = await production.product(owner, "Silla");
+    const spring = await production.product(owner, "Resorte");
+    const springSku = (
+      await db.product.findFirstOrThrow({ where: { id: spring } })
+    ).sku;
+    await production.enter(owner, chair, shelf, "120");
+    await production.enter(owner, spring, shelf, "300");
+    const damaged = await changeStockStatus(owner, {
+      productId: chair,
+      locationId: shelf,
+      from: "AVAILABLE",
+      to: "DAMAGED",
+      quantity: "80",
+      reason: "Golpeadas",
+      idempotencyKey: newId(),
+    });
+    if (!damaged.ok) throw new Error(JSON.stringify(damaged));
+    const source = [chair, shelf, "DAMAGED", ""].join(".");
+    const draft = async (quantity: string) => {
+      const made = await createReworkOrder(owner, {
+        source,
+        quantity,
+        areaLocationId: area,
+        parts: `${springSku} ${Number(quantity) * 2}`,
+      });
+      if (!made.ok) throw new Error(JSON.stringify(made));
+      return made.orderId;
+    };
+    const errors: string[] = [];
+    let previous: string | null = null;
+    for (let round = 0; round < 6; round++) {
+      const working = await draft("3");
+      const released = await releaseProductionOrder(owner, working);
+      if (!released.ok) throw new Error(JSON.stringify(released));
+      const first = await draft("2");
+      const second = await draft("2");
+      const toCancel = await draft("1");
+      expect((await releaseProductionOrder(owner, toCancel)).ok).toBe(true);
+      const toReverse: string | null = previous;
+      const results = await Promise.allSettled([
+        reportProduction(owner, working, {
+          good: "2",
+          idempotencyKey: newId(),
+        }),
+        releaseProductionOrder(owner, first),
+        releaseProductionOrder(owner, second),
+        cancelProductionOrder(owner, toCancel, "Ya no se restaura"),
+        changeStockStatus(owner, {
+          productId: chair,
+          locationId: shelf,
+          from: "DAMAGED",
+          to: "REPAIR",
+          quantity: "1",
+          reason: "A restauración",
+          idempotencyKey: newId(),
+        }),
+        disposeStock(owner, {
+          productId: chair,
+          locationId: shelf,
+          status: "DAMAGED",
+          quantity: "1",
+          reason: "Sin arreglo",
+          idempotencyKey: newId(),
+        }),
+        registerExit(owner, {
+          productId: spring,
+          locationId: shelf,
+          quantity: "1",
+        }),
+        toReverse
+          ? reverseProductionReport(owner, toReverse, "Prueba de candados")
+          : Promise.resolve(null),
+      ]);
+      for (const result of results) {
+        if (result.status === "rejected") {
+          errors.push(
+            String((result.reason as Error)?.message ?? result.reason),
+          );
+        }
+      }
+      const reported = results[0] as PromiseSettledResult<
+        Awaited<ReturnType<typeof reportProduction>>
+      >;
+      previous =
+        reported.status === "fulfilled" && reported.value.ok
+          ? reported.value.reportId
+          : null;
+      const balance = await db.stockBalance.findFirst({
+        where: { productId: chair, locationId: shelf, status: "DAMAGED" },
+      });
+      const held = await db.stockHold.aggregate({
+        where: {
+          productId: chair,
+          locationId: shelf,
+          status: "DAMAGED",
+          state: "ACTIVE",
+        },
+        _sum: { remaining: true },
+      });
+      if (Number(held._sum.remaining ?? 0) > Number(balance?.quantity ?? 0)) {
+        errors.push(`round ${round}: holds over the balance`);
       }
     }
     expect(errors).toEqual([]);

@@ -4,7 +4,7 @@ import { dec, newId, type Decimal } from "@/lib";
 import { lockRows, type TenantDb } from "@/server";
 
 import { containedAt } from "./contained";
-import { heldStock } from "./holds";
+import { heldStock, holdStock, releaseHold } from "./holds";
 import { LOT_RULE_SELECT, lotForEntry } from "./lot-resolve";
 import { lotDayOf } from "./lot-rules";
 import { MAX_BALANCE, formatStock, type InventoryActor } from "./movements";
@@ -22,7 +22,7 @@ import {
   writeSerialMoves,
   type SerialPick,
 } from "./serials";
-import { lotColumns } from "./stock-status";
+import { lotColumns, type StockStatus } from "./stock-status";
 import { OPEN_TASK_STATUSES } from "./task-states";
 import { lineCost, openCostBook } from "./valuation";
 
@@ -50,7 +50,18 @@ export type MaterialTake = {
   reservations: { id: string; quantity: Decimal }[];
   /** Out of `quantity`, how much was set aside for the order. */
   reserved: Decimal;
+  /** What a rework order restores leaves from its state, not available. */
+  status?: ReworkSourceStatus;
+  /** The holds of the order line this take lets go of. */
+  holds?: { id: string; quantity: Decimal; unitIds: string[] }[];
 };
+
+export const REWORK_SOURCE_STATUSES = [
+  "REPAIR",
+  "DAMAGED",
+  "REJECTED",
+] as const;
+export type ReworkSourceStatus = (typeof REWORK_SOURCE_STATUSES)[number];
 
 export type MaterialPlan =
   | { ok: true; takes: MaterialTake[] }
@@ -419,6 +430,125 @@ async function planSerialTakes(
   return { ok: true, takes };
 }
 
+export type HeldPlanInput = {
+  lineId: string;
+  product: { id: string; name: string; unitCode: string; tracking: string };
+  quantity: Decimal;
+  within: object | null;
+  serials?: unknown;
+};
+
+export async function planHeldTakes(
+  tx: Tx,
+  input: HeldPlanInput,
+): Promise<MaterialPlan> {
+  const holds = await tx.stockHold.findMany({
+    where: {
+      sourceType: PRODUCTION_ORDER_LINE_SOURCE,
+      sourceId: input.lineId,
+      state: "ACTIVE",
+      productId: input.product.id,
+      location: { archivedAt: null, ...(input.within ?? {}) },
+    },
+    orderBy: { id: "asc" },
+    select: {
+      id: true,
+      locationId: true,
+      lotId: true,
+      status: true,
+      remaining: true,
+      units: {
+        where: { releasedAt: null },
+        select: {
+          serialUnitId: true,
+          serialUnit: { select: { serial: true } },
+        },
+      },
+    },
+  });
+  const reachable = holds.reduce(
+    (sum, hold) => sum.plus(hold.remaining.toString()),
+    dec(0),
+  );
+  const fail = (error: string): MaterialPlan => ({
+    ok: false,
+    reachable: dec(0),
+    error,
+  });
+  let wanted: Map<string, string> | null = null;
+  if (input.product.tracking === "SERIAL") {
+    const list = parseSerialList(input.serials);
+    if (!list.ok) return fail(`${input.product.name}: ${list.error}`);
+    const count = serialCountProblem(
+      list.serials.length,
+      input.quantity,
+      "salen",
+    );
+    if (count) return fail(`${input.product.name}: ${count}`);
+    wanted = new Map(list.serials.map((serial) => [serialKey(serial), serial]));
+    const held = new Set(
+      holds.flatMap((hold) =>
+        hold.units.map((unit) => serialKey(unit.serialUnit.serial)),
+      ),
+    );
+    const missing = [...wanted.values()].find(
+      (serial) => !held.has(serialKey(serial)),
+    );
+    if (missing) {
+      return fail(
+        `La serie ${missing} de ${input.product.name} no es de lo que esta orden restaura. Revisa la etiqueta.`,
+      );
+    }
+  } else if (reachable.lessThan(input.quantity)) {
+    return { ok: false, reachable };
+  }
+  const takes = new Map<string, MaterialTake>();
+  let left = input.quantity;
+  for (const hold of holds) {
+    if (!left.greaterThan(0)) break;
+    const status = hold.status as ReworkSourceStatus;
+    if (!REWORK_SOURCE_STATUSES.includes(status)) continue;
+    const units = wanted
+      ? hold.units.filter((unit) =>
+          wanted.has(serialKey(unit.serialUnit.serial)),
+        )
+      : [];
+    const quantity = wanted
+      ? dec(units.length)
+      : minOf(dec(hold.remaining.toString()), left);
+    if (!quantity.greaterThan(0)) continue;
+    const slot = `${hold.locationId} ${status} ${hold.lotId ?? ""}`;
+    const current = takes.get(slot) ?? {
+      productId: input.product.id,
+      locationId: hold.locationId,
+      lotId: hold.lotId,
+      quantity: dec(0),
+      units: [],
+      reservations: [],
+      reserved: dec(0),
+      status,
+      holds: [],
+    };
+    current.quantity = current.quantity.plus(quantity);
+    current.reserved = current.reserved.plus(quantity);
+    current.units.push(
+      ...units.map((unit) => ({
+        id: unit.serialUnitId,
+        serial: unit.serialUnit.serial,
+      })),
+    );
+    current.holds!.push({
+      id: hold.id,
+      quantity,
+      unitIds: units.map((unit) => unit.serialUnitId),
+    });
+    takes.set(slot, current);
+    left = left.minus(quantity);
+  }
+  if (left.greaterThan(0)) return { ok: false, reachable };
+  return { ok: true, takes: [...takes.values()] };
+}
+
 export type ProductionOutputInput = {
   productId: string;
   quantity: Decimal;
@@ -531,6 +661,11 @@ export async function postProduction(
   });
   const productOf = new Map(products.map((row) => [row.id, row]));
 
+  const leavingUnits = new Set(
+    input.takes.flatMap((take) =>
+      take.units.flatMap((unit) => (unit.id ? [unit.id] : [])),
+    ),
+  );
   // What comes in: its lot (born with the report) and its serials.
   const entering = input.outputs
     .map((output, index) => ({ output, index }))
@@ -563,6 +698,7 @@ export async function postProduction(
       product,
       output.serials,
       output.quantity,
+      leavingUnits,
     );
     if (!units.ok) {
       return { ok: false, output: index, field: "serials", error: units.error };
@@ -683,6 +819,12 @@ export async function postProduction(
     for (const reservation of take.reservations) {
       await consumeReservation(tx, reservation.id, reservation.quantity);
     }
+    for (const hold of take.holds ?? []) {
+      await releaseHold(tx, hold.id, {
+        quantity: hold.quantity,
+        ...(hold.unitIds.length > 0 ? { unitIds: hold.unitIds } : {}),
+      });
+    }
   }
 
   const movementId = newId();
@@ -703,7 +845,7 @@ export async function postProduction(
       lineId: takeLineIds[index]!,
       productId: take.productId,
       locationId: take.locationId,
-      status: "AVAILABLE" as const,
+      status: take.status ?? ("AVAILABLE" as const),
       direction: "OUT" as const,
       units: take.units,
     })),
@@ -732,7 +874,7 @@ export async function postProduction(
         baseQuantity: take.quantity.toString(),
         unitCode: productOf.get(take.productId)!.unitCode,
         ...lotColumns(take.lotId),
-        status: "AVAILABLE" as const,
+        status: take.status ?? ("AVAILABLE" as const),
         unitCost: lineCost(takeCosts[index]!),
       })),
       ...entering.map(({ output, index }) => ({
@@ -757,20 +899,21 @@ export async function postProduction(
   // Balances: out, conditioned like every exit (the CHECK is the last line).
   const out = new Map<string, Decimal>();
   for (const take of input.takes) {
-    const slot = `${take.productId} ${take.locationId} ${take.lotId ?? ""}`;
+    const slot = `${take.productId} ${take.locationId} ${take.status ?? "AVAILABLE"} ${take.lotId ?? ""}`;
     out.set(slot, (out.get(slot) ?? dec(0)).plus(take.quantity));
   }
   for (const [slot, quantity] of out) {
-    const [productId, locationId, lotKey = ""] = slot.split(" ") as [
+    const [productId, locationId, status, lotKey = ""] = slot.split(" ") as [
       string,
       string,
+      StockStatus,
       string,
     ];
     const updated = await tx.stockBalance.updateMany({
       where: {
         productId,
         locationId,
-        status: "AVAILABLE",
+        status,
         lotKey,
         quantity: { gte: quantity.toString() },
       },
@@ -806,7 +949,7 @@ async function addBalance(
     productId: string;
     locationId: string;
     lotId: string | null;
-    status: "AVAILABLE" | "INSPECTION";
+    status: StockStatus;
     quantity: Decimal;
   },
 ) {
@@ -856,10 +999,15 @@ export async function reverseProduction(
   input: {
     movementId: string;
     reason: string;
-    /** Per line of the movement: set aside again for this order line. */
+    /**
+     * Per line of the movement: set aside again for this order line (held
+     * again, with `sourceText`, when the line left a state that is not
+     * available: what a rework order restores).
+     */
     rereserve: {
       movementLineId: string;
       sourceId: string;
+      sourceText?: string;
       quantity: Decimal;
     }[];
   },
@@ -915,6 +1063,11 @@ export async function reverseProduction(
   const serialsOf = await serialsOfLines(
     tx,
     lines.map((line) => line.id),
+  );
+  const madeUnits = new Set(
+    lines
+      .filter((line) => line.direction === "IN")
+      .flatMap((line) => (serialsOf.get(line.id) ?? []).map((unit) => unit.id)),
   );
   for (const line of lines) {
     const place = placeOf.get(line.locationId);
@@ -998,7 +1151,9 @@ export async function reverseProduction(
     } else if (units.length > 0) {
       const back = await tx.serialUnit.findFirst({
         where: {
-          id: { in: units.map((unit) => unit.id) },
+          id: {
+            in: units.map((unit) => unit.id).filter((id) => !madeUnits.has(id)),
+          },
           locationId: { not: null },
         },
         select: { serial: true },
@@ -1021,7 +1176,7 @@ export async function reverseProduction(
         productId: line.productId,
         quantity: dec(line.baseQuantity.toString()),
         toLocationId: line.locationId,
-        status: "AVAILABLE" as const,
+        status: line.status,
       })),
     { mode: "report" },
   );
@@ -1107,7 +1262,7 @@ export async function reverseProduction(
         productId: line.productId,
         locationId: line.locationId,
         lotId: line.lotId,
-        status: "AVAILABLE",
+        status: line.status,
         quantity,
       });
     }
@@ -1116,6 +1271,23 @@ export async function reverseProduction(
   for (const again of input.rereserve) {
     const line = lines.find((each) => each.id === again.movementLineId);
     if (!line || !again.quantity.greaterThan(0)) continue;
+    if (line.status !== "AVAILABLE") {
+      const units = serialsOf.get(line.id) ?? [];
+      const held = await holdStock(tx, actor, {
+        productId: line.productId,
+        locationId: line.locationId,
+        status: line.status,
+        lotId: line.lotId,
+        quantity: again.quantity,
+        sourceType: PRODUCTION_ORDER_LINE_SOURCE,
+        sourceId: again.sourceId,
+        sourceText: again.sourceText ?? "",
+        ...(units.length > 0 ? { unitIds: units.map((unit) => unit.id) } : {}),
+      });
+      if (!held.ok)
+        throw new Error(`Returned stock of ${line.productId} not held`);
+      continue;
+    }
     const kept = await reserveStock(tx, actor, {
       productId: line.productId,
       locationId: line.locationId,

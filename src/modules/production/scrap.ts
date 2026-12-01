@@ -175,10 +175,17 @@ async function scrapIn(
   const { organizationId, userId } = actor;
   const line = await tx.productionOrderLine.findFirst({
     where: { id: idOf(data.orderLineId), orderId: idOf(orderId) },
-    select: { id: true, productId: true },
+    select: { id: true, productId: true, sourceStatus: true },
   });
   if (!line)
     return refuse("invalid", "Elige un material de esta orden.", "orderLineId");
+  if (line.sourceStatus !== null) {
+    return refuse(
+      "invalid",
+      "Lo que se restaura no se merma desde la orden: si no se puede restaurar, cierra la orden con faltante y decídelo en Inventario.",
+      "orderLineId",
+    );
+  }
   // Products → order (ADR 0087): EVERY product of the order, materials and
   // what comes out, in one call, like the report. Only this material would
   // leave a cycle with the delivery of an ISSUE task of another material of

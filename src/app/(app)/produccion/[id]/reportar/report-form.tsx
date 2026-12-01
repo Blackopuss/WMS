@@ -120,7 +120,11 @@ export function ReportForm({
       </div>
 
       <div key={state.answers} className="space-y-5">
-        <FormField id="good" label="Hice (buenas)" error={field("good")}>
+        <FormField
+          id="good"
+          label={preview.rework ? "Restauré" : "Hice (buenas)"}
+          error={field("good")}
+        >
           {(control) => (
             <Input
               {...control}
@@ -132,46 +136,54 @@ export function ReportForm({
             />
           )}
         </FormField>
-        <FormField
-          id="bad"
-          label="Piezas malas (opcional)"
-          hint="No entran al almacén; su material sí se descuenta."
-          error={field("bad")}
-        >
-          {(control) => (
-            <Input
-              {...control}
-              name="bad"
-              inputMode="decimal"
-              autoComplete="off"
-              defaultValue={state.values.bad}
-              className="max-w-48"
-            />
-          )}
-        </FormField>
-        <FormField
-          id="badReason"
-          label="Por qué salieron malas"
-          error={field("badReason")}
-        >
-          {(control) => (
-            <textarea
-              {...control}
-              name="badReason"
-              rows={2}
-              maxLength={300}
-              defaultValue={state.values.badReason}
-              className={areaClass}
-            />
-          )}
-        </FormField>
+        {!preview.rework && (
+          <>
+            <FormField
+              id="bad"
+              label="Piezas malas (opcional)"
+              hint="No entran al almacén; su material sí se descuenta."
+              error={field("bad")}
+            >
+              {(control) => (
+                <Input
+                  {...control}
+                  name="bad"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  defaultValue={state.values.bad}
+                  className="max-w-48"
+                />
+              )}
+            </FormField>
+            <FormField
+              id="badReason"
+              label="Por qué salieron malas"
+              error={field("badReason")}
+            >
+              {(control) => (
+                <textarea
+                  {...control}
+                  name="badReason"
+                  rows={2}
+                  maxLength={300}
+                  defaultValue={state.values.badReason}
+                  className={areaClass}
+                />
+              )}
+            </FormField>
+          </>
+        )}
 
         {serialMaterials.map((line) => (
           <SerialsField
             key={line.lineId}
             id={`material-${line.lineId}`}
             name={`material:${line.lineId}`}
-            label={`Series de ${line.productName} que se usan`}
+            label={
+              line.restores
+                ? `Series de ${line.productName} que restauraste`
+                : `Series de ${line.productName} que se usan`
+            }
             error={field(`serials:${line.lineId}`)}
             defaultValue={state.values.materialSerials[line.lineId] ?? ""}
             rows={3}
@@ -179,7 +191,7 @@ export function ReportForm({
         ))}
         {preview.outputs.map((output) => (
           <div key={output.outputId} className="space-y-4">
-            {output.bySerial && (
+            {output.bySerial && !preview.rework && (
               <SerialsField
                 id={`output-${output.outputId}`}
                 name={`output:${output.outputId}`}

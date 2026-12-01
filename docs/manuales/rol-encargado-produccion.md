@@ -10,7 +10,7 @@ Inicio, Tareas, Producción, Inventario, Incidencias y Configuración.
 
 ## Qué existe hoy y qué todavía no
 
-**Disponible hoy:** recetas, órdenes (crear, cambiar, liberar, cancelar y **cerrar**), solicitudes de producción, **reportes de producción** (reportar, ver y revertir), **merma de material** y el acomodo de lo aprobado.
+**Disponible hoy:** recetas, órdenes (crear, cambiar, liberar, cancelar y **cerrar**), órdenes de reproceso, solicitudes de producción, **reportes de producción** (reportar, ver y revertir), **merma de material** y el acomodo de lo aprobado.
 
 **Todavía no disponible:** los turnos. Una orden pasa a **En proceso** con su primer reporte y desde ahí ya no se cancela: se cierra con lo hecho (abajo). Lo producido queda en inspección hasta que se verifica (abajo).
 
@@ -50,6 +50,13 @@ Una orden necesita un área: una ubicación con uso **Producción** (la crea en 
 ### Lo aprobado a su lugar
 Si la empresa acomoda con tareas, lo que se aprueba en el área de producción crea su tarea de acomodo hacia donde se guarda. Cuando todo el lote está decidido y su acomodo entregado (o, sin tareas de acomodo, con la última decisión), la etapa **Se guardó** del lote se marca sola, si la empresa la usa en su proceso.
 
+### Órdenes de reproceso (restaurar)
+Para reparar, reacondicionar o reempacar con repuestos lo que está **En restauración**, **Dañado** o **Rechazado**:
+1. **Producción › Nueva orden de reproceso:** busca y elige qué se restaura (producto, ubicación, estado y lote, con lo que hay **sin retener**). Escribe **Cuánto se restaura**, las **Series que se restauran** si el producto lleva series, los **Repuestos** (uno por renglón: clave y cantidad para toda la orden, por ejemplo «TOR-01 4»), el **Área de producción** y lo demás, y **Crear orden de reproceso**. Queda en **Borrador**; **Cambiar la orden** lo abre de nuevo (el producto no cambia).
+2. **Liberar orden:** retiene lo que se restaura (nadie más puede cambiarle el estado, desecharlo ni devolverlo mientras la orden está abierta) y aparta los repuestos como cualquier material. Si alguien ya movió o retuvo esas piezas, no se libera y lo dice.
+3. **Reportar producción:** escribe **Restauré** (y las series que restauraste). Lo restaurado sale de su lugar y entra **en inspección** al área, con los repuestos sumados a su costo; después se verifica como cualquier lote. En un reproceso **no hay piezas malas**: lo que no se pudo restaurar se queda donde estaba.
+4. **Cerrar orden** (con motivo si falta) o **Cancelar orden** suelta lo que se retuvo; lo que no se restauró se decide en **Inventario** con **Cambiar estado** y **Desechar**. La merma se registra solo de los repuestos.
+
 ### Solicitudes de producción
 En **Producción › Solicitudes de producción** (**Solicitudes por atender (N)**):
 1. Abre la solicitud (**SP-0001**). Ves las existencias del producto, lo que hace falta de cada material y para cuánto alcanza.
@@ -70,4 +77,4 @@ Corregir existencias (Almacén o Supervisor), administrar equipos o ver costos, 
 ## Si algo falla
 **Reportar un problema** ([común](comun.md), sección 8).
 
-Vigente al 2026-11-20 (cierre de la orden: WMS-31; pedido ligado a producción: WMS-79)
+Vigente al 2026-12-01 (cierre de la orden: WMS-31; pedido ligado a producción: WMS-79; reproceso: WMS-29B)

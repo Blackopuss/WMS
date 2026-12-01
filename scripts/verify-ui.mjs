@@ -1281,6 +1281,7 @@ try {
       "/produccion",
       "/produccion/solicitudes",
       "/produccion/solicitudes/nueva",
+      "/produccion/reproceso/nuevo",
       "/configuracion/defectos",
       // WMS-29.
       "/configuracion/lotes-de-produccion",

@@ -8,6 +8,12 @@ cerrar cada paso.
 
 ## 2026-12-01
 
+- **WMS-29B** Orden de reproceso (ADR 0107): una orden de producción sin
+  receta que restaura lo que está en restauración, dañado o rechazado con
+  repuestos; retiene lo que se restaura al liberar, lo restaurado entra en
+  inspección con el valor de los repuestos sumado, y cerrar o cancelar suelta
+  la retención. Pantallas `/produccion/reproceso/nuevo` y
+  `/produccion/reproceso/[id]`.
 - **WMS-110** Base de conocimiento interna del personal en
   `/interno/conocimiento`: artículos con clave estable, categoría,
   borrador, publicación con versiones inmutables, historial con diferencias

@@ -674,6 +674,7 @@ export {
   MAX_SERIALS_PER_OPERATION,
   normalizeSerial,
   parseSerialList,
+  serialCountProblem,
   serialsText,
 } from "./serial-rules";
 export { serialKey, serialsOfLines as serialUnitsOfLines } from "./serials";
@@ -1008,12 +1009,15 @@ export {
 // WMS-66: what Inventario offers to the global search (ADR 0081).
 export { INVENTORY_SEARCH_SOURCES } from "./search";
 export {
+  REWORK_SOURCE_STATUSES,
+  planHeldTakes,
   planMaterialTakes,
   postProduction,
   reachableMaterial,
   reverseProduction,
   type MaterialTake,
   type ProductionOutputInput,
+  type ReworkSourceStatus,
 } from "./production-entry";
 export { dayWindow } from "./calendar-day";
 export { KEY_REUSED } from "./movements";

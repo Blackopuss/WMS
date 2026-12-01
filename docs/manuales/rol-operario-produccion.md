@@ -32,6 +32,12 @@ En la orden (**Producción › OP-0001**), toca **Reportar producción**.
 
 El sistema descuenta solo lo que dice la receta (no capturas el consumo) y lo hecho queda **en inspección** en el área, con su propio lote, hasta que alguien lo revise. Si el material no alcanza, no se guarda nada: la pantalla dice qué falta y para cuánto alcanza. Puedes reportar lo que sí alcanza y tocar **Avisar que falta material** en la orden; le llega a quien decide en tu área. Si la orden tiene personas asignadas, solo ellas reportan.
 
+### Reportar un reproceso (restaurar)
+Una **orden de reproceso** (la orden dice «Orden de reproceso» y «Lo que se restaura y repuestos») se reporta igual, con dos diferencias:
+1. Escribe **Restauré**: cuántas piezas quedaron arregladas. No hay piezas malas: lo que no se pudo arreglar se queda donde estaba y lo decide el Encargado o el jefe de almacén.
+2. Si lo que restauras es por serie, escanea en **Series de … que restauraste** las de las piezas que arreglaste; salen con la misma serie.
+Los repuestos se descuentan solos, como los materiales de una receta, y lo restaurado queda **en inspección** en el área hasta que alguien lo revise.
+
 ### Merma de material
 Si un material se rompió o se perdió (no una pieza mala), en la orden toca **Reportar merma de material**: elige el **Material**, escribe **Cuánto se perdió** y **Qué pasó**, y **Reportar merma**. No entra al costo de lo producido. Si tu empresa pide autorizarla, queda pendiente hasta que alguien la autorice.
 
@@ -54,4 +60,4 @@ Crear o cambiar recetas y órdenes, decidir solicitudes, corregir existencias o 
 ## Si algo falla
 **Reportar un problema** (**Inicio** o **Incidencias**; ver [común](comun.md), sección 8). Si el material no está, toca **Avisar que falta material** en la orden o repórtalo como incidencia.
 
-Vigente al 2026-11-20 (cierre de la orden: WMS-31)
+Vigente al 2026-12-01 (cierre de la orden: WMS-31; reproceso: WMS-29B)

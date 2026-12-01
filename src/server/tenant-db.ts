@@ -115,6 +115,7 @@ export const TENANT_MODELS = [
   "RecipeOutput",
   "ProductionOrder",
   "ProductionOrderLine",
+  "ProductionOrderLineUnit",
   "ProductionOrderOutput",
   "ProductionOrderAssignee",
   "ProductionReport",

@@ -111,13 +111,20 @@ export default async function ProduccionPage({
     <PageContainer>
       {moduleState === "read_only" && <ReadOnlyNotice module="Producción" />}
       <PageHeader title="Producción" actions={newButton} />
-      {access.can("production.request.read") && (
+      {(access.can("production.request.read") || newButton) && (
         <div className="-mt-2 flex flex-wrap gap-x-6">
-          <Link href="/produccion/solicitudes" className={linkClass}>
-            {toDecide > 0
-              ? `Solicitudes por atender (${toDecide})`
-              : "Solicitudes de producción"}
-          </Link>
+          {access.can("production.request.read") && (
+            <Link href="/produccion/solicitudes" className={linkClass}>
+              {toDecide > 0
+                ? `Solicitudes por atender (${toDecide})`
+                : "Solicitudes de producción"}
+            </Link>
+          )}
+          {newButton && (
+            <Link href="/produccion/reproceso/nuevo" className={linkClass}>
+              Nueva orden de reproceso
+            </Link>
+          )}
         </div>
       )}
       <nav aria-label="Estado de las órdenes" className="flex flex-wrap gap-2">
@@ -185,7 +192,8 @@ export default async function ProduccionPage({
                       </Badge>
                     </span>
                     <span className="block text-sm text-muted-foreground tabular-nums">
-                      {order.numberText} · {order.areaName}
+                      {order.numberText}
+                      {order.rework ? " · Reproceso" : ""} · {order.areaName}
                       {order.dueOn ? ` · Para el ${dayText(order.dueOn)}` : ""}
                     </span>
                   </span>

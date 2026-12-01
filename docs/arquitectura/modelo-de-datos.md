@@ -2,7 +2,7 @@
 
 <!-- Generado por scripts/data-model.mjs a partir de prisma/schema.prisma. No editar a mano: correr `node scripts/data-model.mjs`. -->
 
-170 tablas en 36 áreas, en el orden de abajo. Para cada tabla: nombre del modelo de Prisma y de la tabla en MySQL, su comentario del esquema (en inglés, como el código), columnas, llaves únicas, índices y relaciones que guarda (las inversas se ven en la otra tabla). Un tipo con `?` admite `NULL`. Las reglas que viven en la base (`CHECK`, disparadores) están en `prisma/migrations/`, no en el esquema.
+171 tablas en 36 áreas, en el orden de abajo. Para cada tabla: nombre del modelo de Prisma y de la tabla en MySQL, su comentario del esquema (en inglés, como el código), columnas, llaves únicas, índices y relaciones que guarda (las inversas se ven en la otra tabla). Un tipo con `?` admite `NULL`. Las reglas que viven en la base (`CHECK`, disparadores) están en `prisma/migrations/`, no en el esquema.
 
 | Área | Tablas | Documento |
 | --- | --- | --- |
@@ -41,7 +41,7 @@
 | Inventario › Importaciones | 5 | [inventory](modulos/inventory.md) |
 | Compras | 11 | [purchasing](modulos/purchasing.md) |
 | Calidad | 10 | [quality](modulos/quality.md) |
-| Producción | 15 | [production](modulos/production.md) |
+| Producción | 16 | [production](modulos/production.md) |
 
 ## Plataforma › Cuentas y sesiones
 
@@ -4125,7 +4125,8 @@ De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
 | `facilityId` | `String · Char(36)` |  |  |
 | `areaLocationId` | `String · Char(36)` |  | Where it is made: a location of use «Producción» of `facilityId`. |
 | `productId` | `String · Char(36)` |  |  |
-| `recipeVersionId` | `String · Char(36)` |  | The version of the recipe it copied. |
+| `kind` | `ProductionOrderKind` | `PRODUCTION` | WMS-29B (ADR 0107): a production order or a rework order; never changes. |
+| `recipeVersionId` | `String? · Char(36)` |  | The version of the recipe it copied; null in a rework order (CHECK). |
 | `quantity` | `Decimal · Decimal(12, 3)` |  | How much of the product, in `unitCode` (its unit when created). |
 | `unitCode` | `String · VarChar(12)` |  |  |
 | `dueOn` | `DateTime? · Date` |  | Day it is committed for (calendar day of the company). |
@@ -4167,11 +4168,32 @@ De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
 | `unitCode` | `String · VarChar(12)` |  |  |
 | `recipeQuantity` | `Decimal · Decimal(12, 3)` |  | What the recipe says for its base, and the expected scrap (informative). |
 | `scrapPercent` | `Decimal? · Decimal(5, 2)` |  |  |
+| `sourceStatus` | `StockStatus?` |  | WMS-29B (ADR 0107): in a rework order, where what is restored comes from (REPAIR, DAMAGED or REJECTED; CHECK); null in every other line. |
+| `sourceLocationId` | `String? · Char(36)` |  |  |
+| `sourceLotId` | `String? · Char(36)` |  |  |
 | `createdAt` | `DateTime · DateTime(3)` | `now()` |  |
 
 - Únicas: (`organizationId`, `id`); (`organizationId`, `orderId`, `lineNumber`); (`organizationId`, `orderId`, `productId`).
-- Índices: (`organizationId`, `productId`).
-- Relaciones: `order` → `ProductionOrder` por (`organizationId`, `orderId`) (al borrar: Restrict); `product` → `Product` por (`organizationId`, `productId`) (al borrar: Restrict).
+- Índices: (`organizationId`, `productId`); (`organizationId`, `sourceLocationId`); (`organizationId`, `sourceLotId`).
+- Relaciones: `order` → `ProductionOrder` por (`organizationId`, `orderId`) (al borrar: Restrict); `product` → `Product` por (`organizationId`, `productId`) (al borrar: Restrict); `sourceLocation` → `Location` por (`organizationId`, `sourceLocationId`) (al borrar: Restrict); `sourceLot` → `Lot` por (`organizationId`, `sourceLotId`) (al borrar: Restrict).
+
+### ProductionOrderLineUnit · `production_order_line_unit`
+
+WMS-29B (ADR 0107): the serials a rework order restores. Only while the order is a draft (triggers).
+
+De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
+
+| Columna | Tipo | Por omisión | Nota |
+| --- | --- | --- | --- |
+| `id` | `String · Char(36)` |  | llave primaria |
+| `organizationId` | `String · Char(36)` |  |  |
+| `orderLineId` | `String · Char(36)` |  |  |
+| `serialUnitId` | `String · Char(36)` |  |  |
+| `createdAt` | `DateTime · DateTime(3)` | `now()` |  |
+
+- Únicas: (`organizationId`, `id`); (`organizationId`, `orderLineId`, `serialUnitId`).
+- Índices: (`organizationId`, `serialUnitId`).
+- Relaciones: `orderLine` → `ProductionOrderLine` por (`organizationId`, `orderLineId`) (al borrar: Restrict); `serialUnit` → `SerialUnit` por (`organizationId`, `serialUnitId`) (al borrar: Restrict).
 
 ### ProductionOrderOutput · `production_order_output`
 
@@ -4366,5 +4388,6 @@ De empresa: lleva `organizationId` y está en `TENANT_MODELS`.
 
 - `RecipeVersionStatus`: `DRAFT`, `ACTIVE`, `RETIRED`, `DISCARDED`.
 - `ProductionOrderStatus`: `DRAFT`, `RELEASED`, `IN_PROGRESS`, `CLOSED`, `CANCELLED`.
+- `ProductionOrderKind`: `PRODUCTION`, `REWORK`.
 - `ProductionRequestStatus`: `SUBMITTED`, `ACCEPTED`, `REJECTED`, `CANCELLED`.
 - `ProductionReportLineKind`: `INPUT`, `OUTPUT`.

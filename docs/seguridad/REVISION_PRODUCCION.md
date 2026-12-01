@@ -75,3 +75,18 @@ la línea sigue esperando hasta que alguien pulsa «Apartar lo que ya hay»; qui
 servicios del pedido sin `makeToOrder` obtiene el comportamiento anterior
 (sin esperas nuevas).
 
+
+## Orden de reproceso (WMS-29B, ADR 0107)
+
+| Amenaza | Control |
+| --- | --- |
+| Dos órdenes (o una orden y «Cambiar estado», Desechar o una devolución al proveedor) toman las mismas piezas en restauración, dañadas o rechazadas | Liberar retiene con `holdStock` bajo el candado del producto; toda operación que saca o cambia existencias no disponibles consulta `heldStock` antes; prueba de carreras con `Promise.all` (`lock-order.int.test.ts`, caso WMS-29B) y de dos liberaciones a la vez (`rework.int.test.ts`). |
+| Elegir lo que se restaura fuera del alcance o de otra empresa | La lista, el borrador, la liberación y el reporte buscan la ubicación solo en el almacén de la orden y en el alcance (`locationsOutOfScope`, `locationScopeWhere`); lo de fuera «no existe» y no se nombra (`scope.int.test.ts`, caso de dos empresas en `rework.int.test.ts`). |
+| Dejar disponible lo restaurado sin verificar | Lo restaurado entra en `INSPECTION` en el área (disparador `stock_movement_line_production_rule`, que ahora admite salidas desde `REPAIR`, `DAMAGED` o `REJECTED` y sigue exigiendo entradas en inspección); lo libera la verificación de WMS-30B. |
+| Sacar series que no son de la orden | El reporte solo toma series retenidas por la línea (`planHeldTakes`); una serie restaurada vuelve como la misma unidad dentro del mismo movimiento. |
+| Hacer desaparecer piezas con «piezas malas» | Un reproceso no acepta piezas malas: lo que no se restaura se queda retenido y se suelta al cerrar o cancelar, para decidirse con «Cambiar estado» y Desechar (con su autorización si la empresa la usa). |
+| Inflar el valor | Lo restaurado entra con el valor de lo que sale (la pieza al costo promedio y los repuestos); el valor del producto solo sube lo que valen los repuestos; `reconcileValue` vacío en cada prueba. |
+
+Riesgos residuales: crear y liberar una orden de reproceso no pide permisos
+de Inventario (decisión que el fundador puede cambiar); lo que se restaura
+se consume donde está aunque la empresa surta materiales al área.

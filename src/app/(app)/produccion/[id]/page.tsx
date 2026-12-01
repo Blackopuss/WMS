@@ -137,7 +137,13 @@ export default async function OrdenProduccionPage({
     <PageContainer>
       {back}
       {moduleState === "read_only" && <ReadOnlyNotice module="Producción" />}
-      <PageHeader title={`Orden ${order.numberText}`} />
+      <PageHeader
+        title={
+          order.rework
+            ? `Orden de reproceso ${order.numberText}`
+            : `Orden ${order.numberText}`
+        }
+      />
       <OutboundLinkNote actor={actor} of={{ orderId: order.id }} />
       <div className="-mt-2 flex flex-wrap items-center gap-x-6 gap-y-1">
         <Badge variant={draft ? "secondary" : "default"}>
@@ -146,7 +152,11 @@ export default async function OrdenProduccionPage({
         {order.urgent && <Badge variant="destructive">Urgente</Badge>}
         {canEdit && (
           <Link
-            href={`/produccion/${idPath(order.id)}/editar`}
+            href={
+              order.rework
+                ? `/produccion/reproceso/${idPath(order.id)}`
+                : `/produccion/${idPath(order.id)}/editar`
+            }
             className={linkClass}
           >
             <Pencil aria-hidden="true" className="size-4" />
@@ -185,8 +195,9 @@ export default async function OrdenProduccionPage({
             Avance
           </h2>
           <p>
-            Buenas: {progress.goodText} · Malas: {progress.badText} · Falta:{" "}
-            {progress.leftText}
+            {order.rework
+              ? `Restauradas: ${progress.goodText} · Falta: ${progress.leftText}`
+              : `Buenas: ${progress.goodText} · Malas: ${progress.badText} · Falta: ${progress.leftText}`}
           </p>
           {progress.executedBy.length > 0 && (
             <p>La ejecutó: {progress.executedBy.join(", ")}</p>
@@ -236,7 +247,7 @@ export default async function OrdenProduccionPage({
         </section>
       )}
 
-      {draft && order.recipe.currentText && (
+      {draft && order.recipe?.currentText && (
         <p className="max-w-3xl rounded-xl border bg-card p-4 text-sm">
           La receta cambió desde que se guardó esta orden (usa{" "}
           {order.recipe.versionText}; la vigente es {order.recipe.currentText}
@@ -311,8 +322,21 @@ export default async function OrdenProduccionPage({
           )}
         </h2>
         <p className="text-muted-foreground">
-          {order.sku} · receta {order.recipe.versionText}
+          {order.recipe
+            ? `${order.sku} · receta ${order.recipe.versionText}`
+            : `${order.sku} · reproceso`}
         </p>
+        {order.source && (
+          <p className="[overflow-wrap:anywhere]">
+            Se restaura lo que está {order.source.statusLabel.toLowerCase()}
+            {order.source.placeText ? ` en ${order.source.placeText}` : ""}
+            {order.source.lotCode ? `, lote ${order.source.lotCode}` : ""}
+            {order.source.serials.length > 0
+              ? `, series ${order.source.serials.join(", ")}`
+              : ""}
+            .
+          </p>
+        )}
         <p>Área: {order.areaPath}</p>
         {order.dueOn && <p>Para el {dayText(order.dueOn)}</p>}
         {order.note && (
@@ -352,13 +376,14 @@ export default async function OrdenProduccionPage({
         className="max-w-3xl rounded-xl border bg-card"
       >
         <h2 id="materiales" className="border-b p-4 font-medium sm:px-5">
-          Materiales
+          {order.rework ? "Lo que se restaura y repuestos" : "Materiales"}
         </h2>
         <ul className="divide-y">
           {order.lines.map((line) => (
             <li key={line.id} className="space-y-1 p-4 text-sm sm:px-5">
               <p className="font-medium [overflow-wrap:anywhere]">
                 {line.quantityText} · {line.productName}
+                {order.rework && !line.isSource ? " (repuesto)" : ""}
               </p>
               <p className="text-muted-foreground">
                 {line.sku}
@@ -366,7 +391,7 @@ export default async function OrdenProduccionPage({
                   ? ` · merma esperada ${line.scrapPercent} %`
                   : ""}
                 {!draft && open
-                  ? ` · Apartado: ${line.reservedText}${line.reservedComplete ? "" : " (incompleto)"}`
+                  ? ` · ${line.isSource ? "Retenido" : "Apartado"}: ${line.reservedText}${line.reservedComplete ? "" : " (incompleto)"}`
                   : ""}
                 {line.openTasks > 0
                   ? ` · ${line.openTasks === 1 ? "1 tarea" : `${line.openTasks} tareas`} por surtir`

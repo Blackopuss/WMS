@@ -5,7 +5,10 @@ import { z } from "zod";
 import { dec, newId, type Decimal } from "@/lib";
 import {
   PRODUCTION_ORDER_LINE_SOURCE,
+  STOCK_STATUS_LABELS,
   formatStock,
+  holdStock,
+  releaseHoldsOf,
   issuePlacementProblem,
   nextTaskNumber,
   pickSources,
@@ -91,7 +94,10 @@ export type ProductionOrderField =
   | "priority"
   | "note"
   | "assigneeIds"
-  | "reason";
+  | "reason"
+  | "source"
+  | "serials"
+  | "parts";
 
 export type ProductionShortage = {
   lineId: string;
@@ -128,7 +134,7 @@ export class Rejected extends Error {
   }
 }
 
-const stop = (
+export const stop = (
   reason: Failure["reason"],
   message: string,
   field?: ProductionOrderField,
@@ -140,7 +146,7 @@ const stop = (
   );
 };
 
-const NOT_FOUND = "Esta orden de producción no existe.";
+export const NOT_FOUND = "Esta orden de producción no existe.";
 const CHANGED = "La orden cambió mientras la liberabas. Inténtalo de nuevo.";
 export const idOf = (value: unknown) => String(value ?? "").slice(0, 36);
 
@@ -153,7 +159,7 @@ export const isNumberClash = (error: unknown) =>
  * Runs a step of an order: one transaction with its locks, tried again
  * when two documents took the same number at once.
  */
-async function inOrder(
+export async function inOrder(
   organizationId: string,
   work: (tx: Tx) => Promise<ProductionOrderResult>,
 ): Promise<ProductionOrderResult> {
@@ -185,6 +191,7 @@ const LOCKED_SELECT = {
   facilityId: true,
   areaLocationId: true,
   productId: true,
+  kind: true,
   recipeVersionId: true,
   quantity: true,
   unitCode: true,
@@ -197,6 +204,10 @@ const LOCKED_SELECT = {
       productId: true,
       quantity: true,
       unitCode: true,
+      sourceStatus: true,
+      sourceLocationId: true,
+      sourceLotId: true,
+      units: { select: { serialUnitId: true } },
       product: { select: { name: true, status: true, unitCode: true } },
     },
   },
@@ -241,7 +252,7 @@ async function lockOrder(tx: Tx, orderId: string, userId: string) {
  * shared lock on the unique index that no exclusive lock competes for.
  * WMS-29 and WMS-31 follow the same rule.
  */
-async function facilityOfOrder(
+export async function facilityOfOrder(
   organizationId: string,
   orderId: string,
 ): Promise<string | null> {
@@ -325,11 +336,11 @@ export function readHeader(input: ProductionOrderInput) {
   return { ok: false as const, fieldErrors };
 }
 
-const dayOf = (value: string | null) =>
+export const dayOf = (value: string | null) =>
   value ? new Date(`${value}T00:00:00.000Z`) : null;
 
 /** The area of an order: a production location of the warehouse, in scope. */
-async function areaOf(
+export async function areaOf(
   tx: Tx,
   userId: string,
   facilityId: string,
@@ -394,7 +405,7 @@ export async function assignable(
   return { ok: true };
 }
 
-async function assigneesReachArea(
+export async function assigneesReachArea(
   tx: Tx,
   ids: string[],
   areaLocationId: string,
@@ -410,7 +421,7 @@ async function assigneesReachArea(
   }
 }
 
-async function writeAssignees(
+export async function writeAssignees(
   tx: Tx,
   actor: ProductionActor,
   orderId: string,
@@ -862,6 +873,12 @@ export async function updateProductionOrder(
     if (order.status !== "DRAFT") {
       return stop("not_allowed", problem ?? "Solo un borrador cambia.");
     }
+    if (order.kind === "REWORK") {
+      return stop(
+        "not_allowed",
+        "Esta es una orden de reproceso: cámbiala desde su propio formulario.",
+      );
+    }
     const area = await areaOf(
       tx,
       userId,
@@ -1138,7 +1155,12 @@ export async function releaseUnderLock(
     sources: PickSource[];
   }[] = [];
   const shortages: ProductionShortage[] = [];
+  const reworkSource = order.lines.find((line) => line.sourceStatus !== null);
+  if (reworkSource) {
+    await checkReworkSource(tx, userId, order, reworkSource);
+  }
   for (const line of order.lines) {
+    if (line === reworkSource) continue;
     const needed = dec(line.quantity.toString());
     const sources = await pickSources(tx, line.productId, needed, {
       stagingId: staging?.id ?? "",
@@ -1163,7 +1185,7 @@ export async function releaseUnderLock(
   if (shortages.length > 0 && !(expected.takeWhatThereIs && mayTake)) {
     return { released: false, shortages, mayTakeWhatThereIs: mayTake };
   }
-  if (plan.every((step) => step.sources.length === 0)) {
+  if (!reworkSource && plan.every((step) => step.sources.length === 0)) {
     return stop(
       "not_allowed",
       "No hay nada libre de los materiales de esta orden: no se apartó nada.",
@@ -1230,6 +1252,27 @@ export async function releaseUnderLock(
     nextNumber = done.nextNumber;
     tasks += done.tasks;
   }
+  if (reworkSource) {
+    const held = await holdStock(tx, actor, {
+      productId: reworkSource.productId,
+      locationId: reworkSource.sourceLocationId!,
+      status: reworkSource.sourceStatus!,
+      lotId: reworkSource.sourceLotId,
+      quantity: reworkSource.quantity.toString(),
+      sourceType: PRODUCTION_ORDER_LINE_SOURCE,
+      sourceId: reworkSource.id,
+      sourceText: formatProductionNumber(order.number),
+      ...(reworkSource.units.length > 0
+        ? { unitIds: reworkSource.units.map((unit) => unit.serialUnitId) }
+        : {}),
+    });
+    if (!held.ok) {
+      return stop(
+        "not_allowed",
+        `Lo que se restaura ya no está completo donde se eligió: ${held.error} Cambia la orden antes de liberarla.`,
+      );
+    }
+  }
   // WMS-74: the order reached «Liberada» and its operation is done.
   await reachMilestone(
     tx,
@@ -1287,11 +1330,30 @@ async function checkStillValid(
   if (order.product.unitCode !== order.unitCode) {
     stop(
       "not_allowed",
-      `La unidad de ${order.product.name} cambió: usa la receta vigente antes de liberar.`,
+      order.kind === "REWORK"
+        ? `La unidad de ${order.product.name} cambió: vuelve a guardar la orden antes de liberarla.`
+        : `La unidad de ${order.product.name} cambió: usa la receta vigente antes de liberar.`,
     );
   }
+  if (order.kind === "REWORK") {
+    for (const line of order.lines) {
+      if (line.product.status !== "ACTIVE") {
+        stop(
+          "not_allowed",
+          `${line.product.name} está archivado: quítalo de la orden o reactívalo antes de liberar.`,
+        );
+      }
+      if (line.product.unitCode !== line.unitCode) {
+        stop(
+          "not_allowed",
+          `La unidad de ${line.product.name} cambió: vuelve a guardar la orden antes de liberarla.`,
+        );
+      }
+    }
+    return;
+  }
   const version = await tx.recipeVersion.findFirst({
-    where: { id: order.recipeVersionId },
+    where: { id: order.recipeVersionId ?? "" },
     select: { status: true, number: true },
   });
   if (version?.status !== "ACTIVE") {
@@ -1319,6 +1381,32 @@ async function checkStillValid(
         `La unidad de ${line.product.name} cambió desde que se copió la receta: haz una versión nueva de la receta.`,
       );
     }
+  }
+}
+
+/**
+ * WMS-29B (ADR 0107): where a rework order takes what it restores is still
+ * a location of its warehouse, active and in reach of who releases it.
+ */
+async function checkReworkSource(
+  tx: Tx,
+  userId: string,
+  order: LockedOrder,
+  line: LockedOrder["lines"][number],
+): Promise<void> {
+  const place = await tx.location.findFirst({
+    where: { id: line.sourceLocationId!, facilityId: order.facilityId },
+    select: { id: true, archivedAt: true },
+  });
+  if (
+    !place ||
+    place.archivedAt ||
+    (await locationsOutOfScope(tx, userId, [place.id])).length > 0
+  ) {
+    stop(
+      "not_allowed",
+      `Ya no alcanzas la ubicación de donde sale ${line.product.name}: cambia la orden antes de liberarla.`,
+    );
   }
 }
 
@@ -1436,6 +1524,10 @@ export async function cancelProductionOrder(
         data: { remaining: "0", state: "CLOSED", closedAt: new Date() },
       });
       released += result.count;
+      await releaseHoldsOf(tx, {
+        sourceType: PRODUCTION_ORDER_LINE_SOURCE,
+        sourceId: line.id,
+      });
     }
     await tx.productionOrder.update({
       where: { id: order.id },
@@ -1485,6 +1577,7 @@ export async function cancelProductionOrder(
 export type ProductionOrderSummary = {
   id: string;
   numberText: string;
+  rework: boolean;
   status: ProductionOrderStatus;
   statusLabel: string;
   urgent: boolean;
@@ -1559,6 +1652,7 @@ export async function listProductionOrders(
     select: {
       id: true,
       number: true,
+      kind: true,
       status: true,
       priority: true,
       quantity: true,
@@ -1573,6 +1667,7 @@ export async function listProductionOrders(
     items: rows.map((row) => ({
       id: row.id,
       numberText: formatProductionNumber(row.number),
+      rework: row.kind === "REWORK",
       status: row.status,
       statusLabel: PRODUCTION_ORDER_STATUS_LABELS[row.status],
       urgent: row.priority === "URGENT",
@@ -1603,9 +1698,22 @@ export type ProductionOrderView = ProductionOrderSummary & {
     versionText: string;
     /** The version in force today, when it is not the one copied. */
     currentText: string | null;
-  };
+  } | null;
+  /** WMS-29B: where a rework order takes what it restores. */
+  source: {
+    lineId: string;
+    status: string;
+    statusLabel: string;
+    locationId: string;
+    /** Null when the location is out of the person's scope. */
+    placeText: string | null;
+    lotId: string | null;
+    lotCode: string | null;
+    serials: string[];
+  } | null;
   lines: {
     id: string;
+    isSource: boolean;
     productId: string;
     productName: string;
     sku: string;
@@ -1674,6 +1782,7 @@ export async function getProductionOrder(
       status: true,
       priority: true,
       productId: true,
+      kind: true,
       quantity: true,
       unitCode: true,
       dueOn: true,
@@ -1699,6 +1808,12 @@ export async function getProductionOrder(
           quantity: true,
           unitCode: true,
           scrapPercent: true,
+          sourceStatus: true,
+          sourceLocationId: true,
+          sourceLotId: true,
+          sourceLocation: { select: { name: true, parent: LOCATION_PARENTS } },
+          sourceLot: { select: { code: true } },
+          units: { select: { serialUnit: { select: { serial: true } } } },
           product: { select: { name: true, sku: true } },
           tasks: { select: { status: true } },
         },
@@ -1730,41 +1845,55 @@ export async function getProductionOrder(
   ) {
     return null;
   }
-  const [current, reserved, names, releaseWaits] = await Promise.all([
-    row.recipeVersion.status === "ACTIVE"
-      ? null
-      : client.recipeVersion.findFirst({
-          where: { status: "ACTIVE", recipeId: row.recipeVersion.recipeId },
-          select: { number: true },
-        }),
-    client.stockReservation.groupBy({
-      by: ["sourceId"],
-      where: {
-        sourceType: PRODUCTION_ORDER_LINE_SOURCE,
-        sourceId: { in: row.lines.map((line) => line.id) },
-        state: "ACTIVE",
-      },
-      _sum: { remaining: true },
-    }),
-    namesOf(client, [
-      row.createdByUserId,
-      row.releasedByUserId,
-      row.cancelledByUserId,
-      row.request?.requestedByUserId ?? null,
-      row.request?.decidedByUserId ?? null,
-      ...row.assignees.map((person) => person.userId),
-    ]),
-    row.status === "DRAFT"
-      ? operationWaits(
-          client,
-          PRODUCTION_ORDER_PROCESS,
-          row.id,
-          PRODUCTION_ORDER_RELEASED_OPERATION,
-        )
-      : null,
-  ]);
+  const sourceLine = row.lines.find((line) => line.sourceStatus !== null);
+  const [current, held, sourceOut, reserved, names, releaseWaits] =
+    await Promise.all([
+      !row.recipeVersion || row.recipeVersion.status === "ACTIVE"
+        ? null
+        : client.recipeVersion.findFirst({
+            where: { status: "ACTIVE", recipeId: row.recipeVersion.recipeId },
+            select: { number: true },
+          }),
+      client.stockHold.groupBy({
+        by: ["sourceId"],
+        where: {
+          sourceType: PRODUCTION_ORDER_LINE_SOURCE,
+          sourceId: { in: row.lines.map((line) => line.id) },
+          state: "ACTIVE",
+        },
+        _sum: { remaining: true },
+      }),
+      sourceLine
+        ? locationsOutOfScope(client, userId, [sourceLine.sourceLocationId!])
+        : [],
+      client.stockReservation.groupBy({
+        by: ["sourceId"],
+        where: {
+          sourceType: PRODUCTION_ORDER_LINE_SOURCE,
+          sourceId: { in: row.lines.map((line) => line.id) },
+          state: "ACTIVE",
+        },
+        _sum: { remaining: true },
+      }),
+      namesOf(client, [
+        row.createdByUserId,
+        row.releasedByUserId,
+        row.cancelledByUserId,
+        row.request?.requestedByUserId ?? null,
+        row.request?.decidedByUserId ?? null,
+        ...row.assignees.map((person) => person.userId),
+      ]),
+      row.status === "DRAFT"
+        ? operationWaits(
+            client,
+            PRODUCTION_ORDER_PROCESS,
+            row.id,
+            PRODUCTION_ORDER_RELEASED_OPERATION,
+          )
+        : null,
+    ]);
   const reservedOf = new Map(
-    reserved.map((sum) => [
+    [...reserved, ...held].map((sum) => [
       sum.sourceId,
       dec((sum._sum.remaining ?? 0).toString()),
     ]),
@@ -1774,6 +1903,7 @@ export async function getProductionOrder(
   return {
     id: row.id,
     numberText: formatProductionNumber(row.number),
+    rework: row.kind === "REWORK",
     status: row.status,
     statusLabel: PRODUCTION_ORDER_STATUS_LABELS[row.status],
     urgent: row.priority === "URGENT",
@@ -1790,19 +1920,37 @@ export async function getProductionOrder(
     dueOn: ymd(row.dueOn),
     note: row.note,
     createdAt: row.createdAt,
-    recipe: {
-      versionText: formatRecipeVersion(row.recipeVersion.number),
-      currentText:
-        row.recipeVersion.status === "ACTIVE"
-          ? null
-          : current
-            ? formatRecipeVersion(current.number)
-            : "ninguna",
-    },
+    recipe: row.recipeVersion
+      ? {
+          versionText: formatRecipeVersion(row.recipeVersion.number),
+          currentText:
+            row.recipeVersion.status === "ACTIVE"
+              ? null
+              : current
+                ? formatRecipeVersion(current.number)
+                : "ninguna",
+        }
+      : null,
+    source: sourceLine
+      ? {
+          lineId: sourceLine.id,
+          status: sourceLine.sourceStatus!,
+          statusLabel: STOCK_STATUS_LABELS[sourceLine.sourceStatus!],
+          locationId: sourceLine.sourceLocationId!,
+          placeText:
+            sourceOut.length === 0 && sourceLine.sourceLocation
+              ? locationPath(sourceLine.sourceLocation)
+              : null,
+          lotId: sourceLine.sourceLotId,
+          lotCode: sourceLine.sourceLot?.code ?? null,
+          serials: sourceLine.units.map((unit) => unit.serialUnit.serial),
+        }
+      : null,
     lines: row.lines.map((line) => {
       const held = reservedOf.get(line.id) ?? dec(0);
       return {
         id: line.id,
+        isSource: line.sourceStatus !== null,
         productId: line.productId,
         productName: line.product.name,
         sku: line.product.sku,
