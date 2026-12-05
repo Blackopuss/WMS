@@ -3,9 +3,9 @@
 MOD-A · 2026-12-05 · ADR 0109. Orden aprobado por el fundador:
 **MOD-A → MOD-D1 → MOD-B → D-03 → MOD-C1 → MOD-C2 → MOD-D2**, con MOD-B2
 sin fecha. Cada etapa termina con su informe y espera aprobación. MOD-A,
-MOD-D1 y MOD-B están aprobadas. D-03 tiene su diagnóstico entregado y su
-corrección espera aprobación. MOD-B2, MOD-C1, MOD-C2 y MOD-D2 no están
-abiertas, y MOD-C1 no empieza hasta cerrar D-03.
+MOD-D1 y MOD-B están aprobadas. D-03 está corregido con la alternativa A
+que aprobó el fundador y su resultado espera aprobación. MOD-B2, MOD-C1,
+MOD-C2 y MOD-D2 no están abiertas, y MOD-C1 no empieza hasta cerrar D-03.
 
 Reglas de todas las etapas (fundador, 2026-12-01 y 2026-12-05):
 
@@ -91,12 +91,13 @@ esta tabla listaba antes pasó a MOD-B2.
 ### D-03 · Alta simultánea de empresas
 
 Etapa propia, separada de MOD-B2 y de MOD-C1 (fundador, 2026-12-05).
-Diagnóstico entregado en `diagnostico-d-03.md`; **la corrección no se
-empieza sin aprobar el plan**.
+Diagnóstico en `diagnostico-d-03.md`. **El fundador aprobó la alternativa
+A el 2026-12-05 (no la A+); está aplicada y su resultado, en la sección
+10 de ese documento, espera aprobación.**
 
 | | |
 | --- | --- |
-| Archivos | Según la alternativa aprobada. La recomendada toca `src/platform/tenancy/organizations.ts` y pruebas; ninguna recomendada toca el esquema |
+| Archivos | `src/platform/tenancy/organizations.ts` (la transacción del alta se abre con `LOCKING_TRANSACTION`), la prueba nueva `tests/platform/organization-creation-concurrency.int.test.ts` y las dos pruebas de modularidad que recuperan la creación simultánea. Sin esquema, migraciones ni disparadores |
 | Cambios | Que crear varias empresas a la vez no termine en un interbloqueo, sin reintentos que lo tapen |
 | Depende de | MOD-B aprobada |
 | Riesgos | Cambia el aislamiento de la transacción del alta de una empresa |

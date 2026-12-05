@@ -2,8 +2,10 @@
 
 2026-12-05 · Rama `Reacomodo` · Etapa propia, separada de MOD-B2 y MOD-C1.
 
-**Estado: diagnóstico entregado. No se cambió código, esquema ni pruebas.
-La corrección espera la aprobación del fundador.**
+**Estado: el fundador aprobó la alternativa A el 2026-12-05 (no la A+).
+Está aplicada y demostrada; el resultado está en la sección 10 y espera
+su aprobación. Las secciones 1 a 9 son el diagnóstico tal como se
+entregó, con una corrección señalada en la sección 5.**
 
 ## 1. Resumen
 
@@ -119,13 +121,18 @@ COMMITTED y con sus almacenes bloqueados, y su hueco es el de su propia
 empresa, no el del final del índice. No se encontró evidencia de que
 compartan este defecto; no se midieron una por una.
 
-Efecto en las pruebas: `tests/platform/organization-context.int.test.ts`
-ya creaba tres empresas a la vez antes de la reorganización, y
-`tests/modularity/isolation.int.test.ts` y `dependencies.int.test.ts`
-creaban dos. Esas tres pruebas podían fallar de vez en cuando sin que
-nada estuviera mal en lo que comprueban. En MOD-B las dos de modularidad
-pasaron a crear sus empresas una tras otra; **la corrección de D-03 debe
-devolverles la creación simultánea**.
+Efecto en las pruebas: `tests/modularity/isolation.int.test.ts` y
+`dependencies.int.test.ts` creaban dos empresas a la vez y podían fallar
+de vez en cuando sin que nada estuviera mal en lo que comprueban. En
+MOD-B pasaron a crear sus empresas una tras otra; **la corrección de D-03
+debe devolverles la creación simultánea**.
+
+Corrección a este diagnóstico (2026-12-05, al aplicar la alternativa A):
+la versión entregada decía que
+`tests/platform/organization-context.int.test.ts` ya creaba tres empresas
+a la vez. No es cierto: crea tres cuentas a la vez y sus empresas una
+tras otra, así que este defecto no la afectaba. No cambia la causa, la
+evidencia ni la recomendación.
 
 Efecto para un cliente: dos personas que crean su empresa en el mismo
 instante; una ve un error y tiene que volver a enviar. No se pierde ni se
@@ -194,3 +201,66 @@ base; las dos necesitan autorización para cambiar la base.
 - La alternativa B tal como se describe (se midió quitar el disparador
   entero, no la variante que solo exceptúa «General»).
 - Varias instancias de la aplicación a la vez.
+
+## 10. Resultado de la corrección (alternativa A)
+
+El fundador aprobó la alternativa A el 2026-12-05 y dejó fuera la A+.
+Antes de cambiar nada se confirmó que el código seguía siendo el del
+diagnóstico: la transacción de `createOrganization` se abría sin
+opciones y el aislamiento por omisión de la base era REPEATABLE READ.
+
+### 10.1 Qué cambió
+
+| Archivo | Cambio |
+| --- | --- |
+| `src/platform/tenancy/organizations.ts` | La transacción del alta se abre con `LOCKING_TRANSACTION` (READ COMMITTED). Dos líneas: la importación y la opción de la transacción. Sus pasos no cambiaron |
+| `tests/platform/organization-creation-concurrency.int.test.ts` | Prueba nueva (10.2) |
+| `tests/modularity/isolation.int.test.ts`, `tests/modularity/dependencies.int.test.ts` | Vuelven a crear sus dos empresas a la vez, como antes de MOD-B. Sus comprobaciones no cambiaron |
+
+No se tocó el disparador, el esquema, las migraciones,
+`ensureDefaultLocation` ni ninguna otra función de ubicaciones. No hay
+reintentos.
+
+### 10.2 La prueba
+
+Contra MySQL real y con el servicio real, sin sustitutos: rondas de 2, 4,
+8 y 16 altas en el mismo instante (30, 10, 6 y 3 rondas: 196 altas por
+corrida). En cada ronda exige que ninguna alta falle; que haya tantas
+empresas como cuentas, todas distintas, y ninguna de más; que cada
+empresa tenga exactamente un almacén principal sin archivar, tres
+niveles, una sola ubicación, «General», por omisión, en su almacén, sin
+padre y sin archivar, una membresía activa y una línea de bitácora del
+alta; y que cada cuenta tenga una sola membresía, en su propia empresa.
+
+### 10.3 Evidencia
+
+| Paso | Resultado |
+| --- | --- |
+| Prueba con el código anterior | Falla 4 de 4 casos, en la primera ronda de 2, 4, 8 y 16 a la vez: «Transaction failed due to a write conflict or a deadlock» |
+| Prueba con la corrección | Pasa 4 de 4: 196 altas simultáneas, todas completas |
+| 20 corridas seguidas con la corrección | 20 de 20 pasan: 3,920 altas simultáneas, ninguna falla, ninguna empresa a medias |
+| Corrección deshecha temporalmente | Vuelve a fallar 4 de 4, en 3 corridas de 3 |
+| Corrección restaurada | Archivo idéntico al corregido; la prueba vuelve a pasar |
+| Pruebas existentes del alta, ubicaciones, demostración, aislamiento, modularidad y orden de candados | 25 archivos, 420 pruebas, todas pasan. Incluye, sin tocarlas, «dos envíos de la misma cuenta crean una sola empresa» y `ensureDefaultLocation` repetido y a la vez sobre la misma empresa |
+| Suite completa, `check` y `build` en local | `npm run check` (tipos, lint, límites de arquitectura, formato y toda la suite): 311 archivos, 3,916 pruebas, todas pasan, en 28 min 49 s en el contenedor de trabajo. `npm run build` compila |
+| CI | CI_PENDIENTE |
+
+### 10.4 Riesgos que quedan
+
+- **Otros llamadores de `ensureDefaultLocation` siguen en REPEATABLE
+  READ:** los scripts `seed-dev`, `test-company` y `load-test`, y el
+  ayudante de pruebas `createTestOrganization`. Si alguno crea empresas a
+  la vez puede dar el mismo interbloqueo. Ninguno lo hace hoy y ninguno
+  corre en producción. Cerrarlo es la alternativa A+ (o B y C, que cambian
+  la base); ninguna está aprobada.
+- **`createDemoCompany`** ya abría su transacción en READ COMMITTED; no se
+  midió con varias altas a la vez.
+- No se probó desde el navegador ni contra la app compilada, ni en el
+  servidor, ni con varias instancias de la aplicación. El servidor no se
+  consultó.
+- El cambio de aislamiento se revisó paso por paso: la cuenta de
+  membresías se lee después de tomar el candado de la fila de la persona,
+  así que en READ COMMITTED ve lo último confirmado, y las demás lecturas
+  son de filas que la propia transacción acaba de crear. No se identificó
+  ningún efecto y las pruebas existentes pasan, pero no hay otra evidencia
+  que esa.

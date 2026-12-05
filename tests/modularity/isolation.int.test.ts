@@ -26,8 +26,10 @@ const ALL = validCombinations().at(-1)!;
 
 describe("two companies with different modules at the same time", () => {
   it("each one works with its own modules and never reaches the other's data or modules", async () => {
-    const full = await companyWith(ALL);
-    const base = await companyWith(["inventory"]);
+    const [full, base] = await Promise.all([
+      companyWith(ALL),
+      companyWith(["inventory"]),
+    ]);
     await Promise.all([journeysOf(full, ALL), journeysOf(base, ["inventory"])]);
     await expectBalanced(full.organizationId);
     await expectBalanced(base.organizationId);

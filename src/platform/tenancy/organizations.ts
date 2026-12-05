@@ -6,7 +6,7 @@ import { z } from "zod";
 import { DEFAULT_TIME_ZONE, newId } from "@/lib";
 import { recordAuditEvent } from "@/platform/audit";
 import { ensureDefaultLocation } from "@/platform/locations";
-import { db } from "@/server";
+import { db, LOCKING_TRANSACTION } from "@/server";
 
 /**
  * Companies (PLT-10). A person who signs up creates their company and
@@ -111,7 +111,7 @@ export async function createOrganization(
       metadata: { name: parsed.data.name, timeZone: parsed.data.timeZone },
     });
     return true;
-  });
+  }, LOCKING_TRANSACTION);
 
   if (!created) {
     return {

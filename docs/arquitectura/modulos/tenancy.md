@@ -10,7 +10,7 @@ resuelve en cada petición con qué empresa trabaja la persona.
 
 | Grupo | Archivo | Qué ofrece |
 | --- | --- | --- |
-| Alta | `organizations.ts` | `createOrganization` (empresa + membresía titular; una empresa por cuenta), `hasOrganization`, `MEXICO_TIME_ZONES` |
+| Alta | `organizations.ts` | `createOrganization` (empresa + membresía titular; una empresa por cuenta; su transacción se abre con `LOCKING_TRANSACTION`, D-03), `hasOrganization`, `MEXICO_TIME_ZONES` |
 | Contexto | `context.ts` | `requireOrganizationContext()` (sesión + empresa activa revalidada; sin empresa manda a `/crear-empresa`), `resolveActiveOrganization`, `switchOrganization`, `listMyOrganizations` |
 | Demostración | `demo.ts` | `isDemoCompany(organizationId)` (lee `organization.isDemo`) y `DEMO_REFUSED_MESSAGE`: lo consultan pagos, envío de órdenes por correo, llaves de la API y webhooks, que se rechazan en una demostración (WMS-44) |
 | Soporte | `support.ts` | `openSupportAccess`, `supportWindowFor`: personal de plataforma dentro de una empresa con ventana abierta por el titular |

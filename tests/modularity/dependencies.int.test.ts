@@ -477,8 +477,10 @@ describe("the base ends and everything that depends on it follows, directly or n
 
 describe("two companies with different validity at the same time", () => {
   it("the dependency that ended in one company changes nothing in the other, also for a person who works in both", async () => {
-    const ending = await companyWith(["inventory", "production", "quality"]);
-    const steady = await companyWith(["inventory", "production", "quality"]);
+    const [ending, steady] = await Promise.all([
+      companyWith(["inventory", "production", "quality"]),
+      companyWith(["inventory", "production", "quality"]),
+    ]);
     const inBoth = await memberWith(ending.organizationId, [
       "quality_inspector",
     ]);

@@ -8,6 +8,16 @@ cerrar cada paso.
 
 ## 2026-12-05
 
+- **D-03** Alta simultánea de empresas (rama `Reacomodo`, alternativa A
+  aprobada por el fundador el 2026-12-05; el resultado espera su
+  aprobación; ADR 0109): la transacción de `createOrganization` se abre
+  con `LOCKING_TRANSACTION` (READ COMMITTED), con lo que la lectura del
+  disparador `location_tree_insert` ya no deja un candado sobre el hueco
+  que comparten las empresas nuevas. Sin esquema, migraciones,
+  disparadores ni reintentos. Prueba nueva con 2, 4, 8 y 16 altas a la
+  vez contra MySQL real; las dos pruebas de modularidad vuelven a crear
+  sus empresas a la vez. Detalle en
+  `docs/arquitectura/modularidad/diagnostico-d-03.md`, sección 10.
 - **MOD-B** Dependencias modulares (rama `Reacomodo`, aprobada por el
   fundador el 2026-12-05 sobre `cd6e881`; ADR
   0109): `integratesWith` y `conflictsWith` en el contrato de módulo,
