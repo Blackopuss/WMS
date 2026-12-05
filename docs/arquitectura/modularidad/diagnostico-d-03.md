@@ -243,7 +243,7 @@ alta; y que cada cuenta tenga una sola membresía, en su propia empresa.
 | Corrección restaurada | Archivo idéntico al corregido; la prueba vuelve a pasar |
 | Pruebas existentes del alta, ubicaciones, demostración, aislamiento, modularidad y orden de candados | 25 archivos, 420 pruebas, todas pasan. Incluye, sin tocarlas, «dos envíos de la misma cuenta crean una sola empresa» y `ensureDefaultLocation` repetido y a la vez sobre la misma empresa |
 | Suite completa, `check` y `build` en local | `npm run check` (tipos, lint, límites de arquitectura, formato y toda la suite): 311 archivos, 3,916 pruebas, todas pasan, en 28 min 49 s en el contenedor de trabajo. `npm run build` compila |
-| CI | CI_PENDIENTE |
+| CI | Corrida 47571639766 de GitHub Actions sobre `5a0e281`: en verde (tipos, lint, límites, formato, 311 archivos y 3,916 pruebas, compilación y auditoría de dependencias). Duró 27 min 29 s; ver 10.5 |
 
 ### 10.4 Riesgos que quedan
 
@@ -264,3 +264,20 @@ alta; y que cada cuenta tenga una sola membresía, en su propia empresa.
   son de filas que la propia transacción acaba de crear. No se identificó
   ningún efecto y las pruebas existentes pasan, pero no hay otra evidencia
   que esa.
+
+### 10.5 Duración de CI
+
+La corrida tardó 27 min 29 s, por encima de los 25 minutos que el
+fundador fijó como señal, con un límite de 30. No lo causa este cambio:
+
+- La prueba nueva tardó 2.9 s en CI.
+- Los 310 archivos que no cambiaron tardaron, de forma pareja, 1.58 veces
+  más que en la corrida anterior (suma de 617 s a 973 s; por archivo, la
+  mediana es 1.59 y el 80 % queda entre 1.40 y 1.72). También instalar
+  dependencias (53 s a 74 s), preparar las bases (18 s a 29 s) y compilar
+  (59 s a 90 s). Es la máquina que asignó GitHub.
+- Las tres corridas del 2026-12-05 sobre esta rama: 25 min (MOD-D1, con
+  menos pruebas), 18 min (MOD-B) y 27 min (D-03).
+
+No se cambió nada de CI. La propuesta va en el informe al fundador y
+espera su decisión.
