@@ -8,7 +8,8 @@ cerrar cada paso.
 
 ## 2026-12-05
 
-- **MOD-B** Dependencias modulares (rama `Reacomodo`, por aprobar; ADR
+- **MOD-B** Dependencias modulares (rama `Reacomodo`, aprobada por el
+  fundador el 2026-12-05 sobre `cd6e881`; ADR
   0109): `integratesWith` y `conflictsWith` en el contrato de módulo,
   validados por el registro; activar un módulo y asignar un plan rechazan
   incompatibles; **estado efectivo** (corrige D-01): un módulo solo opera

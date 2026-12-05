@@ -1,6 +1,8 @@
 # Informe de MOD-B · Dependencias modulares
 
-2026-12-05 · Rama `Reacomodo` · ADR 0109 · Entregada, por aprobar.
+2026-12-05 · Rama `Reacomodo` · ADR 0109 · **Aprobada por el fundador el
+2026-12-05** sobre el commit `cd6e881`, con GitHub Actions 47550359166 en
+verde (18m04s).
 
 MOD-B hace que el estado de cada módulo dependa de sus propias condiciones
 comerciales **y** de que sus dependencias declaradas estén vigentes, y
@@ -15,8 +17,12 @@ efectivo (D-01 como prioridad), permisos y capacidades que lo respeten,
 comportamiento entre procesos, análisis de D-02 y pruebas. Sin
 refactorizaciones generales.
 
-Dos decisiones de alcance tomadas del lado conservador, que el fundador
-puede cambiar:
+Dos decisiones de alcance tomadas del lado conservador. Al aprobar MOD-B
+el fundador confirmó la primera: el contrato real de Calidad sigue
+dependiendo de Producción durante MOD-B y la separación se hace en MOD-C1,
+donde se verificarán las combinaciones nuevas, las integraciones y las
+condiciones comerciales; la prueba del grafo de seis módulos **no
+sustituye** el cambio del contrato real.
 
 1. **El contrato real de Calidad sigue dependiendo de Producción.**
    `etapas.md` pone en MOD-C1 el cambio a «depende solo de Inventario»

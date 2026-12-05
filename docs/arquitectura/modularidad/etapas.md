@@ -1,10 +1,11 @@
 # Etapas, pruebas y criterios de aceptación
 
 MOD-A · 2026-12-05 · ADR 0109. Orden aprobado por el fundador:
-**MOD-A → MOD-D1 → MOD-B → MOD-C → MOD-D2**. Cada etapa termina con su
-informe y espera aprobación. MOD-A y MOD-D1 están aprobadas; MOD-B está
-entregada y espera aprobación. MOD-B2, MOD-C1, MOD-C2 y MOD-D2 no están
-abiertas.
+**MOD-A → MOD-D1 → MOD-B → D-03 → MOD-C1 → MOD-C2 → MOD-D2**, con MOD-B2
+sin fecha. Cada etapa termina con su informe y espera aprobación. MOD-A,
+MOD-D1 y MOD-B están aprobadas. D-03 tiene su diagnóstico entregado y su
+corrección espera aprobación. MOD-B2, MOD-C1, MOD-C2 y MOD-D2 no están
+abiertas, y MOD-C1 no empieza hasta cerrar D-03.
 
 Reglas de todas las etapas (fundador, 2026-12-01 y 2026-12-05):
 
@@ -68,7 +69,9 @@ Aprobada por el fundador el 2026-12-05. Resultado en `informe-mod-d1.md`.
 
 ### MOD-B · Dependencias modulares
 
-Entregada el 2026-12-05, por aprobar. Resultado en `informe-mod-b.md`.
+Aprobada por el fundador el 2026-12-05 sobre el commit `cd6e881`
+(GitHub Actions 47550359166 en verde, 18m04s). Resultado en
+`informe-mod-b.md`.
 
 Al autorizarla, el fundador la limitó a las relaciones entre módulos y al
 estado efectivo: «no se debe aprovechar esta etapa para realizar
@@ -83,6 +86,22 @@ esta tabla listaba antes pasó a MOD-B2.
 | Riesgos | El estado efectivo cambia el comportamiento de empresas con vigencias distintas entre un módulo y su dependencia. Toca permisos: revisor independiente |
 | Pruebas | T2 (relaciones), T4 (vencimiento, renovación, cadena, dependencia nunca contratada, incompatibles, dos activaciones a la vez), T5 (dos empresas con vigencias distintas), T6 y T8 (permisos, servicios, API y rondas con la dependencia vencida), dos procesos reales, grafo objetivo de seis módulos con contratos de prueba, y comprobación por mutación |
 | Aceptación | D-01 corregido y demostrado en activación, vencimiento, renovación y aislamiento. D-02 corregido o documentado. Las cuatro combinaciones de hoy se comportan igual que antes salvo el estado efectivo. Matriz de permisos y línea base sin cambios. Ninguna prueba eliminada ni debilitada. Suite completa en verde en local y en CI |
+| Reversión | Revertir el código. No hay cambio de datos |
+
+### D-03 · Alta simultánea de empresas
+
+Etapa propia, separada de MOD-B2 y de MOD-C1 (fundador, 2026-12-05).
+Diagnóstico entregado en `diagnostico-d-03.md`; **la corrección no se
+empieza sin aprobar el plan**.
+
+| | |
+| --- | --- |
+| Archivos | Según la alternativa aprobada. La recomendada toca `src/platform/tenancy/organizations.ts` y pruebas; ninguna recomendada toca el esquema |
+| Cambios | Que crear varias empresas a la vez no termine en un interbloqueo, sin reintentos que lo tapen |
+| Depende de | MOD-B aprobada |
+| Riesgos | Cambia el aislamiento de la transacción del alta de una empresa |
+| Pruebas | Prueba de concurrencia reproducible contra MySQL real (2, 4, 8 y 16 altas a la vez), que falla con el código de hoy; pruebas existentes del alta sin tocar; la creación simultánea vuelve a las dos pruebas de modularidad |
+| Aceptación | Ninguna alta falla por interbloqueo; ninguna empresa ni ubicación queda a medias; el comportamiento de las ubicaciones no cambia; aislamiento entre empresas intacto; ninguna prueba eliminada ni debilitada; suite completa y CI en verde |
 | Reversión | Revertir el código. No hay cambio de datos |
 
 ### MOD-B2 · Aportaciones al núcleo (sin abrir)
@@ -107,7 +126,7 @@ después de MOD-C1.
 | --- | --- |
 | Archivos | Contratos `warehouse` y `analytics`; `quality/contract.ts`; ajustes y puntos de creación de lo avanzado; matriz, catálogo y manuales; área de producción de sistema (`platform/locations`, `production`); guía inicial; menú, sitio, precios y términos; una migración de expansión |
 | Cambios | Los dos módulos existen y se contratan aparte. Calidad depende solo de Inventario (E-52). Producción opera sin Almacén avanzado (E-54). Ubicaciones de sistema sin nivel (E-55). La migración inserta derechos según la regla aprobada |
-| Depende de | MOD-B; consulta ejecutada y regla de migración aprobada (`migracion.md`). Las integraciones de Almacén avanzado necesitan antes la segunda llave de MOD-B2 |
+| Depende de | MOD-B y D-03 cerrada. Antes de implementar: revisar `consulta-empresas.md`; ejecutar la consulta de solo lectura en el entorno que corresponda antes de desplegar cambios que alteren derechos efectivos; analizar qué empresas podrían quedar con módulos en solo lectura y presentar el resultado sin nombres, correos ni datos innecesarios de clientes; confirmar la estrategia de migración y los derechos que conserva cada empresa (`migracion.md`). No se asignan módulos nuevos automáticamente ni se cambian condiciones comerciales sin aprobación. Las integraciones de Almacén avanzado necesitan antes la segunda llave de MOD-B2 |
 | Riesgos | Una empresa pierde una función; permisos renombrados; trabajo avanzado a medias al quitar el módulo |
 | Pruebas | T3 y T6 con seis módulos; T9; pruebas de migración con datos de la forma que mostró la consulta |
 | Aceptación | Los ocho recorridos completos y el barrido de las 32 combinaciones en verde. Ninguna empresa existente pierde una función: antes y después, mismas filas y mismas operaciones disponibles. Una empresa con Inventario solo no ve ni alcanza nada avanzado ni indicadores. Una con Inventario + Producción produce de principio a fin. Una con Inventario + Compras + Calidad inspecciona lo recibido. Matriz aprobada actualizada |

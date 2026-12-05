@@ -84,7 +84,49 @@ MÓDULOS
   └── quality      dependsOn inventory
 ```
 
-### 2.1 Dependencias obligatorias
+El dibujo de arriba y las tablas 2.1 y 2.2 son el **objetivo**. Lo que ya
+está hecho y lo que falta se separa en 2.0.
+
+### 2.0 Qué está implementado y qué sigue siendo objetivo (al cierre de MOD-B)
+
+**a) Implementado en MOD-B (aprobada el 2026-12-05).** El mecanismo
+completo: `dependsOn`, `integratesWith` y `conflictsWith` en el contrato,
+validados por el registro; estado efectivo; rechazo de incompatibles al
+activar y al asignar plan. Y estas relaciones en los contratos reales de
+los cuatro módulos que existen, fijadas por
+`tests/modularity/contracts.int.test.ts`:
+
+| Módulo | `dependsOn` hoy | `integratesWith` hoy |
+| --- | --- | --- |
+| Inventario | — | Producción |
+| Compras | Inventario | Calidad |
+| Producción | Inventario | Calidad |
+| Calidad | **Producción** (E-52; por él, también Inventario) | Compras |
+
+**b) Objetivo de MOD-C1, sin implementar.**
+
+| Qué | Hoy | Objetivo |
+| --- | --- | --- |
+| Calidad | Depende de Producción | Depende solo de Inventario; integra Producción y Compras de forma opcional |
+| Almacén avanzado | No existe como módulo: sus funciones están dentro de Inventario | Módulo propio que depende de Inventario |
+| Analítica | No existe como módulo: cada módulo tiene su pantalla de indicadores | Módulo propio que depende de Inventario |
+
+El grafo de seis módulos se probó en MOD-B con contratos de prueba, contra
+MySQL real. Esa prueba demuestra que el mecanismo lo soporta; **no
+sustituye el cambio de los contratos reales**. En MOD-C1 se verifican las
+combinaciones nuevas, las integraciones y las condiciones comerciales.
+
+**c) Integraciones opcionales: declaradas, funcionando o pendientes.**
+
+| Entre | Declarada en el contrato | Código de la integración |
+| --- | --- | --- |
+| Inventario + Producción | Sí (MOD-B) | Funciona por un puerto (`MakeToOrder`). Quedan lecturas y una escritura directas (E-31, E-32, E-40) que se retiran en MOD-C2 |
+| Compras + Calidad | Sí, por los dos lados (MOD-B) | La función existe (verificar lo recibido) y Calidad opera sin Compras, pero lee una tabla de Compras directamente (E-45): falta el puerto, MOD-C2 |
+| Producción + Calidad | Solo del lado de Producción (MOD-B); del lado de Calidad sigue siendo dependencia hasta MOD-C1 | La función existe; lecturas directas E-43 y E-44, MOD-C2 |
+| Almacén avanzado + Compras, + Producción, + Calidad | No: el módulo no existe | Las funciones existen dentro de Inventario, detrás de ajustes. Se separan en MOD-C1 |
+| Analítica + cada módulo | No: el módulo no existe | No implementada. MOD-C1 y MOD-C2 |
+
+### 2.1 Dependencias obligatorias (objetivo)
 
 | Módulo | Depende de | Por qué es técnica y no comercial |
 | --- | --- | --- |
@@ -95,9 +137,10 @@ MÓDULOS
 | Producción | Inventario | Consume y produce existencias |
 | Calidad | Inventario | Lo que inspecciona son existencias en inspección |
 
-No queda ninguna dependencia entre módulos opcionales.
+En el objetivo no queda ninguna dependencia entre módulos opcionales. Hoy
+queda una: Calidad depende de Producción, hasta MOD-C1.
 
-### 2.2 Integraciones opcionales
+### 2.2 Integraciones opcionales (objetivo)
 
 Solo corren con los dos módulos activos. Con uno apagado, la función no se
 ofrece y nada falla.

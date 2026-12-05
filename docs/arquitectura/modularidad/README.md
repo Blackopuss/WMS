@@ -7,10 +7,11 @@ comercialmente independientes, dependencias técnicas justificadas,
 integridad de datos y capacidad de crecer sin mantener versiones distintas
 por cliente.
 
-**Estado:** MOD-A y MOD-D1 aprobadas el 2026-12-05. MOD-B (dependencias
-modulares) está entregada y espera la aprobación del fundador: cambió el
-cálculo de derechos, sin tocar esquema, precios, planes ni derechos de
-ninguna empresa. MOD-B2, MOD-C1, MOD-C2 y MOD-D2 no están abiertas.
+**Estado:** MOD-A, MOD-D1 y MOD-B aprobadas el 2026-12-05. Sigue una
+etapa propia para el defecto D-03 (alta simultánea de empresas): su
+diagnóstico está entregado y su corrección espera la aprobación del
+fundador. MOD-C1 no empieza hasta cerrar D-03. MOD-B2, MOD-C1, MOD-C2 y
+MOD-D2 no están abiertas.
 
 ## Documentos
 
@@ -26,6 +27,7 @@ ninguna empresa. MOD-B2, MOD-C1, MOD-C2 y MOD-D2 no están abiertas.
 | [`etapas.md`](etapas.md) | Estrategia de pruebas y criterios de aceptación por etapa |
 | [`informe-mod-d1.md`](informe-mod-d1.md) | Resultado de MOD-D1: pruebas agregadas, resultados, cobertura y riesgos |
 | [`informe-mod-b.md`](informe-mod-b.md) | Resultado de MOD-B: estado efectivo, D-01, D-02, pruebas y riesgos |
+| [`diagnostico-d-03.md`](diagnostico-d-03.md) | Diagnóstico de D-03: causa, evidencia, alternativas y cómo se demostrará la corrección |
 | [`defectos.md`](defectos.md) | Defectos encontrados, con su estado y evidencia |
 
 `../AUDITORIA_MODULARIDAD.md` (2026-12-01) fue el punto de partida. Estos
@@ -37,9 +39,10 @@ documentos la reemplazan.
 | --- | --- | --- |
 | MOD-A | Auditoría y documentación | Aprobada el 2026-12-05 |
 | MOD-D1 | Red de seguridad: pruebas sobre lo que hay hoy | Aprobada el 2026-12-05 ([informe](informe-mod-d1.md)) |
-| MOD-B | Dependencias modulares: relaciones en el contrato y estado efectivo | Entregada, por aprobar ([informe](informe-mod-b.md)) |
+| MOD-B | Dependencias modulares: relaciones en el contrato y estado efectivo | Aprobada el 2026-12-05 ([informe](informe-mod-b.md)) |
+| D-03 | Alta simultánea de empresas sin interbloqueo | Diagnóstico entregado; la corrección espera aprobación ([diagnóstico](diagnostico-d-03.md)) |
 | MOD-B2 | Aportaciones al núcleo, segunda llave, ciclo del núcleo y escrituras cruzadas | Sin abrir |
-| MOD-C1 | Separación comercial de Almacén avanzado y Analítica | Sin abrir; espera la consulta y la regla de migración |
+| MOD-C1 | Separación comercial de Almacén avanzado y Analítica; Calidad pasa a depender solo de Inventario | Sin abrir; espera el cierre de D-03, la consulta y la regla de migración |
 | MOD-C2 | Separación física | Sin abrir |
 | MOD-D2 | Validación final | Sin abrir |
 
