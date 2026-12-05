@@ -6,6 +6,15 @@ su commit en `pruebas` y su ADR cuando tiene. El detalle de cada paso está en
 anteriores); la arquitectura, en `docs/arquitectura/`. Se agrega una línea al
 cerrar cada paso.
 
+## 2026-12-05
+
+- **MOD-A** Arquitectura modular, solo documentación (rama `Reacomodo`, por
+  aprobar): ADR 0109 y `docs/arquitectura/modularidad/` con el mapa de
+  dependencias, la matriz de responsabilidades, la clasificación de
+  archivos, las excepciones actuales, la estrategia de migración, la
+  consulta de solo lectura para el fundador y los criterios por etapa.
+  Sin cambios de código, esquema ni derechos.
+
 ## 2026-12-01
 
 - **WMS-113** `overrides` de `cross-spawn` a 7.1.2 por el aviso

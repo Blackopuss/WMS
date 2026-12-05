@@ -1,5 +1,8 @@
 # Auditoría de modularidad
 
+> Reemplazada el 2026-12-05 por `docs/arquitectura/modularidad/` y el ADR 0109
+> (MOD-A). Las letras MOD-A a MOD-E de la sección 7 ya no son las vigentes.
+
 Fecha: 2026-12-01. Commit revisado: `2e9ab9c` (rama `pruebas`, igual a `main`).
 
 Pregunta del fundador: ¿el código es realmente modular, de modo que cada empresa pague solo por los módulos que usa?

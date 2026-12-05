@@ -1,0 +1,104 @@
+# Reorganización modular
+
+MOD-A · 2026-12-05 · Rama `Reacomodo` · ADR 0109
+
+Objetivo del fundador: un único WMS SaaS multiempresa, con módulos
+comercialmente independientes, dependencias técnicas justificadas,
+integridad de datos y capacidad de crecer sin mantener versiones distintas
+por cliente.
+
+**Estado:** MOD-A (solo documentación) espera la aprobación del fundador.
+No se ha cambiado código, esquema ni derechos de ninguna empresa. MOD-D1,
+MOD-B y MOD-C no están abiertos.
+
+## Documentos
+
+| Documento | Qué responde |
+| --- | --- |
+| [`../../adr/0109-arquitectura-modular.md`](../../adr/0109-arquitectura-modular.md) | La decisión: niveles, tipos de dependencia, reglas |
+| [`dependencias.md`](dependencias.md) | Mapa actual y mapa definitivo, integraciones opcionales, combinaciones, dependencias ocultas, comprobación ejecutada |
+| [`responsabilidades.md`](responsabilidades.md) | De quién es cada cosa; frontera entre Inventario y Calidad en la verificación |
+| [`clasificacion-de-archivos.md`](clasificacion-de-archivos.md) | Cada área del núcleo y cada archivo de Inventario, con su destino |
+| [`excepciones.md`](excepciones.md) | Lo que hoy rompe las reglas, con evidencia y etapa en que se corrige |
+| [`migracion.md`](migracion.md) | Cómo se migra sin que nadie pierda nada |
+| [`consulta-empresas.md`](consulta-empresas.md) | Consulta de solo lectura que ejecuta el fundador, y sus campos |
+| [`etapas.md`](etapas.md) | Estrategia de pruebas y criterios de aceptación por etapa |
+
+`../AUDITORIA_MODULARIDAD.md` (2026-12-01) fue el punto de partida. Estos
+documentos la reemplazan.
+
+## Etapas
+
+| Etapa | Qué | Estado |
+| --- | --- | --- |
+| MOD-A | Auditoría y documentación | Por aprobar |
+| MOD-D1 | Red de seguridad: pruebas sobre lo que hay hoy | Sin abrir |
+| MOD-B | Sistema de dependencias | Sin abrir |
+| MOD-C1 | Separación comercial de Almacén avanzado y Analítica | Sin abrir; espera la consulta y la regla de migración |
+| MOD-C2 | Separación física | Sin abrir |
+| MOD-D2 | Validación final | Sin abrir |
+
+Estas letras reemplazan a las de la propuesta del 2026-12-01, donde MOD-A
+eran las relaciones opcionales, MOD-B las pruebas, MOD-C la interfaz de
+Inventario, MOD-D la carpeta de integraciones y MOD-E «Almacén avanzado».
+Todo aquello está contenido en las etapas de arriba.
+
+## Decisiones del fundador
+
+2026-12-05:
+
+1. Inventario opera con el almacén principal y «General». Los productos son
+   de Inventario.
+2. Almacén avanzado: jerarquías, varios almacenes, pasillos, racks,
+   capacidad, acomodo, tarimas, olas, surtido avanzado, cross-docking y
+   reposición.
+3. Analítica independiente; consume indicadores aportados por los módulos
+   operativos, sin consultar sus tablas.
+4. Equipos y operaciones básicas, en Inventario. Los conteos básicos
+   funcionan sin Almacén avanzado.
+5. Calidad depende solo de Inventario; Producción y Compras son
+   integraciones opcionales.
+6. Producción no exige Almacén avanzado: área de producción de sistema.
+7. La verificación operativa básica pasa a Inventario, con la frontera de
+   `responsabilidades.md`, sección 3. Inventario no absorbe Calidad.
+8. Empresas existentes: investigar primero; no retirar funciones ni cambiar
+   derechos sin una estrategia de migración aprobada.
+9. La suite existente se conserva; ninguna prueba se elimina ni se
+   debilita.
+10. La consulta al servidor la revisa y la ejecuta el fundador. No se piden
+    credenciales ni se toca el servidor.
+11. Orden: MOD-A → MOD-D1 → MOD-B → MOD-C → MOD-D2, con aprobación entre
+    etapas.
+
+Siguen vigentes las del 2026-12-01: no mover archivos sin pruebas de
+regresión, no tocar el núcleo de movimientos y existencias, no cambiar el
+esquema sin aprobación, una prueba no pasa solo por responder 200, sin mocks
+en integraciones reales, cada etapa con su informe, y detenerse a consultar
+si cambia el alcance.
+
+## Decisiones abiertas
+
+Ninguna bloquea MOD-D1.
+
+| # | Tema | Propuesta | Hace falta antes de |
+| --- | --- | --- | --- |
+| 1 | Regla de asignación de los módulos nuevos a las empresas existentes | Derecho adquirido (`migracion.md`, sección 3) | MOD-C1 |
+| 2 | Empaque: ¿base o Almacén avanzado? | Almacén avanzado, como el 2026-12-01 | MOD-C1 |
+| 3 | Resumen del día de Inicio: ¿Inventario o Analítica? | Inventario | MOD-C1 |
+| 4 | «Compras por proveedor»: ¿Compras o Analítica? | Compras | MOD-C1 |
+| 5 | Sin Calidad, ¿la verificación básica se extiende a lo recibido y lo devuelto? Hoy solo cubre lo producido | No en esta reorganización: sería una función nueva | Después de MOD-C2 |
+| 6 | Precio y nombre comercial de los dos módulos nuevos; paquetes | Del fundador | MOD-C1 |
+| 7 | Nombres finales de los permisos `warehouse.*` y `analytics.*` | Se proponen en el ADR de MOD-C1, con la matriz | MOD-C1 |
+
+## Cómo se midió
+
+- Importaciones: un script recorrió `src/` y contó qué nombres usa cada
+  área de las demás.
+- Tablas: otro buscó llamadas de Prisma y `lockRows` por modelo y las
+  comparó con el área de cada tabla en `scripts/data-model.mjs`.
+- Ejecución: 209 pruebas existentes y un recorrido temporal con solo
+  Inventario y solo «General», contra MySQL 9.4 local
+  (`dependencias.md`, sección 5).
+
+Los scripts de medición y el recorrido fueron temporales y no están en el
+repositorio. En MOD-D1 se convierten en pruebas permanentes.

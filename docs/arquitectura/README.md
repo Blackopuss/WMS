@@ -18,6 +18,7 @@ decisiones, en `docs/adr/`.
 | [modulos/automations.md](modulos/automations.md) | Automatizaciones: reglas «cuando pasa algo, si…, hacer esto» por empresa, ejecutadas por el worker a nombre de una persona (WMS-64) |
 | [modulos/custom-fields.md](modulos/custom-fields.md) | Campos personalizados de productos, ubicaciones y proveedores: definir, validar y guardar valores (WMS-58) |
 | [agregar-un-modulo.md](agregar-un-modulo.md) | Paso a paso para agregar un módulo nuevo |
+| [modularidad/](modularidad/README.md) | Reorganización modular (MOD-A, ADR 0109, por aprobar): arquitectura objetivo, dependencias, responsabilidades, clasificación de archivos, excepciones, migración y etapas |
 | [`CHANGELOG.md`](../../CHANGELOG.md) | Registro de cambios por paso cerrado |
 
 ## Piezas
