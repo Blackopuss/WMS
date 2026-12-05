@@ -62,7 +62,7 @@ En local, Node 24 y MySQL 9.4.
 | `npm run lint:boundaries` | Todos los casos pasan |
 | `npm run format:check` | Sin diferencias |
 | `npm run build` | Compila |
-| CI en GitHub | CI solo corre sola en `pruebas`. Se lanzó a mano sobre `Reacomodo` después de subir; su resultado se anota aquí al terminar |
+| CI en GitHub | En verde. CI solo corre sola en `pruebas`, así que se lanzó a mano sobre `Reacomodo` (commit `4e46d48`, corrida 47497331249): tipos, lint, límites, formato, pruebas, compilación y auditoría de dependencias, 25 min 28 s de un máximo de 30 |
 
 Comprobación de que las pruebas detectan fallas (se alteró a propósito y
 se restauró):
@@ -153,7 +153,7 @@ No cubierto en esta etapa:
 | El barrido de servicios llama a cada función con datos vacíos | Un servicio que validara lo recibido antes de revisar el módulo no contaría como protegido | Las listas exhaustivas por módulo siguen en las pruebas `module-guard` existentes |
 | D-01 sigue vivo | Una empresa con vigencias distintas por módulo puede quedar con un módulo activo sin su dependencia | Lo corrige MOD-B. La consulta de solo lectura dirá si alguna empresa está en ese caso |
 | Caché de derechos entre procesos (E-58) | Quitar un módulo tarda hasta 15 s en el otro proceso. No se probó: necesita la app y el worker levantados | MOD-D2 |
-| La suite tarda más | 39 s más sobre 26 min | Aceptable; se vigila el límite de 30 minutos de CI |
+| La suite tarda más | 39 s más. En CI la corrida completa tomó 25 min 28 s y el límite es de 30 | Queda poco margen: si MOD-B o MOD-C suman pruebas, hay que subir `timeout-minutes` de CI o partir la corrida, con aprobación |
 | Tres excepciones futuras no son visibles todavía | E-05 y partes de E-02 y E-04 aparecerán al mover el catálogo a Inventario | Están descritas en `excepciones.md` |
 | Las pruebas nuevas fallan ante cambios normales | Una ruta nueva sin dueño, o una baja en la línea base | Explicado en `AGENTS.md` |
 
