@@ -7,6 +7,7 @@ export {
   DEFAULT_COMPANY_REQUESTS_PER_MINUTE,
   DEFAULT_KEY_REQUESTS_PER_MINUTE,
   capabilitiesOf,
+  capabilityIsContracted,
   isApiCapability,
   permissionsOfCapabilities,
 } from "./capabilities";

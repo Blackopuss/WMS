@@ -182,6 +182,7 @@ describe("cache", () => {
 
   it("a cached right that starts later begins on time", async () => {
     const company = await newCompany();
+    await grant(company, "inventory");
     await grant(company, "purchasing", { from: 5000 });
     expect((await getEntitlements(company)).hasModule("purchasing")).toBe(
       false,
@@ -201,6 +202,7 @@ describe("cache", () => {
 
   it("removing a right takes effect after invalidating", async () => {
     const company = await newCompany();
+    await grant(company, "inventory");
     const row = await grant(company, "purchasing");
     expect((await getEntitlements(company)).hasModule("purchasing")).toBe(true);
     await forOrganization(company).entitlement.delete({

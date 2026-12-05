@@ -21,6 +21,16 @@ Qué vigila la prueba y qué no:
 - **No ve** las lecturas por relación (un `where` o `include` que cruza a
   la tabla de otro módulo sin nombrar su modelo). Solo detecta llamadas
   directas al modelo y `lockRows`.
+- **Desde MOD-B vigila además** que un módulo solo toque tablas de otro
+  cuando los dos declaran una relación (`dependsOn` o `integratesWith`).
+  Los dos acoplamientos sin relación declarada que quedan son E-41 y E-42
+  (`COUPLINGS_WITHOUT_DECLARED_RELATION`). Declarar una integración **no**
+  quita una lectura de la lista de excepciones: una integración se usa por
+  interfaz pública o por registro, no leyendo tablas.
+- **«B2»** en la columna de etapa: lo que `etapas.md` ponía en MOD-B y el
+  fundador dejó fuera al autorizarla (2026-12-05: MOD-B es solo
+  dependencias y estado efectivo, sin refactorizaciones generales). Queda
+  para la subetapa MOD-B2, sin abrir.
 - E-44 (Calidad lee reportes de producción) hoy está cubierta por
   `dependsOn: production`; pasará a la lista en MOD-C1.
 
@@ -34,12 +44,12 @@ Regla: el núcleo no lee, bloquea ni escribe tablas de un módulo.
 
 | # | Archivo del núcleo | Tablas | Para qué | Solución | Etapa |
 | --- | --- | --- | --- | --- | --- |
-| E-01 | `platform/locations/facilities.ts` | `stock_balance`, `stock_reservation`, `warehouse_task`, `pick_wave`, `outbound_order`, `shipment`, `container`, `stock_count`, `facility_transfer`, `incident`, `equipment`, `purchase_order`, `purchase_request`, `production_order`, `production_request`, `quality_inspection` | Qué impide archivar un almacén (`refuseWhatStaysOpen`) y la etiqueta «Tiene existencias» | Cada módulo aporta lo que sigue abierto en un almacén | B |
-| E-02 | `platform/locations/hierarchy.ts` | `stock_balance`, `container`, `stock_count`, `production_order`, `production_request`, `product`, `product_category` | Qué impide archivar, mover o cambiar el uso de una ubicación; restricciones | Aportación; el archivo pasa a Almacén avanzado | B y C2 |
-| E-03 | `platform/catalog/products.ts` | `stock_balance`, `stock_movement_line`, `stock_reservation`, `warehouse_task`, `stock_count_line`, `exit_import_row`, `purchase_order_line`, `purchase_receipt_line` | Qué impide archivar un producto o cambiar su control | El catálogo pasa a Inventario; lo de Compras, por aportación | B y C2 |
-| E-04 | `platform/billing/company-insights.ts` | `outbound_order`, `stock_movement`, `production_order`, `purchase_order`, `facility` | Cifras de uso en la consola | Aportación de cada módulo | B |
-| E-05 | `platform/automations/rules.ts` | `product_category` | Opciones de una condición | Aportación del catálogo | B |
-| E-06 | `modules/registry/demo.ts` | `warehouse_task` | Carga de la demostración | Leer por el servicio de Inventario | B |
+| E-01 | `platform/locations/facilities.ts` | `stock_balance`, `stock_reservation`, `warehouse_task`, `pick_wave`, `outbound_order`, `shipment`, `container`, `stock_count`, `facility_transfer`, `incident`, `equipment`, `purchase_order`, `purchase_request`, `production_order`, `production_request`, `quality_inspection` | Qué impide archivar un almacén (`refuseWhatStaysOpen`) y la etiqueta «Tiene existencias» | Cada módulo aporta lo que sigue abierto en un almacén | B2 |
+| E-02 | `platform/locations/hierarchy.ts` | `stock_balance`, `container`, `stock_count`, `production_order`, `production_request`, `product`, `product_category` | Qué impide archivar, mover o cambiar el uso de una ubicación; restricciones | Aportación; el archivo pasa a Almacén avanzado | B (declarada) y C2 |
+| E-03 | `platform/catalog/products.ts` | `stock_balance`, `stock_movement_line`, `stock_reservation`, `warehouse_task`, `stock_count_line`, `exit_import_row`, `purchase_order_line`, `purchase_receipt_line` | Qué impide archivar un producto o cambiar su control | El catálogo pasa a Inventario; lo de Compras, por aportación | B (declarada) y C2 |
+| E-04 | `platform/billing/company-insights.ts` | `outbound_order`, `stock_movement`, `production_order`, `purchase_order`, `facility` | Cifras de uso en la consola | Aportación de cada módulo | B2 |
+| E-05 | `platform/automations/rules.ts` | `product_category` | Opciones de una condición | Aportación del catálogo | B2 |
+| E-06 | `modules/registry/demo.ts` | `warehouse_task` | Carga de la demostración | Leer por el servicio de Inventario | B2 |
 
 ## 2. El núcleo nombra módulos
 
@@ -47,15 +57,15 @@ Regla: agregar un módulo no toca el núcleo.
 
 | # | Dónde | Qué nombra | Solución | Etapa |
 | --- | --- | --- | --- | --- |
-| E-10 | `platform/authorization/catalog.ts` | 122 permisos de módulos (de 154), sus roles y `ROLE_MODULE` | Cada módulo declara sus permisos y roles | B |
-| E-11 | `platform/authorization/policy.ts` | Permisos de módulos en las excepciones de terminal | El permiso declara si se conserva en terminal | B |
-| E-12 | `platform/files/purposes.ts` | 16 permisos de los cuatro módulos | Cada módulo declara sus propósitos | B |
-| E-13 | `platform/api/capabilities.ts`, `platform/api/http.ts` | 10 permisos de Inventario y Compras; `http.ts` pregunta por `inventory.cost.read` | Cada módulo declara sus capacidades | B |
+| E-10 | `platform/authorization/catalog.ts` | 122 permisos de módulos (de 154), sus roles y `ROLE_MODULE` | Cada módulo declara sus permisos y roles | B2 |
+| E-11 | `platform/authorization/policy.ts` | Permisos de módulos en las excepciones de terminal | El permiso declara si se conserva en terminal | B2 |
+| E-12 | `platform/files/purposes.ts` | 16 permisos de los cuatro módulos | Cada módulo declara sus propósitos | B2 |
+| E-13 | `platform/api/capabilities.ts`, `platform/api/http.ts` | 10 permisos de Inventario y Compras; `http.ts` pregunta por `inventory.cost.read` | Cada módulo declara sus capacidades | B2 |
 | E-14 | `platform/contacts/suppliers.ts` | `purchasing.supplier.*` | Pasa a Compras | C2 |
 | E-15 | `platform/catalog/*` | `inventory.product.*`, `inventory.presentation.*` | Pasa a Inventario | C2 |
 | E-16 | `platform/locations/*` (`facilities.ts`, `hierarchy.ts`, `locations.ts`, `custom-values.ts`) | `inventory.location.*`, `inventory.facility.reactivate` | La parte de jerarquía pasa a Almacén avanzado | C2 |
-| E-17 | `platform/custom-fields` | Un permiso de lectura por entidad (`inventory.product.read`, `inventory.location.read`, `purchasing.supplier.read`) | Cada entidad la declara su módulo | B |
-| E-18 | `components/app-shell/nav.ts` | Ids de módulo fijos y su lista repetida | Cada módulo aporta sus secciones | B |
+| E-17 | `platform/custom-fields` | Un permiso de lectura por entidad (`inventory.product.read`, `inventory.location.read`, `purchasing.supplier.read`) | Cada entidad la declara su módulo | B2 |
+| E-18 | `components/app-shell/nav.ts` | Ids de módulo fijos y su lista repetida | Cada módulo aporta sus secciones | B2 |
 | E-19 | `evidence_photo` | Una columna por dueño de foto | Se queda: cambiarlo es un cambio de esquema sin beneficio (sección 6) | — |
 
 ## 3. Ciclos dentro del núcleo
@@ -64,10 +74,10 @@ Regla: las áreas del núcleo no se importan en círculo.
 
 | # | Ciclo | Causa | Solución | Etapa |
 | --- | --- | --- | --- | --- |
-| E-20 | `billing` ↔ `locations`, `billing` ↔ `settings`, y `catalog`, `custom-fields` → `billing` | El guard de módulos vive en `billing` | Contrato, registro y guard salen a un área propia | B |
-| E-21 | `auth` ↔ `notifications`, `authorization` ↔ `notifications` | `notify` necesita permisos y los cambios de equipo y de sesión avisan | Se documenta; hoy ninguna usa a la otra al cargar. Se revisa en B si se puede cortar con un puerto | B |
+| E-20 | `billing` ↔ `locations`, `billing` ↔ `settings`, y `catalog`, `custom-fields` → `billing` | El guard de módulos vive en `billing` | Contrato, registro y guard salen a un área propia | B2 |
+| E-21 | `auth` ↔ `notifications`, `authorization` ↔ `notifications` | `notify` necesita permisos y los cambios de equipo y de sesión avisan | Se documenta; hoy ninguna usa a la otra al cargar. Se revisa en B si se puede cortar con un puerto | B2 |
 | E-22 | `auth` ↔ `terminals` | La sesión de PIN es una sesión de Better Auth | Se queda (sección 6) | — |
-| E-23 | Componente de diez áreas: `auth`, `authorization`, `billing`, `custom-fields`, `locations`, `notifications`, `settings`, `staff`, `tenancy`, `terminals` | La suma de E-20 a E-22 más `tenancy` → `locations` (`ensureDefaultLocation`) | Baja a cuatro o cinco áreas al resolver E-20 | B |
+| E-23 | Componente de diez áreas: `auth`, `authorization`, `billing`, `custom-fields`, `locations`, `notifications`, `settings`, `staff`, `tenancy`, `terminals` | La suma de E-20 a E-22 más `tenancy` → `locations` (`ensureDefaultLocation`) | Baja a cuatro o cinco áreas al resolver E-20 | B2 |
 
 ## 4. Módulos que tocan tablas de otro módulo
 
@@ -88,7 +98,7 @@ Regla: un módulo lee tablas de otro solo si lo declaró (`dependsOn` o
 
 | # | Quién | Tablas | Dónde | Solución | Etapa |
 | --- | --- | --- | --- | --- | --- |
-| E-40 | Inventario | `production_order_line`, `production_report_line`, `production_request` | `issue.ts`, `tasks.ts`, `production-batch.ts`, `outbound-waits.ts` | Declarar `integratesWith: production` y mover a integraciones | B y C2 |
+| E-40 | Inventario | `production_order_line`, `production_report_line`, `production_request` | `issue.ts`, `tasks.ts`, `production-batch.ts`, `outbound-waits.ts` | `integratesWith: production` ya está declarado (MOD-B); falta mover el código a integraciones | B (declarada) y C2 |
 | E-41 | Inventario | `purchase_receipt`, `purchase_order` | `labels.ts`, `traceability.ts` | Compras aporta sus etiquetas y su rastro | C2 |
 | E-42 | Inventario | `quality_inspection` | `customer-returns.ts`, `production-batch.ts` | Deja de ser cruce: la verificación pasa a Inventario | C2 |
 | E-43 | Producción | `quality_inspection`, `quality_inspection_result` | `close.ts`, `recipes.ts`, `reports.ts` | Leer por la interfaz de Inventario | C2 |
@@ -100,17 +110,17 @@ Regla: un módulo lee tablas de otro solo si lo declaró (`dependsOn` o
 
 | # | Qué | Evidencia | Solución | Etapa |
 | --- | --- | --- | --- | --- |
-| E-50 | El estado de un módulo no mira sus dependencias | `entitlements.ts` calcula cada fila por separado; las dependencias solo se validan en `modules.ts` y `provisioning.ts` | Estado efectivo | B |
-| E-51 | El dueño de un permiso se decide dos veces | `guard.ts` por prefijo y `registry.ts` por contrato | Una sola función | B |
+| E-50 | ~~El estado de un módulo no mira sus dependencias~~ **Resuelta en MOD-B (2026-12-05)** | `entitlements.ts` calcula ahora el estado efectivo con el grafo que declara el registro (`module-relations.ts`); un proceso sin grafo declarado no evalúa derechos | Estado efectivo | B (hecho) |
+| E-51 | El dueño de un permiso se decide dos veces | `guard.ts` por prefijo y `registry.ts` por contrato. Desde MOD-B, `platform/api/capabilities.ts` (`capabilityIsContracted`) usa la misma regla de prefijo para saber de qué módulo es una capacidad | Una sola función | B2 |
 | E-52 | Calidad `dependsOn: production` | `quality/contract.ts`; 7 nombres importados de Producción | `dependsOn: inventory` e integración | C1 |
 | E-53 | Código de un módulo sirve a empresas que no lo contrataron | `quality/inspections.ts` atiende a Producción sin Calidad con `production.output.verify` | Verificación básica en Inventario | C2 |
 | E-54 | Producción exige una ubicación de jerarquía | `areaOf` en `production/orders.ts` pide uso «Producción»; «General» no cambia de uso | Área de producción de sistema | C1 |
 | E-55 | Una ubicación de sistema depende de niveles | «Preparación» nace con `levelId`; toda empresa nace con tres niveles | Las de sistema nuevas, sin nivel | C1 |
 | E-56 | La interfaz de Inventario mezcla pantallas y motor | `inventory/index.ts` exporta 698 nombres | Dos entradas y regla de ESLint | C2 |
 | E-57 | La regla que prohíbe el cliente sin empresa cubre solo módulos y seis áreas del núcleo | `eslint.config.mjs`, bloque `tenantData`; faltan `approvals`, `processes`, `notifications`, `settings`, `entitlements`, que hoy no lo usan | Hecho en MOD-D1 sin tocar ESLint: la prueba fija las 14 áreas del núcleo que hoy usan el cliente sin empresa y falla si aparece otra | D1 |
-| E-58 | Quitar un módulo tarda hasta 15 s en el otro proceso | `ENTITLEMENT_CACHE_MS`; la invalidación es por proceso | Se documenta. Una prueba entre dos procesos necesita la app y el worker levantados: va con las pruebas de navegador de MOD-D2 | D2 |
+| E-58 | Quitar un módulo tarda hasta 15 s en el otro proceso | `ENTITLEMENT_CACHE_MS`; la invalidación es por proceso. Los vencimientos por fecha no dependen de la caché: se evalúan en cada lectura. Comprobado con dos procesos reales en `tests/modularity/processes.int.test.ts` (MOD-B) | Se documenta; no se corrige | Permanente mientras no haya un canal entre procesos |
 | E-59 | Pruebas de pantallas solo con todos los módulos | `verify:ui`, `verify:a11y` y la cuenta demo | Matriz de combinaciones | D1 y D2 |
-| E-60 | Dos caminos para cancelar tareas de surtido a producción | `production/orders.ts` y `cancelLockedTasks` | Igual que E-30 | B |
+| E-60 | Dos caminos para cancelar tareas de surtido a producción | `production/orders.ts` y `cancelLockedTasks` | Igual que E-30 | B2 |
 
 ## 6. Excepciones permanentes y justificadas
 

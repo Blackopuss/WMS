@@ -13,6 +13,17 @@ cuánto de cada límite está usando. Solo depende de la base, así que cualquie
 | Derechos | `entitlements.ts` | `getEntitlements` (con caché corta), `getFreshEntitlements` (para decidir), `invalidateEntitlements` (llamarla tras escribir `entitlement`), `readLimit(tx, …)` dentro de una transacción; `readModuleStates(cliente, empresa)`: módulos activos y en solo lectura con el cliente del llamador (WMS-59, para los roles ligados a un módulo) |
 | Cupos | `quota.ts` | `consumeQuota`, `releaseQuota` (altas y archivos), `reserveQuota` → `confirmReservation` / `releaseReservation` (importaciones), `ensureQuotaRows` (al dar de alta el plan), `getQuotaUsage` |
 
+**Estado efectivo (MOD-B, ADR 0109):** un módulo está «activo» solo si su
+derecho está vigente y también lo están todos los módulos de los que
+depende, directos o no; si falta alguno queda en «solo lectura» y
+`waitingFor(módulo)` dice cuáles. El cálculo es `effectiveModuleStates`
+(`module-relations.ts`, puro) y lo aplican `getEntitlements`,
+`getFreshEntitlements` y `readModuleStates`. Las dependencias las declara
+el registro de módulos con `declareModuleDependencies` al cargarse; un
+proceso que evalúa derechos sin haberlas declarado falla con
+`ModuleDependenciesNotDeclaredError`. Un proceso nuevo (script, tarea)
+que use servicios de módulos importa `@/modules/registry` al arrancar.
+
 Nunca se cuentan filas para decidir si algo cabe: decide el contador, dentro
 de la transacción del alta.
 

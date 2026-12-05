@@ -209,7 +209,7 @@ describe("rights the code does not know", () => {
   });
 });
 
-describe("known defects, recorded and not corrected in MOD-D1", () => {
+describe("a dependency that ended (D-01, corrected in MOD-B)", () => {
   let organizationId = "";
   const later = () => Date.now() + 3 * 24 * 60 * 60 * 1000;
 
@@ -237,18 +237,15 @@ describe("known defects, recorded and not corrected in MOD-D1", () => {
     }
   });
 
-  it.fails(
-    "D-01 (E-50): a module whose dependency ended stops being active",
-    async () => {
-      expect(organizationId).not.toBe("");
-      const restore = setEntitlementClock(later);
-      try {
-        invalidateEntitlements();
-        const state = await stateOf(organizationId, "quality");
-        expect(state).toBe("read_only");
-      } finally {
-        restore();
-      }
-    },
-  );
+  it("D-01 (E-50): a module whose dependency ended stops being active", async () => {
+    expect(organizationId).not.toBe("");
+    const restore = setEntitlementClock(later);
+    try {
+      invalidateEntitlements();
+      const state = await stateOf(organizationId, "quality");
+      expect(state).toBe("read_only");
+    } finally {
+      restore();
+    }
+  });
 });

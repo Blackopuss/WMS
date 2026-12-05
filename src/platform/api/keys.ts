@@ -27,6 +27,7 @@ import {
   DEFAULT_COMPANY_REQUESTS_PER_MINUTE,
   DEFAULT_KEY_REQUESTS_PER_MINUTE,
   capabilitiesOf,
+  capabilityIsContracted,
   permissionsOfCapabilities,
   type ApiCapability,
 } from "./capabilities";
@@ -179,6 +180,23 @@ export async function createApiKey(
       reason: "invalid",
       fieldErrors: {
         capabilities: `No puedes dar «${missing[0]?.label}»: tú no tienes ese permiso.`,
+      },
+    };
+  }
+  const entitlements = await getEntitlements(organizationId);
+  const notContracted = API_CAPABILITIES.filter(
+    (each) =>
+      data.capabilities.includes(each.key) &&
+      !capabilityIsContracted(each.permissions, (moduleId) =>
+        entitlements.moduleState(moduleId),
+      ),
+  );
+  if (notContracted.length > 0) {
+    return {
+      ok: false,
+      reason: "invalid",
+      fieldErrors: {
+        capabilities: `No puedes dar «${notContracted[0]?.label}»: tu empresa no tiene ese módulo.`,
       },
     };
   }

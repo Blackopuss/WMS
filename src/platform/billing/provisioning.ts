@@ -222,6 +222,14 @@ async function checkProvision(
         `${contract.name} necesita ${missing.map((m) => m.name).join(" y ")}.`,
       );
     }
+    const conflicting = registry
+      .conflictsOf(id)
+      .filter((other) => modules.includes(other.id));
+    if (conflicting.length > 0) {
+      return moduleError(
+        `${contract.name} no se puede contratar junto con ${conflicting.map((m) => m.name).join(" y ")}.`,
+      );
+    }
   }
   if (!modules.includes(registry.base.id)) {
     return moduleError(
@@ -232,7 +240,7 @@ async function checkProvision(
   // CMP-17: taking a module away while it has work halfway is warned
   // first; the data stays readable (read-only) either way.
   if (options.openWork && !options.acceptOpenWork) {
-    const active = (await getFreshEntitlements(organizationId)).modules;
+    const active = (await getFreshEntitlements(organizationId)).grantedModules;
     const openWork: { module: string; lines: string[] }[] = [];
     for (const id of active) {
       if (modules.includes(id) || !registry.has(id)) continue;

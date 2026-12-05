@@ -13,6 +13,7 @@ export const inventoryModule = defineModule({
   availability: "available",
   required: true,
   dependsOn: [],
+  integratesWith: ["production"],
   uses: ["catalog"],
   permissions: PERMISSIONS.filter((permission) =>
     permission.startsWith("inventory."),

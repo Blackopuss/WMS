@@ -412,7 +412,7 @@ export async function getCompanyPlan(
     ownerEmail: seesContact ? row.owner.email : null,
     createdAt: row.createdAt,
     isDemo: row.isDemo,
-    modules: [...entitlements.modules],
+    modules: [...entitlements.grantedModules],
     productLimit: entitlements.limit("active_products"),
     productsUsed: products.used + products.reserved,
     users: entitlements.limit("users"),

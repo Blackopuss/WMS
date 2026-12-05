@@ -1,5 +1,6 @@
 import "server-only";
 
+import { moduleDependencies } from "@/platform/entitlements";
 import { db } from "@/server";
 
 /**
@@ -22,22 +23,30 @@ export type ScheduledRound = {
   run(organizationId: string): Promise<unknown>;
 };
 
-/** Companies with the module granted now (the round checks the rest). */
 export async function organizationsWithModule(
   moduleId: string,
   now: Date = new Date(),
 ): Promise<string[]> {
+  const needed = [moduleId, ...(moduleDependencies().get(moduleId) ?? [])];
   const rows = await db.entitlement.findMany({
     where: {
       kind: "MODULE",
-      key: moduleId,
+      key: { in: needed },
       validFrom: { lte: now },
       OR: [{ validUntil: null }, { validUntil: { gt: now } }],
     },
-    select: { organizationId: true },
+    select: { organizationId: true, key: true },
     orderBy: { organizationId: "asc" },
   });
-  return rows.map((row) => row.organizationId);
+  const granted = new Map<string, Set<string>>();
+  for (const row of rows) {
+    const keys = granted.get(row.organizationId) ?? new Set<string>();
+    keys.add(row.key);
+    granted.set(row.organizationId, keys);
+  }
+  return [...granted]
+    .filter(([, keys]) => needed.every((key) => keys.has(key)))
+    .map(([organizationId]) => organizationId);
 }
 
 /**

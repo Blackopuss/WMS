@@ -100,6 +100,9 @@ function Quota({
 function moduleNote(module: PlanModule): string {
   if (module.state === "unavailable") return "Próximamente.";
   if (module.state === "available") return "No incluido en tu plan.";
+  if (module.state === "read_only" && module.waitingFor.length > 0) {
+    return `Solo lectura mientras ${module.waitingFor.join(" y ")} no ${module.waitingFor.length === 1 ? "esté vigente" : "estén vigentes"}: puedes consultar y exportar su información.`;
+  }
   if (module.state === "read_only") {
     return "Solo lectura: puedes consultar y exportar su información.";
   }

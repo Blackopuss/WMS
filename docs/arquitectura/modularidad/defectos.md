@@ -1,16 +1,26 @@
 # Defectos y observaciones registrados
 
-MOD-D1 · 2026-12-05 · ADR 0109. Lo que las pruebas de MOD-D1 encontraron.
-**Nada de esto se corrigió en MOD-D1** (condición del fundador: registrar
-cada defecto, sin corregirlo en silencio). Cada uno dice dónde quedó
-registrado y en qué etapa se propone corregir.
+MOD-D1 y MOD-B · 2026-12-05 · ADR 0109. Lo que las pruebas encontraron y
+qué pasó con cada cosa. MOD-D1 registró los defectos sin corregirlos
+(condición del fundador). MOD-B corrigió los dos, con la evidencia de
+abajo. Un defecto no sale de esta tabla: cambia de estado.
 
 ## Defectos
 
-| # | Gravedad | Defecto | Cómo se reproduce | Dónde quedó registrado | Etapa propuesta |
-| --- | --- | --- | --- | --- | --- |
-| D-01 | Media | Un módulo sigue «activo» cuando el módulo del que depende ya venció. Las dependencias solo se validan al activar, quitar o asignar un plan; el estado de cada módulo se calcula por separado (E-50) | Empresa con Inventario; se activa Producción con vigencia hasta mañana y Calidad sin fecha de fin. Pasada la fecha, Producción queda en solo lectura y Calidad sigue activa | `tests/modularity/lifecycle.int.test.ts`, como falla esperada (`it.fails`): el día que se corrija, esa prueba avisa y se le quita la marca | MOD-B (estado efectivo) |
-| D-02 | Baja | Se puede crear una llave de la API con capacidades de un módulo que la empresa no tiene, incluso en una empresa sin plan. La llave no lee nada de ese módulo: sus rutas responden 404 | `createApiKey` con `purchase_orders.read` en una empresa con solo Inventario | `tests/modularity/api.int.test.ts` lo ejerce y comprueba el 404. No hay fuga de datos | MOD-B (capacidades declaradas por cada módulo y filtradas por derecho) |
+| # | Gravedad | Defecto | Estado | Evidencia |
+| --- | --- | --- | --- | --- |
+| D-01 | Media | Un módulo seguía «activo» cuando el módulo del que depende ya había vencido. Las dependencias solo se validaban al activar, quitar o asignar un plan (E-50) | **Corregido en MOD-B** | El estado se calcula en cada lectura con las dependencias declaradas (`src/platform/entitlements/module-relations.ts`, `entitlements.ts`). La prueba que MOD-D1 dejó como falla esperada rompió la corrida al corregirse («Expect test to fail») y pasó a prueba normal con la misma comprobación (`lifecycle.int.test.ts`). Escenarios reales en `dependencies.int.test.ts` y `processes.int.test.ts`. Detalle en `informe-mod-b.md` |
+| D-02 | Baja | Se podía crear una llave de la API con capacidades de un módulo que la empresa no tiene, incluso en una empresa sin plan. La llave no leía nada: sus rutas respondían 404 | **Corregido en MOD-B** (la parte de derechos). Que cada módulo declare sus capacidades (E-13) sigue pendiente para MOD-B2 | `createApiKey` rechaza la capacidad cuando la empresa no tiene ninguno de sus módulos, y la pantalla no la ofrece (`capabilityIsContracted`). `api.int.test.ts`: rechazo con Inventario solo y sin plan, «Ver costos» con un solo módulo, módulo en solo lectura, y el 404 para llaves anteriores a la regla |
+
+| D-03 | Baja | Crear varias empresas en el mismo instante puede terminar una de las altas con un interbloqueo de la base («write conflict or a deadlock») en `ensureDefaultLocation` (`src/platform/locations/bootstrap.ts`, el alta de «General»). El alta que falla se revierte entera; no deja datos a medias | **Abierto. No se corrigió en MOD-B** (código ajeno a su alcance y anterior a la reorganización). Etapa propuesta: paso propio, con su carrera en `tests/server/lock-order.int.test.ts` | Apareció en la corrida completa de MOD-B, con la máquina cargada, en las dos pruebas que creaban dos empresas a la vez. Reproducido aparte con `createOrganization` y cuentas nuevas: 0 fallas en 10 rondas de 2 a la vez; 6 de 12 altas en rondas de 4; 6 de 16 en rondas de 8. No se dejó como prueba de falla esperada porque no falla siempre y volvería intermitente la suite. Las dos pruebas (`isolation.int.test.ts` de MOD-D1 y `dependencies.int.test.ts`) crean ahora sus empresas una tras otra: lo que comprueban es que dos empresas **operan** a la vez, y eso sigue igual |
+
+### Cómo se reproducían
+
+- **D-01:** empresa con Inventario; se activa Producción con vigencia hasta
+  mañana y Calidad sin fecha de fin. Pasada la fecha, Producción quedaba en
+  solo lectura y Calidad seguía activa.
+- **D-02:** `createApiKey` con `purchase_orders.read` en una empresa con
+  solo Inventario.
 
 ## Excepciones nuevas que encontró la prueba de arquitectura
 
@@ -29,6 +39,9 @@ registrado y en qué etapa se propone corregir.
 | O-3 | `reportVerifications` responde `null` en vez de rechazar cuando la persona no puede leer | Es intencional y consistente; el barrido de servicios protegidos no lo cuenta |
 | O-4 | La API responde 404, no 403, para una ruta de un módulo no contratado | Es a propósito: no revela qué módulos existen. Queda fijado por la prueba |
 | O-5 | Diez servicios del módulo Calidad atienden a empresas con Producción y sin Calidad (verificación de lo producido) | Es E-53, ya listada. La prueba de combinaciones fija exactamente cuáles son |
+| O-6 | La tabla de integraciones del ADR 0109 listaba las de Analítica solo desde Analítica | La validación nueva del registro exige que una integración la declaren los dos lados (o que el otro dependa del primero) y la rechazó al armar el grafo objetivo en una prueba. Se corrigió la tabla del ADR; no había código afectado |
+| O-7 | Un cambio hecho a mano en un proceso (quitar un módulo, registrar un pago) tarda hasta 15 s en verse en otro | Es E-58, ya documentada. MOD-B lo comprobó con dos procesos reales y no lo cambia: los vencimientos por fecha no dependen de esa caché |
+| O-8 | La consola trata como contratado un módulo que espera a su dependencia | Lo precarga en el formulario de plan y avisa de su trabajo abierto (`grantedModules`). Si usara el estado efectivo, guardar el plan tal cual terminaría en silencio el derecho de ese módulo: lo encontró el revisor independiente y se corrigió dentro de MOD-B, con su prueba |
 
 ## Cómo se registra un defecto nuevo
 

@@ -7,10 +7,10 @@ comercialmente independientes, dependencias técnicas justificadas,
 integridad de datos y capacidad de crecer sin mantener versiones distintas
 por cliente.
 
-**Estado:** MOD-A aprobada el 2026-12-05. MOD-D1 (solo pruebas) está
-entregada y espera la aprobación del fundador. No se ha cambiado código de
-la aplicación, esquema ni derechos de ninguna empresa. MOD-B y MOD-C no
-están abiertos.
+**Estado:** MOD-A y MOD-D1 aprobadas el 2026-12-05. MOD-B (dependencias
+modulares) está entregada y espera la aprobación del fundador: cambió el
+cálculo de derechos, sin tocar esquema, precios, planes ni derechos de
+ninguna empresa. MOD-B2, MOD-C1, MOD-C2 y MOD-D2 no están abiertas.
 
 ## Documentos
 
@@ -25,7 +25,8 @@ están abiertos.
 | [`consulta-empresas.md`](consulta-empresas.md) | Consulta de solo lectura que ejecuta el fundador, y sus campos |
 | [`etapas.md`](etapas.md) | Estrategia de pruebas y criterios de aceptación por etapa |
 | [`informe-mod-d1.md`](informe-mod-d1.md) | Resultado de MOD-D1: pruebas agregadas, resultados, cobertura y riesgos |
-| [`defectos.md`](defectos.md) | Defectos encontrados y registrados, sin corregir |
+| [`informe-mod-b.md`](informe-mod-b.md) | Resultado de MOD-B: estado efectivo, D-01, D-02, pruebas y riesgos |
+| [`defectos.md`](defectos.md) | Defectos encontrados, con su estado y evidencia |
 
 `../AUDITORIA_MODULARIDAD.md` (2026-12-01) fue el punto de partida. Estos
 documentos la reemplazan.
@@ -35,8 +36,9 @@ documentos la reemplazan.
 | Etapa | Qué | Estado |
 | --- | --- | --- |
 | MOD-A | Auditoría y documentación | Aprobada el 2026-12-05 |
-| MOD-D1 | Red de seguridad: pruebas sobre lo que hay hoy | Entregada, por aprobar ([informe](informe-mod-d1.md)) |
-| MOD-B | Sistema de dependencias | Sin abrir |
+| MOD-D1 | Red de seguridad: pruebas sobre lo que hay hoy | Aprobada el 2026-12-05 ([informe](informe-mod-d1.md)) |
+| MOD-B | Dependencias modulares: relaciones en el contrato y estado efectivo | Entregada, por aprobar ([informe](informe-mod-b.md)) |
+| MOD-B2 | Aportaciones al núcleo, segunda llave, ciclo del núcleo y escrituras cruzadas | Sin abrir |
 | MOD-C1 | Separación comercial de Almacén avanzado y Analítica | Sin abrir; espera la consulta y la regla de migración |
 | MOD-C2 | Separación física | Sin abrir |
 | MOD-D2 | Validación final | Sin abrir |

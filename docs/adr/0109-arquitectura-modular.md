@@ -98,17 +98,60 @@ Dependencias definitivas:
 | Módulo | `dependsOn` | `integratesWith` |
 | --- | --- | --- |
 | Inventario | — | Producción |
-| Almacén avanzado | Inventario | Compras, Producción, Calidad |
+| Almacén avanzado | Inventario | Compras, Producción, Calidad, Analítica |
 | Analítica | Inventario | Almacén avanzado, Compras, Producción, Calidad |
-| Compras | Inventario | Almacén avanzado, Calidad |
-| Producción | Inventario | Almacén avanzado, Calidad |
-| Calidad | Inventario | Producción, Compras |
+| Compras | Inventario | Almacén avanzado, Calidad, Analítica |
+| Producción | Inventario | Almacén avanzado, Calidad, Analítica |
+| Calidad | Inventario | Producción, Compras, Almacén avanzado, Analítica |
+
+Una integración la declaran los dos lados, salvo cuando el otro lado ya
+depende del primero (Inventario integra Producción y Producción depende de
+Inventario). El registro lo valida al arrancar. La tabla se corrigió el
+2026-12-05 (MOD-B): antes listaba las integraciones de Analítica y de
+Almacén avanzado con Calidad solo desde un lado.
+
+Hasta MOD-C1 los contratos reales son los de los cuatro módulos que
+existen: Inventario integra Producción; Compras integra Calidad;
+Producción integra Calidad; Calidad **sigue dependiendo de Producción**
+(E-52) e integra Compras. El cambio de Calidad a «depende solo de
+Inventario» y los módulos Almacén avanzado y Analítica llegan con MOD-C1,
+porque cambian lo que se puede contratar.
 
 ### 3. Estado efectivo
 
 Un módulo está activo solo si él y todos los módulos de los que depende
 están activos. Si una dependencia está en solo lectura o falta, el módulo
 baja a solo lectura. Hoy `entitlements.ts` calcula cada módulo por separado.
+
+Cómo quedó implementado (MOD-B, 2026-12-05):
+
+- El cálculo vive en `src/platform/entitlements/module-relations.ts`
+  (`effectiveModuleStates`, pura) y se aplica en la única función que
+  convierte filas de derechos en estados (`effective` de
+  `entitlements.ts`), la que usan `getEntitlements`, `getFreshEntitlements`
+  y `readModuleStates`. Por eso vale a la vez para el guard de módulo, los
+  roles ligados a un módulo, ajustes, aprobaciones, búsqueda,
+  automatizaciones, avisos, procesos y la API.
+- Se calcula en cada lectura con las fechas guardadas: una dependencia que
+  vence por fecha deja de contar en ese momento en todos los procesos, sin
+  invalidar nada, y renovarla devuelve el módulo dependiente sin tocar su
+  derecho.
+- Un derecho cuya dependencia nunca se contrató tampoco opera (solo
+  lectura). Un derecho con una clave que el registro no conoce conserva su
+  estado propio.
+- El núcleo no importa módulos: el registro (`src/modules/registry`)
+  declara el grafo al cargarse (`declareModuleDependencies`) y lo cargan el
+  arranque de Next (`src/instrumentation.ts`), el worker y los scripts que
+  operan módulos. **Un proceso que evalúa derechos sin el grafo declarado
+  falla con `ModuleDependenciesNotDeclaredError`**: nunca calcula como si
+  no hubiera dependencias (denegar por omisión).
+- `organizationsWithModule` (rondas del worker) exige también las
+  dependencias vigentes.
+- `Entitlements.waitingFor(módulo)` dice de qué dependencias espera un
+  módulo; «Mi plan» lo muestra. Es informativo: la protección está en el
+  guard.
+- Lo que no cambia: un cambio hecho a mano en un proceso tarda hasta 15 s
+  en verse en otro (E-58).
 
 ### 4. Dos llaves en el servidor
 

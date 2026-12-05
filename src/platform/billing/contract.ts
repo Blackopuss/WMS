@@ -34,6 +34,8 @@ export type ModuleContract = {
   required: boolean;
   /** Ids of the modules that must be active for this one to work. */
   dependsOn: readonly string[];
+  integratesWith?: readonly string[];
+  conflictsWith?: readonly string[];
   /** Parts of the shared core it uses. */
   uses: readonly PlatformFeature[];
   /** Permissions it owns; all start with `${id}.` and exist in the catalog. */
@@ -84,6 +86,47 @@ export function validateModuleContract(contract: ModuleContract): string[] {
   }
   if (contract.required === true && contract.availability !== "available") {
     say("the required base must be available");
+  }
+
+  const relations = [
+    ["integratesWith", "integration", contract.integratesWith],
+    ["conflictsWith", "conflict", contract.conflictsWith],
+  ] as const;
+  for (const [field, word, value] of relations) {
+    if (value === undefined) continue;
+    if (!Array.isArray(value)) {
+      say(`${field} must be a list`);
+      continue;
+    }
+    for (const other of value) {
+      if (!ID.test(String(other))) {
+        say(`${word} "${String(other)}" is not a module id`);
+      }
+    }
+    if (value.includes(id)) say(`a module cannot declare itself as ${word}`);
+    for (const other of repeated(value)) say(`${word} "${other}" is repeated`);
+    for (const other of value) {
+      if (dependsOn.includes(other)) {
+        say(`${word} "${other}" is already a dependency`);
+      }
+    }
+  }
+  const integrations = Array.isArray(contract.integratesWith)
+    ? contract.integratesWith
+    : [];
+  for (const other of Array.isArray(contract.conflictsWith)
+    ? contract.conflictsWith
+    : []) {
+    if (integrations.includes(other)) {
+      say(`"${other}" cannot be both an integration and a conflict`);
+    }
+  }
+  if (
+    contract.required === true &&
+    Array.isArray(contract.conflictsWith) &&
+    contract.conflictsWith.length > 0
+  ) {
+    say("the required base cannot conflict with other modules");
   }
 
   const uses = Array.isArray(contract.uses) ? contract.uses : [];
@@ -144,6 +187,12 @@ export function defineModule<const T extends ModuleContract>(contract: T): T {
   return Object.freeze({
     ...contract,
     dependsOn: Object.freeze([...contract.dependsOn]),
+    ...(contract.integratesWith === undefined
+      ? {}
+      : { integratesWith: Object.freeze([...contract.integratesWith]) }),
+    ...(contract.conflictsWith === undefined
+      ? {}
+      : { conflictsWith: Object.freeze([...contract.conflictsWith]) }),
     uses: Object.freeze([...contract.uses]),
     permissions: Object.freeze([...contract.permissions]),
     limits: Object.freeze(contract.limits.map((l) => Object.freeze({ ...l }))),

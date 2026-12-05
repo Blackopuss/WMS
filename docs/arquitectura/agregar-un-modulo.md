@@ -34,6 +34,8 @@ export const <id>Module = defineModule({
   availability: "available", // "unavailable" = anunciado, nada lo activa
   required: false, // solo Inventario es la base
   dependsOn: ["inventory"], // módulos que deben estar activos
+  integratesWith: [], // opcional: funciones que solo existen con los dos
+  conflictsWith: [], // opcional: módulos que no pueden estar a la vez
   uses: ["catalog"], // partes del núcleo: "catalog", "contacts"
   permissions: PERMISSIONS.filter((p) => p.startsWith("<id>.")),
   limits: [], // límites del plan que cuenta, { key, label }
@@ -52,7 +54,16 @@ En `src/modules/registry/index.ts`: importar `<id>Module` de
 `@/modules/<id>`, agregarlo a `createModuleRegistry([...])` y a `ModuleId`.
 `createModuleRegistry` (`src/platform/billing/registry.ts`) detiene la
 aplicación si hay dependencias desconocidas, ciclos, un módulo disponible que
-depende de uno no disponible o un permiso con dos dueños. Actualizar
+depende de uno no disponible o un permiso con dos dueños. También valida las
+relaciones opcionales (MOD-B, ADR 0109): una integración la declaran los dos
+lados, salvo que el otro ya dependa de este; una incompatibilidad la declaran
+los dos; ninguna de las dos puede ser con una dependencia propia. Una
+integración nunca vuelve obligatorio al otro módulo y no autoriza a leer sus
+tablas. El registro declara además el grafo de dependencias que usa el
+cálculo de derechos; la preparación de las pruebas lo repite en
+`tests/setup/installed-modules.ts`, donde también se agrega el contrato nuevo, y
+`tests/modularity/contracts.int.test.ts` fija las relaciones declaradas
+contra `docs/arquitectura/modularidad/dependencias.md`. Actualizar
 `src/modules/registry/registry.int.test.ts` (lista de módulos, disponibles,
 dependencias).
 

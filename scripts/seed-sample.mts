@@ -30,6 +30,7 @@ const { db } = await import("@/server/db");
 const { hashPassword } = await import("@/platform/auth/password");
 const { LEGAL_DOCUMENTS, LEGAL_DOCUMENT_IDS } =
   await import("@/platform/legal/documents");
+await import("@/modules/registry");
 const { createProduct } = await import("@/platform/catalog");
 const { createLocation } = await import("@/platform/locations");
 const { createSupplier } = await import("@/platform/contacts");

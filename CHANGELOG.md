@@ -8,6 +8,18 @@ cerrar cada paso.
 
 ## 2026-12-05
 
+- **MOD-B** Dependencias modulares (rama `Reacomodo`, por aprobar; ADR
+  0109): `integratesWith` y `conflictsWith` en el contrato de módulo,
+  validados por el registro; activar un módulo y asignar un plan rechazan
+  incompatibles; **estado efectivo** (corrige D-01): un módulo solo opera
+  si su derecho y los de todas sus dependencias están vigentes, calculado
+  en cada lectura; el registro declara el grafo y un proceso sin grafo no
+  evalúa derechos; las rondas del worker respetan dependencias; una llave
+  de la API no recibe capacidades de módulos no contratados (corrige
+  D-02). Sin tablas, permisos, precios ni derechos de empresas. Calidad
+  sigue dependiendo de Producción hasta MOD-C1; lo demás que estaba
+  planeado para MOD-B pasó a MOD-B2, sin abrir. Informe en
+  `docs/arquitectura/modularidad/informe-mod-b.md`.
 - **MOD-D1** Red de seguridad de la reorganización modular, solo pruebas
   (rama `Reacomodo`, por aprobar): `tests/modularity/` con pruebas de
   arquitectura (lista de excepciones E-xx), contratos, las seis

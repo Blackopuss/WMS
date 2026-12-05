@@ -23,6 +23,7 @@ export type ModuleChangeReason =
   | "unavailable"
   | "missing_dependencies"
   | "has_dependents"
+  | "conflicting_modules"
   | "required"
   | "unknown_company"
   | "unchanged";
@@ -108,6 +109,17 @@ export async function activateModule(
         "missing_dependencies",
         `${contract.name} necesita ${list(missing)}. Actívalo primero.`,
         missing,
+      );
+    }
+    const conflicting = registry
+      .conflictsOf(moduleId)
+      .filter((other) => active.has(other.id))
+      .map((other) => other.name);
+    if (conflicting.length > 0) {
+      return fail(
+        "conflicting_modules",
+        `${contract.name} no se puede activar junto con ${list(conflicting)}.`,
+        conflicting,
       );
     }
     const validUntil = input.validUntil ?? null;

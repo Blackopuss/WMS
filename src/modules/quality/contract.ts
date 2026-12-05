@@ -16,6 +16,7 @@ export const qualityModule = defineModule({
   availability: "available",
   required: false,
   dependsOn: ["production"],
+  integratesWith: ["purchasing"],
   uses: ["catalog"],
   permissions: PERMISSIONS.filter((permission) =>
     permission.startsWith("quality."),

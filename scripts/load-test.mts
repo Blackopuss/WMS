@@ -35,6 +35,7 @@ const { ensureDefaultLocation } =
 const { hashPassword } = await import("@/platform/auth/password");
 const { LEGAL_DOCUMENTS, LEGAL_DOCUMENT_IDS } =
   await import("@/platform/legal/documents");
+await import("@/modules/registry");
 const { registerEntry, registerExit, registerInitialBalance } =
   await import("@/modules/inventory");
 const { chromium } = await import("playwright");

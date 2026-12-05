@@ -27,6 +27,7 @@ registerHooks({
 });
 
 const { db } = await import("@/server/db");
+await import("@/modules/registry");
 const { runWorker } = await import("@/platform/jobs/queue");
 const { jobHandlers } = await import("@/modules/registry/jobs");
 const { accountRounds, scheduledRounds } =

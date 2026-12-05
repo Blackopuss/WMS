@@ -5,6 +5,7 @@ import { productionModule } from "@/modules/production";
 import { purchasingModule } from "@/modules/purchasing";
 import { qualityModule } from "@/modules/quality";
 import { createModuleRegistry } from "@/platform/billing";
+import { declareModuleDependencies } from "@/platform/entitlements";
 
 export { approvalTypes } from "./approvals";
 export { automationCatalog } from "./automations";
@@ -31,5 +32,7 @@ export const moduleRegistry = createModuleRegistry([
   productionModule,
   qualityModule,
 ]);
+
+declareModuleDependencies(moduleRegistry);
 
 export type ModuleId = "inventory" | "purchasing" | "production" | "quality";

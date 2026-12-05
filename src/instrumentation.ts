@@ -1,5 +1,11 @@
 import type { Instrumentation } from "next";
 
+export async function register(): Promise<void> {
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    await import("@/modules/registry");
+  }
+}
+
 /**
  * Error capture (BAS-11): every error the server catches (page, route,
  * Server Action, proxy) becomes one structured log line, which /api/salud

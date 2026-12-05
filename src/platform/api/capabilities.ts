@@ -85,6 +85,19 @@ export function permissionsOfCapabilities(
   return [...set].sort();
 }
 
+export function capabilityIsContracted(
+  permissions: readonly string[],
+  moduleState: (moduleId: string) => "active" | "read_only" | "none",
+): boolean {
+  const modules = permissions
+    .map((permission) => permission.split(".")[0] ?? "")
+    .filter((prefix) => prefix !== "" && prefix !== "platform");
+  return (
+    modules.length === 0 ||
+    modules.some((moduleId) => moduleState(moduleId) !== "none")
+  );
+}
+
 /** Calls per minute of a key when it says nothing, and of a company. */
 export const DEFAULT_KEY_REQUESTS_PER_MINUTE = 60;
 export const DEFAULT_COMPANY_REQUESTS_PER_MINUTE = 300;

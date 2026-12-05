@@ -136,3 +136,56 @@ describe("every contribution to the core belongs to one registered module", () =
     }
   });
 });
+
+describe("the relations between modules are the documented ones and no more", () => {
+  const DOCUMENTED: Record<
+    string,
+    { dependsOn: string[]; integratesWith: string[]; conflictsWith: string[] }
+  > = {
+    inventory: {
+      dependsOn: [],
+      integratesWith: ["production"],
+      conflictsWith: [],
+    },
+    purchasing: {
+      dependsOn: ["inventory"],
+      integratesWith: ["quality"],
+      conflictsWith: [],
+    },
+    production: {
+      dependsOn: ["inventory"],
+      integratesWith: ["quality"],
+      conflictsWith: [],
+    },
+    quality: {
+      dependsOn: ["production"],
+      integratesWith: ["purchasing"],
+      conflictsWith: [],
+    },
+  };
+
+  it("each contract declares exactly what docs/arquitectura/modularidad/dependencias.md says for the modules of today", () => {
+    const declared = Object.fromEntries(
+      moduleRegistry.all.map((contract) => [
+        contract.id,
+        {
+          dependsOn: [...contract.dependsOn],
+          integratesWith: [...(contract.integratesWith ?? [])],
+          conflictsWith: [...(contract.conflictsWith ?? [])],
+        },
+      ]),
+    );
+    expect(declared).toEqual(DOCUMENTED);
+  });
+
+  it("an optional integration never makes a module needed: each side can be contracted without the other unless a dependency says so", () => {
+    for (const contract of moduleRegistry.all) {
+      for (const other of moduleRegistry.integrationsOf(contract.id)) {
+        const needed = moduleRegistry
+          .dependenciesOf(contract.id)
+          .some((each) => each.id === other.id);
+        expect(needed, `${contract.id} -> ${other.id}`).toBe(false);
+      }
+    }
+  });
+});

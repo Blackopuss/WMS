@@ -174,3 +174,10 @@ export const CORE_AREAS_WITH_UNSCOPED_DB_E57 = [
 export const LINKS_GATED_BY_THEIR_PAGE: Readonly<Record<string, string>> = {
   "src/app/(app)/inventario/status-stock-list.tsx": "quality",
 };
+
+export const COUPLINGS_WITHOUT_DECLARED_RELATION: Readonly<
+  Record<string, string>
+> = {
+  "inventory -> purchasing": "E-41",
+  "inventory -> quality": "E-42",
+};

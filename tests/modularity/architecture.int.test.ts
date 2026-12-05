@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -10,6 +11,7 @@ import {
   CORE_MUTUAL_PAIRS,
   FILES_NAMING_MODULE_PERMISSIONS,
   LINKS_GATED_BY_THEIR_PAGE,
+  COUPLINGS_WITHOUT_DECLARED_RELATION,
   TABLE_EXCEPTIONS,
 } from "./exceptions";
 import { MODULE_ROUTE_PREFIXES, ownerOfRoute } from "./routes";
@@ -65,6 +67,25 @@ describe("tables: who reads, locks and writes what", () => {
     const found = modelAccesses().filter(breaksTheRule).map(keyOf).sort();
     const listed = TABLE_EXCEPTIONS.map(keyOf).sort();
     expect(found).toEqual(listed);
+  });
+
+  it("a module touches the tables of another only when the two declare a relation, except the couplings already listed", () => {
+    const related = (from: string, to: string) =>
+      dependenciesOf(from).includes(to) ||
+      moduleRegistry.integrationsOf(from).some((each) => each.id === to) ||
+      moduleRegistry.integrationsOf(to).some((each) => each.id === from);
+    const found = new Set<string>();
+    for (const access of modelAccesses()) {
+      const owner = moduleOfArea(access.owner);
+      const actor = moduleOfArea(access.area);
+      if (owner === null || actor === null || actor === "registry") continue;
+      if (owner !== actor && !related(actor, owner)) {
+        found.add(`${actor} -> ${owner}`);
+      }
+    }
+    expect([...found].sort()).toEqual(
+      Object.keys(COUPLINGS_WITHOUT_DECLARED_RELATION).sort(),
+    );
   });
 
   it("every listed exception carries its number", () => {
@@ -226,5 +247,29 @@ describe("routes and their owner", () => {
       }
     }
     expect(found).toEqual([]);
+  });
+});
+
+describe("processes outside the web application", () => {
+  it("a script that uses a module loads the registry first, so rights are never evaluated without the dependencies", () => {
+    const late: string[] = [];
+    for (const name of readdirSync("scripts")) {
+      if (!name.endsWith(".mts")) continue;
+      const text = readFileSync(path.join("scripts", name), "utf8");
+      const firstModule = text.search(
+        /["']@\/modules\/(?!registry["'/])[a-z-]+["']/,
+      );
+      if (firstModule === -1) continue;
+      const registry = text.search(/["']@\/modules\/registry["']/);
+      if (registry === -1 || registry > firstModule) late.push(name);
+    }
+    expect(late).toEqual([]);
+  });
+
+  it("the server loads the registry when it starts", () => {
+    const text = readFileSync("src/instrumentation.ts", "utf8");
+    expect(text).toMatch(
+      /export async function register\(\)[\s\S]*import\("@\/modules\/registry"\)/,
+    );
   });
 });

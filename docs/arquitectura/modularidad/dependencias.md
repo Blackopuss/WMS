@@ -104,17 +104,17 @@ ofrece y nada falla.
 
 | Entre | Qué se enciende | Estado hoy |
 | --- | --- | --- |
-| Inventario + Producción | Pedido del cliente a producción y embarque (WMS-79) | Ya es un puerto (`MakeToOrder`) |
+| Inventario + Producción | Pedido del cliente a producción y embarque (WMS-79) | Ya es un puerto (`MakeToOrder`). Declarada en el contrato desde MOD-B |
 | Almacén avanzado + Compras | Recibir en tarima, cross-docking al recibir, acomodo de lo recibido | Detrás de ajustes apagados por omisión |
 | Almacén avanzado + Producción | Varias áreas de producción, acomodo de lo producido, capacidad del área | El área única exige hoy la jerarquía (H-1) |
 | Almacén avanzado + Calidad | Ubicaciones de cuarentena y de restauración | Opcional hoy |
-| Compras + Calidad | Verificar con plan lo recibido | Sin declarar; funciona sin Compras |
-| Producción + Calidad | Verificar con plan lo producido; etapa «Verificación» del lote | Hoy es `dependsOn` |
+| Compras + Calidad | Verificar con plan lo recibido | Declarada en los dos contratos desde MOD-B; funciona sin Compras |
+| Producción + Calidad | Verificar con plan lo producido; etapa «Verificación» del lote | Hoy es `dependsOn` del lado de Calidad (hasta MOD-C1); Producción la declara como integración desde MOD-B |
 | Analítica + cada módulo | Ese módulo aporta sus indicadores | Hoy cada módulo tiene su pantalla de indicadores |
 
 ### 2.3 Incompatibilidades
 
-Ninguna. El contrato tendrá `conflictsWith` y el registro lo validará.
+Ninguna. El contrato tiene `conflictsWith` desde MOD-B: el registro exige que la declaren los dos lados, y activar un módulo o asignar un plan con dos incompatibles se rechaza.
 
 ### 2.4 Servicios del núcleo que usa cada módulo
 

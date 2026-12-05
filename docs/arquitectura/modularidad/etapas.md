@@ -2,8 +2,9 @@
 
 MOD-A · 2026-12-05 · ADR 0109. Orden aprobado por el fundador:
 **MOD-A → MOD-D1 → MOD-B → MOD-C → MOD-D2**. Cada etapa termina con su
-informe y espera aprobación. MOD-A está aprobada y MOD-D1 entregada; MOD-B
-no empieza sin la aprobación de MOD-D1.
+informe y espera aprobación. MOD-A y MOD-D1 están aprobadas; MOD-B está
+entregada y espera aprobación. MOD-B2, MOD-C1, MOD-C2 y MOD-D2 no están
+abiertas.
 
 Reglas de todas las etapas (fundador, 2026-12-01 y 2026-12-05):
 
@@ -54,7 +55,7 @@ Aprobada por el fundador el 2026-12-05.
 
 ### MOD-D1 · Red de seguridad
 
-Entregada el 2026-12-05, por aprobar. Resultado en `informe-mod-d1.md`.
+Aprobada por el fundador el 2026-12-05. Resultado en `informe-mod-d1.md`.
 
 | | |
 | --- | --- |
@@ -65,16 +66,39 @@ Entregada el 2026-12-05, por aprobar. Resultado en `informe-mod-d1.md`.
 | Aceptación | Suite anterior completa y pruebas nuevas en verde en local y en CI. Cada excepción de `excepciones.md` está en la lista de permitidos con su número, y quitar una entrada hace fallar la prueba. Ninguna prueba existente cambió salvo importaciones. Informe con lo que se destapó |
 | Reversión | Borrar las pruebas nuevas |
 
-### MOD-B · Sistema de dependencias
+### MOD-B · Dependencias modulares
+
+Entregada el 2026-12-05, por aprobar. Resultado en `informe-mod-b.md`.
+
+Al autorizarla, el fundador la limitó a las relaciones entre módulos y al
+estado efectivo: «no se debe aprovechar esta etapa para realizar
+refactorizaciones generales ni cambios ajenos a su alcance». Lo demás que
+esta tabla listaba antes pasó a MOD-B2.
 
 | | |
 | --- | --- |
-| Archivos | `platform/billing` (contrato, registro, guard, activación) a un área propia; `platform/entitlements`; `platform/settings`; contratos y `src/modules/registry`; `platform/locations/facilities.ts`, `platform/catalog/products.ts`, `platform/billing/company-insights.ts`, `platform/authorization/catalog.ts`, `platform/files/purposes.ts`, `platform/api/capabilities.ts`, `components/app-shell/nav.ts`; `production/orders.ts` |
-| Cambios | Tipos de relación en el contrato; estado efectivo; segunda llave (función que exige módulo); aportaciones al núcleo (E-01 a E-18); ciclo del núcleo (E-20); escrituras cruzadas de Producción (E-30). Sin módulos nuevos y sin tablas nuevas |
-| Depende de | MOD-D1 |
-| Riesgos | El estado efectivo cambia el comportamiento de empresas con vigencias distintas. Toca permisos y, en E-30, existencias: revisor independiente |
-| Pruebas | T2, T4 y T9 completas; T1 con menos excepciones; `lock-order` |
-| Aceptación | T1 sin excepciones de las secciones 1 y 2 de `excepciones.md` resueltas en B. El ciclo del núcleo baja a lo permanente. Las mismas cuatro combinaciones de hoy se comportan igual que antes, salvo el estado efectivo, que está probado y documentado. Matriz de permisos sin cambios. `reconcileStock` y `reconcileValue` vacíos |
+| Archivos | `platform/billing` (`contract.ts`, `registry.ts`, `modules.ts`, `provisioning.ts`, `overview.ts`); `platform/entitlements` (`entitlements.ts`, `module-relations.ts`); `platform/jobs/rounds.ts`; `platform/api` (`keys.ts`, `capabilities.ts`) y su pantalla; los cuatro `contract.ts`; `src/modules/registry/index.ts`; `src/instrumentation.ts`; `scripts/worker.mts`, `scripts/load-test.mts`; «Mi plan» |
+| Cambios | `integratesWith` y `conflictsWith` en el contrato, validados por el registro; activar y asignar plan rechazan incompatibles; estado efectivo (D-01, E-50); rondas con dependencias; una llave de la API no recibe capacidades de módulos no contratados (D-02). Sin módulos, tablas, permisos ni migraciones nuevos. Calidad sigue dependiendo de Producción hasta MOD-C1 |
+| Depende de | MOD-D1 aprobado |
+| Riesgos | El estado efectivo cambia el comportamiento de empresas con vigencias distintas entre un módulo y su dependencia. Toca permisos: revisor independiente |
+| Pruebas | T2 (relaciones), T4 (vencimiento, renovación, cadena, dependencia nunca contratada, incompatibles, dos activaciones a la vez), T5 (dos empresas con vigencias distintas), T6 y T8 (permisos, servicios, API y rondas con la dependencia vencida), dos procesos reales, grafo objetivo de seis módulos con contratos de prueba, y comprobación por mutación |
+| Aceptación | D-01 corregido y demostrado en activación, vencimiento, renovación y aislamiento. D-02 corregido o documentado. Las cuatro combinaciones de hoy se comportan igual que antes salvo el estado efectivo. Matriz de permisos y línea base sin cambios. Ninguna prueba eliminada ni debilitada. Suite completa en verde en local y en CI |
+| Reversión | Revertir el código. No hay cambio de datos |
+
+### MOD-B2 · Aportaciones al núcleo (sin abrir)
+
+Lo que la versión anterior de esta tabla ponía en MOD-B y quedó fuera de
+su autorización. No se empieza sin aprobación; puede hacerse antes o
+después de MOD-C1.
+
+| | |
+| --- | --- |
+| Archivos | `platform/billing` (contrato, registro y guard a un área propia); `platform/settings`; `platform/locations/facilities.ts`, `platform/catalog/products.ts`, `platform/billing/company-insights.ts`, `platform/authorization/catalog.ts`, `platform/files/purposes.ts`, `platform/api/capabilities.ts`, `components/app-shell/nav.ts`; `production/orders.ts` |
+| Cambios | Segunda llave (función que exige módulo); aportaciones al núcleo (E-01 a E-18, incluida la declaración de capacidades de la API por módulo); un solo dueño de permiso (E-51); ciclo del núcleo (E-20); escrituras cruzadas de Producción (E-30) |
+| Depende de | MOD-B |
+| Riesgos | Toca permisos y, en E-30, existencias: revisor independiente |
+| Pruebas | T1 con menos excepciones; T9; `lock-order` |
+| Aceptación | T1 sin las excepciones de las secciones 1 y 2 de `excepciones.md` marcadas «B2». El ciclo del núcleo baja a lo permanente. Matriz de permisos sin cambios. `reconcileStock` y `reconcileValue` vacíos |
 | Reversión | Revertir el código. No hay cambio de datos |
 
 ### MOD-C1 · Separación comercial
@@ -83,7 +107,7 @@ Entregada el 2026-12-05, por aprobar. Resultado en `informe-mod-d1.md`.
 | --- | --- |
 | Archivos | Contratos `warehouse` y `analytics`; `quality/contract.ts`; ajustes y puntos de creación de lo avanzado; matriz, catálogo y manuales; área de producción de sistema (`platform/locations`, `production`); guía inicial; menú, sitio, precios y términos; una migración de expansión |
 | Cambios | Los dos módulos existen y se contratan aparte. Calidad depende solo de Inventario (E-52). Producción opera sin Almacén avanzado (E-54). Ubicaciones de sistema sin nivel (E-55). La migración inserta derechos según la regla aprobada |
-| Depende de | MOD-B; consulta ejecutada y regla de migración aprobada (`migracion.md`) |
+| Depende de | MOD-B; consulta ejecutada y regla de migración aprobada (`migracion.md`). Las integraciones de Almacén avanzado necesitan antes la segunda llave de MOD-B2 |
 | Riesgos | Una empresa pierde una función; permisos renombrados; trabajo avanzado a medias al quitar el módulo |
 | Pruebas | T3 y T6 con seis módulos; T9; pruebas de migración con datos de la forma que mostró la consulta |
 | Aceptación | Los ocho recorridos completos y el barrido de las 32 combinaciones en verde. Ninguna empresa existente pierde una función: antes y después, mismas filas y mismas operaciones disponibles. Una empresa con Inventario solo no ve ni alcanza nada avanzado ni indicadores. Una con Inventario + Producción produce de principio a fin. Una con Inventario + Compras + Calidad inspecciona lo recibido. Matriz aprobada actualizada |

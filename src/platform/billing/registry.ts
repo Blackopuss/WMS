@@ -23,6 +23,8 @@ export type ModuleRegistry = {
   dependenciesOf(id: string): readonly ModuleContract[];
   /** Everything that needs `id`, direct or not. */
   dependentsOf(id: string): readonly ModuleContract[];
+  integrationsOf(id: string): readonly ModuleContract[];
+  conflictsOf(id: string): readonly ModuleContract[];
   /** Module that owns a permission; null for platform permissions. */
   moduleOfPermission(permission: string): ModuleContract | null;
 };
@@ -92,6 +94,91 @@ export function validateModuleRegistry(
 
   const cycle = findCycle(byId);
   if (cycle) problems.push(`registry: circular dependency ${cycle}`);
+
+  const needs = (
+    from: string,
+    to: string,
+    seen = new Set<string>(),
+  ): boolean => {
+    if (seen.has(from)) return false;
+    seen.add(from);
+    const direct = byId.get(from)?.dependsOn ?? [];
+    return direct.includes(to) || direct.some((each) => needs(each, to, seen));
+  };
+  for (const contract of contracts) {
+    for (const other of contract.integratesWith ?? []) {
+      const target = byId.get(other);
+      if (!target) {
+        problems.push(
+          `${contract.id}: integrates with "${other}", which is not registered`,
+        );
+      } else if (needs(contract.id, other)) {
+        problems.push(
+          `${contract.id}: integrates with "${other}", which it already depends on`,
+        );
+      } else if (
+        !(target.integratesWith ?? []).includes(contract.id) &&
+        !needs(other, contract.id)
+      ) {
+        problems.push(
+          `${contract.id}: integrates with "${other}", which neither declares it back nor depends on it`,
+        );
+      }
+    }
+    for (const other of contract.conflictsWith ?? []) {
+      const target = byId.get(other);
+      if (!target) {
+        problems.push(
+          `${contract.id}: conflicts with "${other}", which is not registered`,
+        );
+      } else if (needs(contract.id, other) || needs(other, contract.id)) {
+        problems.push(
+          `${contract.id}: conflicts with "${other}", but one depends on the other`,
+        );
+      } else if (!(target.conflictsWith ?? []).includes(contract.id)) {
+        problems.push(
+          `${contract.id}: conflicts with "${other}", which does not declare it back`,
+        );
+      }
+    }
+  }
+
+  const withNeeds = (id: string): string[] => [
+    id,
+    ...[...byId.keys()].filter((other) => other !== id && needs(id, other)),
+  ];
+  const conflict = (a: string, b: string) =>
+    (byId.get(a)?.conflictsWith ?? []).includes(b) ||
+    (byId.get(b)?.conflictsWith ?? []).includes(a);
+  const clash = (group: string[]): string | null => {
+    for (const a of group) {
+      for (const b of group) {
+        if (a < b && conflict(a, b)) return `"${a}" and "${b}"`;
+      }
+    }
+    return null;
+  };
+  if (!cycle) {
+    for (const contract of contracts) {
+      const own = clash(withNeeds(contract.id));
+      if (own) {
+        problems.push(
+          `${contract.id}: can never be active, because it needs ${own}, which conflict`,
+        );
+      }
+      for (const other of contract.integratesWith ?? []) {
+        if (!byId.has(other) || own) continue;
+        const both = clash([
+          ...new Set([...withNeeds(contract.id), ...withNeeds(other)]),
+        ]);
+        if (both) {
+          problems.push(
+            `${contract.id}: integrates with "${other}", but they can never be active together: ${both} conflict`,
+          );
+        }
+      }
+    }
+  }
 
   const owners = new Map<string, string>();
   for (const contract of contracts) {
@@ -167,6 +254,14 @@ export function createModuleRegistry(
       return ordered.filter((contract) =>
         dependenciesOf(contract.id).some((d) => d.id === id),
       );
+    },
+    integrationsOf: (id: string) => {
+      const declared = get(id).integratesWith ?? [];
+      return ordered.filter((contract) => declared.includes(contract.id));
+    },
+    conflictsOf: (id: string) => {
+      const declared = get(id).conflictsWith ?? [];
+      return ordered.filter((contract) => declared.includes(contract.id));
     },
     moduleOfPermission: (permission: string) => owners.get(permission) ?? null,
   });

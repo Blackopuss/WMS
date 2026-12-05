@@ -8,6 +8,7 @@ import { formatDateTime } from "@/lib";
 import { webhookEventTypes } from "@/modules/registry";
 import {
   API_CAPABILITIES,
+  capabilityIsContracted,
   API_KEY_LIFETIMES,
   DEFAULT_KEY_REQUESTS_PER_MINUTE,
   WEBHOOKS_LIMITED_MESSAGE,
@@ -86,8 +87,10 @@ export default async function ApiPage() {
       companyRequestsPerMinute(actor.organizationId),
     ]);
   // Only what the person could give: a key never has more than its creator.
-  const capabilities = API_CAPABILITIES.filter((each) =>
-    each.permissions.every((permission) => can(subject, permission)),
+  const capabilities = API_CAPABILITIES.filter(
+    (each) =>
+      each.permissions.every((permission) => can(subject, permission)) &&
+      capabilityIsContracted(each.permissions, access.moduleState),
   ).map((each) => ({ key: each.key, label: each.label }));
   const events = webhookEventTypes
     .filter((type) => access.moduleState(type.module) !== "none")

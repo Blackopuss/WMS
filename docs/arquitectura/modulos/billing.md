@@ -14,9 +14,9 @@ línea (ADR 0037).
 | Grupo | Archivo | Qué ofrece |
 | --- | --- | --- |
 | Contrato | `contract.ts` | `defineModule`, `validateModuleContract`, `PLATFORM_FEATURES` (`catalog`, `contacts`) |
-| Registro | `registry.ts` | `createModuleRegistry`: ids únicos, una sola base, dependencias registradas y sin ciclos, cada permiso con un dueño; si falla, la aplicación no arranca |
+| Registro | `registry.ts` | `createModuleRegistry`: ids únicos, una sola base, dependencias registradas y sin ciclos, cada permiso con un dueño; si falla, la aplicación no arranca. Desde MOD-B valida `integratesWith` y `conflictsWith` y ofrece `integrationsOf` y `conflictsOf` |
 | Guard | `guard.ts` | `getModuleAccess()` (pantallas: `can`, `hasModule`, `moduleState`), `assertModulePermission` (servicios), `requireModulePermission`, `assertWithinLimit`, `isReadOrExport` |
-| Activar módulos | `modules.ts` | `activateModule`, `deactivateModule` (bloquean la empresa y respetan dependencias) |
+| Activar módulos | `modules.ts` | `activateModule`, `deactivateModule` (bloquean la empresa y respetan dependencias); desde MOD-B rechazan también módulos incompatibles (`conflictsWith`), igual que `provisionCompany` |
 | Plan de una empresa | `provisioning.ts` | `provisionCompany` (exige `console.plan.manage`; límites, módulos, vigencia; avisa el trabajo a medias de lo que se quita), `provisionCompanyWithConfirmation` (lo que usan las pantallas: contraseña y código, ADR 0096), `isPlatformStaff`, `requirePlatformStaff(permiso)` |
 | Empresas en la consola | `companies.ts` | `listCompaniesForStaff` (paginada, búsqueda palabra por palabra desde WMS-111, filtro por estado comercial, contacto del titular solo con `console.company.contact.read`), `getCompanyPlan` (registra la consulta en la bitácora de plataforma), `getConsoleOverview`, `companyStateWhere` (la misma condición para Inicio y la lista; WMS-105) |
 | Vista del plan | `overview.ts`, `validity.ts` | `getPlanOverview`, aviso de vencimiento (`renewalDaysLeft`, `renewalText`) |

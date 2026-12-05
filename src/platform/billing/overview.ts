@@ -27,6 +27,7 @@ export type PlanModule = {
   required: boolean;
   /** End of the right when active and it has one. */
   validUntil: Date | null;
+  waitingFor: string[];
 };
 
 export type PlanOverview = {
@@ -120,6 +121,9 @@ export async function getPlanOverview(
               : "unavailable",
         validUntil:
           state === "active" ? (active.get(contract.id) ?? null) : null,
+        waitingFor: entitlements
+          .waitingFor(contract.id)
+          .map((id) => (registry.has(id) ? registry.get(id).name : id)),
       };
     }),
     validUntil: status === "active" ? (ends[0] ?? null) : null,

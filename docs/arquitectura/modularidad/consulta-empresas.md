@@ -166,6 +166,72 @@ se puede asignar solo por uso; ver `migracion.md`, sección 3.
 | `verificaciones_abiertas` | Trabajo abierto que cruza el cambio de dueño de la verificación |
 | `verificaciones_por_origen` | Producido, recibido, devuelto u otro |
 
+## Segunda consulta (MOD-B): vigencias distintas entre un módulo y su dependencia
+
+Desde MOD-B un módulo solo opera si las dependencias que declara también
+están vigentes. Antes de desplegar MOD-B conviene saber si alguna empresa
+tiene hoy un módulo vigente cuya dependencia ya venció, nunca se contrató
+o vence antes: esa empresa verá el módulo dependiente en solo lectura
+(consulta y exportación; nada se borra) hasta que se renueve la
+dependencia. Es la corrección del defecto D-01, no un cambio de derechos.
+
+Se ejecuta igual que la primera: solo lectura, sin pedir credenciales y
+sin que nadie más toque el servidor. Devuelve una fila por cada caso; cero
+filas quiere decir que ninguna empresa cambia de comportamiento.
+
+```sql
+START TRANSACTION READ ONLY;
+SELECT e.organizationId AS empresa,
+       e.`key` AS modulo,
+       d.dependencia,
+       e.validUntil AS vence_modulo,
+       dep.validUntil AS vence_dependencia,
+       CASE
+         WHEN dep.id IS NULL THEN 'dependencia nunca contratada'
+         WHEN dep.validFrom > NOW(3) THEN 'dependencia aun no empieza'
+         WHEN dep.validUntil IS NOT NULL AND dep.validUntil <= NOW(3)
+           THEN 'dependencia vencida: el modulo queda en solo lectura'
+         ELSE 'la dependencia vence antes que el modulo'
+       END AS situacion
+FROM entitlement e
+JOIN (
+  SELECT 'purchasing' AS modulo, 'inventory' AS dependencia
+  UNION ALL SELECT 'production', 'inventory'
+  UNION ALL SELECT 'quality', 'production'
+  UNION ALL SELECT 'quality', 'inventory'
+) d ON d.modulo = e.`key`
+LEFT JOIN entitlement dep
+  ON dep.organizationId = e.organizationId
+ AND dep.kind = 'MODULE'
+ AND dep.`key` = d.dependencia
+WHERE e.kind = 'MODULE'
+  AND e.validFrom <= NOW(3)
+  AND (e.validUntil IS NULL OR e.validUntil > NOW(3))
+  AND (
+    dep.id IS NULL
+    OR dep.validFrom > NOW(3)
+    OR (dep.validUntil IS NOT NULL AND dep.validUntil <= NOW(3))
+    OR (dep.validUntil IS NOT NULL
+        AND (e.validUntil IS NULL OR e.validUntil > dep.validUntil))
+  )
+ORDER BY e.organizationId, e.`key`, d.dependencia;
+COMMIT;
+```
+
+| Campo | Qué es |
+| --- | --- |
+| `empresa` | Identificador interno de la empresa (no su nombre) |
+| `modulo` | El módulo vigente: `purchasing`, `production` o `quality` |
+| `dependencia` | El módulo del que depende |
+| `vence_modulo`, `vence_dependencia` | Fin de cada derecho; vacío = sin fecha de fin |
+| `situacion` | Qué pasa: dependencia vencida, nunca contratada, que aún no empieza, o que vence antes que el módulo |
+
+Probada el 2026-12-05 en una base temporal con cinco empresas armadas (dos
+sin diferencias, que no salen, y tres con cada situación, que sí salen) y
+en la base local de desarrollo (cero filas). La lista de dependencias de
+la consulta es la de los contratos de hoy; si cambian (MOD-C1), cambia la
+consulta.
+
 ## Qué no cubre
 
 - Uso de pantallas de solo lectura (indicadores, sugerencias de

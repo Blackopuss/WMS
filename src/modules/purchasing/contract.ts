@@ -13,6 +13,7 @@ export const purchasingModule = defineModule({
   availability: "available",
   required: false,
   dependsOn: ["inventory"],
+  integratesWith: ["quality"],
   uses: ["catalog", "contacts"],
   permissions: PERMISSIONS.filter((permission) =>
     permission.startsWith("purchasing."),

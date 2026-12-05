@@ -964,10 +964,23 @@ describe("lecturas", () => {
 
   it("sin el módulo el recurso no existe; con el plan vencido solo lee", async () => {
     const onlyInventory = await company(["inventory"]);
-    const created = await keyFor(onlyInventory, [
-      "purchase_orders.read",
-      "products.read",
-    ]);
+    expect(
+      await createApiKey(onlyInventory, {
+        name: "Compras sin contratar",
+        capabilities: ["purchase_orders.read", "products.read"],
+      }),
+    ).toMatchObject({
+      ok: false,
+      fieldErrors: {
+        capabilities:
+          "No puedes dar «Leer órdenes de compra»: tu empresa no tiene ese módulo.",
+      },
+    });
+    const created = await keyFor(onlyInventory, ["products.read"]);
+    await db.apiKey.update({
+      where: { id: created.keyId },
+      data: { capabilities: ["purchase_orders.read", "products.read"] },
+    });
     const orders = await call("/purchase-orders", { token: created.token });
     expect(orders.status).toBe(404);
     // Plan ended: reads go on, the write is refused.

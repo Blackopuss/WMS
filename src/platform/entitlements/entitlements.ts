@@ -2,6 +2,8 @@ import "server-only";
 
 import { forOrganization } from "@/server";
 
+import { effectiveModuleStates, moduleDependencies } from "./module-relations";
+
 /**
  * Effective entitlements (MOD-04): what a company may use right now —
  * which modules and which limits — read from the `entitlement` table.
@@ -67,6 +69,8 @@ export type Entitlements = {
    */
   readOnlyModules: ReadonlySet<string>;
   moduleState(moduleId: string): ModuleState;
+  waitingFor(moduleId: string): readonly string[];
+  grantedModules: ReadonlySet<string>;
   /** Status of the subscription; null with assisted billing (no subscription row). */
   subscriptionStatus: SubscriptionStatus | null;
   /** The subscription needs payment but still works (PAST_DUE, GRACE). */
@@ -100,24 +104,28 @@ async function load(
 function effective(entry: Entry, at: number): Entitlements {
   const stopped =
     entry.status !== null && READ_ONLY_STATUSES.includes(entry.status);
-  const modules = new Set<string>();
-  const readOnlyModules = new Set<string>();
+  const granted = new Set<string>();
+  const lapsed = new Set<string>();
   const limits = new Map<string, number>();
   for (const row of entry.rows) {
     const started = row.validFrom.getTime() <= at;
     const ended = row.validUntil !== null && row.validUntil.getTime() <= at;
     if (!started) continue;
     if (row.kind === "MODULE") {
-      // A module that was granted and ended stays readable.
-      if (ended || stopped) readOnlyModules.add(row.key);
-      else modules.add(row.key);
+      if (ended || stopped) lapsed.add(row.key);
+      else granted.add(row.key);
     } else if (!ended && !stopped && row.value !== null) {
       limits.set(row.key, row.value);
     }
   }
+  const { modules, readOnlyModules, waitingFor } = effectiveModuleStates(
+    { active: granted, readOnly: lapsed },
+    moduleDependencies(),
+  );
   return {
     modules,
     readOnlyModules,
+    grantedModules: granted,
     limits,
     subscriptionStatus: entry.status,
     paymentNotice:
@@ -129,6 +137,7 @@ function effective(entry: Entry, at: number): Entitlements {
         : readOnlyModules.has(moduleId)
           ? "read_only"
           : "none",
+    waitingFor: (moduleId) => waitingFor.get(moduleId) ?? [],
     limit: (key) => limits.get(key) ?? null,
   };
 }

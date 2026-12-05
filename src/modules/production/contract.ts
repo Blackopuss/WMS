@@ -15,6 +15,7 @@ export const productionModule = defineModule({
   availability: "available",
   required: false,
   dependsOn: ["inventory"],
+  integratesWith: ["quality"],
   uses: ["catalog"],
   permissions: PERMISSIONS.filter((permission) =>
     permission.startsWith("production."),
