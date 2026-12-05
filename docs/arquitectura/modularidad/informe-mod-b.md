@@ -226,7 +226,12 @@ suite sin cambios tardó lo mismo con y sin otra carga).
 
 ### CI
 
-CI_PENDIENTE
+Corrida 47550359166 sobre el commit `cd6e881` de `Reacomodo`, lanzada a
+mano (CI solo corre solo en `pruebas`): **en verde**, 18m04s de principio a
+fin (17:52:34 a 18:10:38 UTC), con el mismo flujo y el mismo límite de 30
+minutos, sin ningún cambio. La de MOD-D1 había tardado 25m28s: la
+diferencia es de la máquina que GitHub asignó, no de la suite, que creció
+cerca de un minuto.
 
 ### Propuesta sobre el tiempo de CI (no aplicada)
 
