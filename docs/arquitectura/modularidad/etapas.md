@@ -2,7 +2,8 @@
 
 MOD-A · 2026-12-05 · ADR 0109. Orden aprobado por el fundador:
 **MOD-A → MOD-D1 → MOD-B → MOD-C → MOD-D2**. Cada etapa termina con su
-informe y espera aprobación. Ninguna está abierta salvo MOD-A.
+informe y espera aprobación. MOD-A está aprobada y MOD-D1 entregada; MOD-B
+no empieza sin la aprobación de MOD-D1.
 
 Reglas de todas las etapas (fundador, 2026-12-01 y 2026-12-05):
 
@@ -39,6 +40,8 @@ Reglas de todas las etapas (fundador, 2026-12-01 y 2026-12-05):
 
 ### MOD-A · Auditoría y documentación
 
+Aprobada por el fundador el 2026-12-05.
+
 | | |
 | --- | --- |
 | Archivos | Solo `.md`: `docs/adr/0109-arquitectura-modular.md` y `docs/arquitectura/modularidad/` |
@@ -50,6 +53,8 @@ Reglas de todas las etapas (fundador, 2026-12-01 y 2026-12-05):
 | Reversión | Revertir el commit |
 
 ### MOD-D1 · Red de seguridad
+
+Entregada el 2026-12-05, por aprobar. Resultado en `informe-mod-d1.md`.
 
 | | |
 | --- | --- |

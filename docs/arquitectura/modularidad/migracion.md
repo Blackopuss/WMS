@@ -35,7 +35,7 @@ consulta.**
 
 ## 3. Asignación de los módulos nuevos
 
-La decisión es del fundador, con la salida de la consulta. Opciones:
+Opciones que se evaluaron:
 
 | Opción | Regla | A favor | En contra |
 | --- | --- | --- | --- |
@@ -43,9 +43,12 @@ La decisión es del fundador, con la salida de la consulta. Opciones:
 | B. Por uso | Recibe Almacén avanzado quien tenga alguna señal de uso; Analítica, todas | Regala menos | Hay que definir «uso» campo por campo; una señal que falte deja a alguien sin una función |
 | C. Caso por caso | El fundador decide cada empresa con su fila | Control total | Solo sirve con pocas empresas |
 
-Recomendación: **A** para las empresas que existan al migrar, y el esquema
-comercial nuevo solo para las que se den de alta después. Es la única que
-cumple el principio 1 sin depender de que la consulta lo vea todo.
+**Decidido por el fundador (2026-12-05): derecho adquirido (opción A).**
+Ninguna empresa pierde funciones que ya tiene contratadas o usa. Antes de
+MOD-C1 se verifican los contratos y la salida de la consulta, y la
+asignación definitiva respeta las condiciones comerciales existentes. El
+esquema comercial nuevo vale solo para las empresas que se den de alta
+después. Precios, planes y paquetes no se modifican durante estas etapas.
 
 Analítica no se puede asignar por uso: ver indicadores no deja rastro en la
 base.

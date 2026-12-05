@@ -153,7 +153,7 @@ Clases:
 | `customer-returns.ts` | 2004 | Base |  |
 | `cycle-counts.ts` | 1152 | Mixto | Programas y ronda son de Almacén avanzado; `counts` usa el umbral de revisión |
 | `daily-digest.ts` | 417 | Base | Resumen diario por correo |
-| `day-summary.ts` | 188 | Base | Resumen del día en Inicio. Decisión abierta: podría ser de Analítica |
+| `day-summary.ts` | 188 | Base | Resumen del día en Inicio: operativo, se queda (fundador, 2026-12-05) |
 | `disposal.ts` | 1061 | Base |  |
 | `entry-repeat.ts` | 16 | Base |  |
 | `equipment.ts` | 1837 | Base | Equipos del almacén: se quedan en la base (fundador, 2026-12-05) |
@@ -195,7 +195,7 @@ Clases:
 | `outbound-orders.ts` | 1847 | Base |  |
 | `outbound-states.ts` | 103 | Base |  |
 | `outbound-waits.ts` | 883 | Integración con Producción | Esperas de pedidos ligadas a solicitudes de producción; única escritura sobre `production_request` |
-| `packing.ts` | 1556 | Almacén avanzado · hoja | Verificación y empaque. Confirmar que es de Almacén avanzado |
+| `packing.ts` | 1556 | Almacén avanzado · hoja | Verificación y empaque (fundador, 2026-12-05) |
 | `pick-route.ts` | 62 | Base | Orden de recorrido; también ordena «Mis tareas» |
 | `picking.ts` | 409 | Base | Surtido simple: de dónde se surte |
 | `placement.ts` | 581 | Almacén avanzado · gancho | Capacidad y restricciones; se llama en toda operación que mete existencias. Sin filas de capacidad no hace nada |
@@ -260,7 +260,7 @@ Se quedan en su módulo. Solo cambia lo siguiente:
 | `production/indicators.ts` | — | Pasa a ser indicador aportado a Analítica | C2 |
 | `production/report-process.ts` | — | La operación «Verificación» se aporta como origen de verificación | C2 |
 | `purchasing/receipts.ts`, `returns.ts`, `suggestions.ts` | — | Siguen leyendo saldos, mínimos y reservas: Inventario es su dependencia obligatoria | — |
-| `purchasing/reports.ts`, `supplier-comparison.ts` | — | Se quedan en Compras. Decisión abierta: «Compras por proveedor» como indicador aportado | — |
+| `purchasing/reports.ts`, `supplier-comparison.ts` | — | Se quedan en Compras (fundador, 2026-12-05). Compras puede aportar además estadísticas históricas a Analítica | C2 |
 | `purchasing/receipts.ts` | — | Aporta el origen de verificación «recibido» | C2 |
 | `quality/contract.ts` | 21 | `dependsOn: ["inventory"]`, `integratesWith: ["production", "purchasing"]` | C1 |
 | `quality/inspections.ts` | 3,117 | Se parte: el núcleo operativo pasa a Inventario; criterios, defectos, muestreo, evidencia y pérdidas se quedan (ver `responsabilidades.md`, sección 3) | C2 |
@@ -326,12 +326,17 @@ una empresa no ve enlaces a módulos que no tiene.
 | `api/compras` | Compras |
 | `api/archivos`, `api/auth`, `api/salud`, `api/baja-de-avisos` | Núcleo |
 
-## 7. Por confirmar al clasificar
+## 7. Confirmado por el fundador (2026-12-05)
 
-| Tema | Propuesta | Quién decide |
+| Tema | Decisión |
+| --- | --- |
+| Empaque (`packing.ts`) | Almacén avanzado |
+| Resumen del día (`day-summary.ts`) | Se queda en Inventario: es operativo. Analítica ofrece históricos, comparaciones y tendencias |
+| «Compras por proveedor» | La gestión operativa se queda en Compras. Analítica ofrece estadísticas históricas y comparativas |
+
+Por resolver al implementar:
+
+| Tema | Propuesta | Etapa |
 | --- | --- | --- |
-| Empaque (`packing.ts`) | Almacén avanzado, como en la decisión del 2026-12-01 | Fundador |
-| Resumen del día (`day-summary.ts`) | Se queda en Inventario: es de hoy, no de un periodo | Fundador |
-| «Compras por proveedor» | Se queda en Compras | Fundador |
-| Etiquetas de ubicación | Siguen a Almacén avanzado | Técnica, en C1 |
-| `platform/contacts` | A Compras mientras no haya otro consumidor de clientes | Técnica, en C2 |
+| Etiquetas de ubicación | Siguen a Almacén avanzado | C1 |
+| `platform/contacts` | A Compras mientras no haya otro consumidor de clientes | C2 |

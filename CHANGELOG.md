@@ -8,6 +8,14 @@ cerrar cada paso.
 
 ## 2026-12-05
 
+- **MOD-D1** Red de seguridad de la reorganización modular, solo pruebas
+  (rama `Reacomodo`, por aprobar): `tests/modularity/` con pruebas de
+  arquitectura (lista de excepciones E-xx), contratos, las seis
+  combinaciones de módulos más «solo núcleo», permisos por rol, ciclo de
+  vida, aislamiento entre empresas y API pública; línea base de lo que no
+  puede desaparecer. Sin cambios en `src/`, esquema ni derechos. Informe en
+  `docs/arquitectura/modularidad/informe-mod-d1.md`; defectos en
+  `defectos.md`.
 - **MOD-A** Arquitectura modular, solo documentación (rama `Reacomodo`, por
   aprobar): ADR 0109 y `docs/arquitectura/modularidad/` con el mapa de
   dependencias, la matriz de responsabilidades, la clasificación de

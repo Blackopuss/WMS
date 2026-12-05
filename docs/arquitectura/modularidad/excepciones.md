@@ -3,10 +3,26 @@
 MOD-A · 2026-12-05 · ADR 0109. Todo lo que hoy rompe una regla de la
 arquitectura objetivo, con su evidencia y la etapa en que desaparece.
 
-En MOD-D1 esta lista se vuelve la lista de permitidos de la prueba de
-arquitectura: la prueba falla con cualquier caso que no esté aquí, y la
-lista solo puede bajar. Las de la sección 6 son permanentes y están
-justificadas.
+Desde MOD-D1 esta lista es la lista de permitidos de la prueba de
+arquitectura (`tests/modularity/exceptions.ts`, cada entrada con su número):
+la prueba falla con cualquier caso que no esté ahí y también si una entrada
+ya no corresponde a nada, así que la lista solo puede bajar. Las de la
+sección 6 son permanentes y están justificadas.
+
+Qué vigila la prueba y qué no:
+
+- **Vigila** las secciones 1, 2, 3 y 4 (accesos a tablas, archivos del
+  núcleo que nombran permisos de módulos, ciclo del núcleo e importaciones
+  entre módulos) y E-57.
+- **No ve todavía** E-05, la parte de E-02 sobre `product` y
+  `product_category`, y la de E-04 sobre `facility`: hoy esas tablas son
+  del núcleo (`platform/catalog`, `platform/locations`). Se vuelven
+  excepciones visibles cuando el catálogo pase a Inventario (MOD-C2).
+- **No ve** las lecturas por relación (un `where` o `include` que cruza a
+  la tabla de otro módulo sin nombrar su modelo). Solo detecta llamadas
+  directas al modelo y `lockRows`.
+- E-44 (Calidad lee reportes de producción) hoy está cubierta por
+  `dependsOn: production`; pasará a la lista en MOD-C1.
 
 Cómo se midió: un script contó importaciones entre áreas y otro buscó
 llamadas de Prisma y `lockRows` por modelo, comparadas con el área de cada
@@ -34,10 +50,10 @@ Regla: agregar un módulo no toca el núcleo.
 | E-10 | `platform/authorization/catalog.ts` | 122 permisos de módulos (de 154), sus roles y `ROLE_MODULE` | Cada módulo declara sus permisos y roles | B |
 | E-11 | `platform/authorization/policy.ts` | Permisos de módulos en las excepciones de terminal | El permiso declara si se conserva en terminal | B |
 | E-12 | `platform/files/purposes.ts` | 16 permisos de los cuatro módulos | Cada módulo declara sus propósitos | B |
-| E-13 | `platform/api/capabilities.ts` | 10 permisos de Inventario y Compras | Cada módulo declara sus capacidades | B |
+| E-13 | `platform/api/capabilities.ts`, `platform/api/http.ts` | 10 permisos de Inventario y Compras; `http.ts` pregunta por `inventory.cost.read` | Cada módulo declara sus capacidades | B |
 | E-14 | `platform/contacts/suppliers.ts` | `purchasing.supplier.*` | Pasa a Compras | C2 |
 | E-15 | `platform/catalog/*` | `inventory.product.*`, `inventory.presentation.*` | Pasa a Inventario | C2 |
-| E-16 | `platform/locations/*` | `inventory.location.*`, `inventory.facility.reactivate` | La parte de jerarquía pasa a Almacén avanzado | C2 |
+| E-16 | `platform/locations/*` (`facilities.ts`, `hierarchy.ts`, `locations.ts`, `custom-values.ts`) | `inventory.location.*`, `inventory.facility.reactivate` | La parte de jerarquía pasa a Almacén avanzado | C2 |
 | E-17 | `platform/custom-fields` | Un permiso de lectura por entidad (`inventory.product.read`, `inventory.location.read`, `purchasing.supplier.read`) | Cada entidad la declara su módulo | B |
 | E-18 | `components/app-shell/nav.ts` | Ids de módulo fijos y su lista repetida | Cada módulo aporta sus secciones | B |
 | E-19 | `evidence_photo` | Una columna por dueño de foto | Se queda: cambiarlo es un cambio de esquema sin beneficio (sección 6) | — |
@@ -66,6 +82,7 @@ Regla: un módulo lee tablas de otro solo si lo declaró (`dependsOn` o
 | E-31 | Inventario | `production_request` (escribe) | `outbound-waits.ts` (`cancelAskedFor`) | Excepción ya aceptada en ADR 0094; pasa al puerto `MakeToOrder` | C2 |
 | E-32 | Inventario | `production_order` (bloquea) | `issue.ts`, `tasks.ts`: cada paso de una tarea `ISSUE` bloquea su orden | Se queda (sección 6) | — |
 | E-33 | Calidad | `customer_return` (bloquea) | `inspections.ts` | Desaparece al pasar la verificación básica a Inventario | C2 |
+| E-34 | Producción | `warehouse_task` (bloquea) | `production/close.ts`, antes de cancelar con `cancelLockedTasks`. Encontrada por la prueba de MOD-D1 | Que el candado lo tome Inventario dentro de su servicio | B, con revisor |
 
 ### 4.2 Lecturas sin declarar
 
@@ -90,8 +107,8 @@ Regla: un módulo lee tablas de otro solo si lo declaró (`dependsOn` o
 | E-54 | Producción exige una ubicación de jerarquía | `areaOf` en `production/orders.ts` pide uso «Producción»; «General» no cambia de uso | Área de producción de sistema | C1 |
 | E-55 | Una ubicación de sistema depende de niveles | «Preparación» nace con `levelId`; toda empresa nace con tres niveles | Las de sistema nuevas, sin nivel | C1 |
 | E-56 | La interfaz de Inventario mezcla pantallas y motor | `inventory/index.ts` exporta 698 nombres | Dos entradas y regla de ESLint | C2 |
-| E-57 | La regla que prohíbe el cliente sin empresa cubre solo módulos y seis áreas del núcleo | `eslint.config.mjs`, bloque `tenantData`; faltan `approvals`, `processes`, `notifications`, `settings`, `entitlements`, que hoy no lo usan | Ampliar la lista | D1 |
-| E-58 | Quitar un módulo tarda hasta 15 s en el otro proceso | `ENTITLEMENT_CACHE_MS`; la invalidación es por proceso | Se documenta y se prueba; reducirlo es decisión aparte | D1 |
+| E-57 | La regla que prohíbe el cliente sin empresa cubre solo módulos y seis áreas del núcleo | `eslint.config.mjs`, bloque `tenantData`; faltan `approvals`, `processes`, `notifications`, `settings`, `entitlements`, que hoy no lo usan | Hecho en MOD-D1 sin tocar ESLint: la prueba fija las 14 áreas del núcleo que hoy usan el cliente sin empresa y falla si aparece otra | D1 |
+| E-58 | Quitar un módulo tarda hasta 15 s en el otro proceso | `ENTITLEMENT_CACHE_MS`; la invalidación es por proceso | Se documenta. Una prueba entre dos procesos necesita la app y el worker levantados: va con las pruebas de navegador de MOD-D2 | D2 |
 | E-59 | Pruebas de pantallas solo con todos los módulos | `verify:ui`, `verify:a11y` y la cuenta demo | Matriz de combinaciones | D1 y D2 |
 | E-60 | Dos caminos para cancelar tareas de surtido a producción | `production/orders.ts` y `cancelLockedTasks` | Igual que E-30 | B |
 

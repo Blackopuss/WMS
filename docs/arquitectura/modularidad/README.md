@@ -7,9 +7,10 @@ comercialmente independientes, dependencias técnicas justificadas,
 integridad de datos y capacidad de crecer sin mantener versiones distintas
 por cliente.
 
-**Estado:** MOD-A (solo documentación) espera la aprobación del fundador.
-No se ha cambiado código, esquema ni derechos de ninguna empresa. MOD-D1,
-MOD-B y MOD-C no están abiertos.
+**Estado:** MOD-A aprobada el 2026-12-05. MOD-D1 (solo pruebas) está
+entregada y espera la aprobación del fundador. No se ha cambiado código de
+la aplicación, esquema ni derechos de ninguna empresa. MOD-B y MOD-C no
+están abiertos.
 
 ## Documentos
 
@@ -23,6 +24,8 @@ MOD-B y MOD-C no están abiertos.
 | [`migracion.md`](migracion.md) | Cómo se migra sin que nadie pierda nada |
 | [`consulta-empresas.md`](consulta-empresas.md) | Consulta de solo lectura que ejecuta el fundador, y sus campos |
 | [`etapas.md`](etapas.md) | Estrategia de pruebas y criterios de aceptación por etapa |
+| [`informe-mod-d1.md`](informe-mod-d1.md) | Resultado de MOD-D1: pruebas agregadas, resultados, cobertura y riesgos |
+| [`defectos.md`](defectos.md) | Defectos encontrados y registrados, sin corregir |
 
 `../AUDITORIA_MODULARIDAD.md` (2026-12-01) fue el punto de partida. Estos
 documentos la reemplazan.
@@ -31,8 +34,8 @@ documentos la reemplazan.
 
 | Etapa | Qué | Estado |
 | --- | --- | --- |
-| MOD-A | Auditoría y documentación | Por aprobar |
-| MOD-D1 | Red de seguridad: pruebas sobre lo que hay hoy | Sin abrir |
+| MOD-A | Auditoría y documentación | Aprobada el 2026-12-05 |
+| MOD-D1 | Red de seguridad: pruebas sobre lo que hay hoy | Entregada, por aprobar ([informe](informe-mod-d1.md)) |
 | MOD-B | Sistema de dependencias | Sin abrir |
 | MOD-C1 | Separación comercial de Almacén avanzado y Analítica | Sin abrir; espera la consulta y la regla de migración |
 | MOD-C2 | Separación física | Sin abrir |
@@ -76,19 +79,33 @@ esquema sin aprobación, una prueba no pasa solo por responder 200, sin mocks
 en integraciones reales, cada etapa con su informe, y detenerse a consultar
 si cambia el alcance.
 
-## Decisiones abiertas
+Al aprobar MOD-A (2026-12-05):
 
-Ninguna bloquea MOD-D1.
+12. **Empresas existentes: derecho adquirido.** Ninguna empresa pierde
+    funciones que ya tiene contratadas o usa. Antes de MOD-C1 se verifican
+    los contratos y la salida de la consulta; la asignación definitiva
+    respeta las condiciones comerciales existentes.
+13. **Empaque** pertenece a Almacén avanzado.
+14. **Resumen del día:** los indicadores operativos y las acciones
+    pendientes se quedan en sus módulos. Analítica ofrece históricos,
+    comparaciones y tendencias.
+15. **Compras por proveedor:** la gestión operativa es de Compras. Analítica
+    ofrece estadísticas históricas y comparativas.
+16. **Precios y paquetes: pendientes.** No se modifican precios, planes ni
+    condiciones comerciales durante estas etapas.
+17. **MOD-D1:** sin modificar funciones de producción, sin alterar el
+    esquema, sin eliminar ni debilitar pruebas existentes, con prioridad a
+    arquitectura, aislamiento y combinaciones, contra MySQL real, y con
+    cada defecto registrado y no corregido en silencio. MOD-B no empieza
+    sin su aprobación.
+
+## Decisiones abiertas
 
 | # | Tema | Propuesta | Hace falta antes de |
 | --- | --- | --- | --- |
-| 1 | Regla de asignación de los módulos nuevos a las empresas existentes | Derecho adquirido (`migracion.md`, sección 3) | MOD-C1 |
-| 2 | Empaque: ¿base o Almacén avanzado? | Almacén avanzado, como el 2026-12-01 | MOD-C1 |
-| 3 | Resumen del día de Inicio: ¿Inventario o Analítica? | Inventario | MOD-C1 |
-| 4 | «Compras por proveedor»: ¿Compras o Analítica? | Compras | MOD-C1 |
-| 5 | Sin Calidad, ¿la verificación básica se extiende a lo recibido y lo devuelto? Hoy solo cubre lo producido | No en esta reorganización: sería una función nueva | Después de MOD-C2 |
-| 6 | Precio y nombre comercial de los dos módulos nuevos; paquetes | Del fundador | MOD-C1 |
-| 7 | Nombres finales de los permisos `warehouse.*` y `analytics.*` | Se proponen en el ADR de MOD-C1, con la matriz | MOD-C1 |
+| 1 | Sin Calidad, ¿la verificación básica se extiende a lo recibido y lo devuelto? Hoy solo cubre lo producido | No en esta reorganización: sería una función nueva | Después de MOD-C2 |
+| 2 | Precio y nombre comercial de los dos módulos nuevos; paquetes | Del fundador. Quedan pendientes por decisión suya | Antes de vender los módulos nuevos |
+| 3 | Nombres finales de los permisos `warehouse.*` y `analytics.*` | Se proponen en el ADR de MOD-C1, con la matriz | MOD-C1 |
 
 ## Cómo se midió
 
