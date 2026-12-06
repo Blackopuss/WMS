@@ -11,7 +11,11 @@ cerrar cada paso.
 - **CI** El límite del trabajo «Revisión y pruebas» sube de 30 a 40
   minutos (`timeout-minutes`, autorizado por el fundador el 2026-12-06):
   una máquina lenta de GitHub llevó la corrida a 27 min 29 s. Es el único
-  cambio: mismos trabajos, comandos y cobertura.
+  cambio: mismos trabajos, comandos y cobertura. Corrida 47585879746
+  sobre `6e1bed8`: en verde, 21 min 30 s.
+- **MOD-C1** Plan técnico, por aprobar (solo documento, rama
+  `Reacomodo`): `docs/arquitectura/modularidad/plan-mod-c1.md`. No se
+  implementó nada.
 
 ## 2026-12-05
 

@@ -42,6 +42,7 @@ abajo. Un defecto no sale de esta tabla: cambia de estado.
 | O-6 | La tabla de integraciones del ADR 0109 listaba las de Analítica solo desde Analítica | La validación nueva del registro exige que una integración la declaren los dos lados (o que el otro dependa del primero) y la rechazó al armar el grafo objetivo en una prueba. Se corrigió la tabla del ADR; no había código afectado |
 | O-7 | Un cambio hecho a mano en un proceso (quitar un módulo, registrar un pago) tarda hasta 15 s en verse en otro | Es E-58, ya documentada. MOD-B lo comprobó con dos procesos reales y no lo cambia: los vencimientos por fecha no dependen de esa caché |
 | O-8 | La consola trata como contratado un módulo que espera a su dependencia | Lo precarga en el formulario de plan y avisa de su trabajo abierto (`grantedModules`). Si usara el estado efectivo, guardar el plan tal cual terminaría en silencio el derecho de ese módulo: lo encontró el revisor independiente y se corrigió dentro de MOD-B, con su prueba |
+| O-9 | El permiso `inventory.dashboard.read` está concedido a siete roles y ningún código lo comprueba | Encontrado al preparar el plan de MOD-C1 (2026-12-06): solo aparece en `src/platform/authorization/catalog.ts` y en la matriz («Panel»). No da acceso a nada. No se corrige en la reorganización: retirarlo cambia la matriz aprobada y es una decisión del fundador (`plan-mod-c1.md`, D-12) |
 
 ## Cómo se registra un defecto nuevo
 

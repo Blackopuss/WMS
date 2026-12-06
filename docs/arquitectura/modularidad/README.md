@@ -29,6 +29,7 @@ MOD-D2 no están abiertas.
 | [`informe-mod-b.md`](informe-mod-b.md) | Resultado de MOD-B: estado efectivo, D-01, D-02, pruebas y riesgos |
 | [`diagnostico-d-03.md`](diagnostico-d-03.md) | D-03: causa, evidencia, alternativas y resultado de la corrección aprobada |
 | [`defectos.md`](defectos.md) | Defectos encontrados, con su estado y evidencia |
+| [`plan-mod-c1.md`](plan-mod-c1.md) | Plan técnico de MOD-C1, por aprobar: alcance, diseño, empresas existentes, pruebas, riesgos y decisiones |
 
 `../AUDITORIA_MODULARIDAD.md` (2026-12-01) fue el punto de partida. Estos
 documentos la reemplazan.

@@ -280,4 +280,5 @@ fundador fijó como señal, con un límite de 30. No lo causa este cambio:
 
 El fundador autorizó el 2026-12-06 subir el límite a 40 minutos y nada
 más (`timeout-minutes` del trabajo «Revisión y pruebas» de
-`.github/workflows/ci.yml`).
+`.github/workflows/ci.yml`). La corrida 47585879746, sobre `6e1bed8` y
+ya con ese límite, terminó en verde en 21 min 30 s.
