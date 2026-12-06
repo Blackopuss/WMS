@@ -33,7 +33,7 @@ Qué vigila la prueba y qué no:
   para la subetapa MOD-B2, sin abrir.
 - E-44 (Calidad lee reportes de producción) hoy está cubierta por
   `dependsOn: production`. MOD-A preveía pasarla a la lista en MOD-C1; el
-  fundador decidió el 2026-12-06 (D-2) que no entra a la lista: MOD-C1 la
+  fundador decidió el 2026-12-05 (D-2) que no entra a la lista: MOD-C1 la
   resuelve con el puerto del origen producido (ADR 0110, sección 4).
 
 Cómo se midió: un script contó importaciones entre áreas y otro buscó

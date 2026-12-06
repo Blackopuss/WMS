@@ -1,10 +1,13 @@
 # MOD-C1 · Plan técnico
 
-2026-12-06 · Rama `Reacomodo` · ADR 0109.
+2026-12-05 · Rama `Reacomodo` · ADR 0109.
 
-**Estado: plan revisado por el fundador el 2026-12-06.** Aprobó D-1 a
-D-8, D-11 y D-12 (sección 13); D-9 y D-10 esperan la salida de las
-consultas al servidor, y D-5b (términos) espera su decisión. El diseño de
+**Estado: plan revisado por el fundador el 2026-12-05.** Aprobó D-1 a
+D-8, D-11 y D-12 (sección 13) y, al revisar el ADR 0110 ese mismo día,
+resolvió D-5b: los términos no cambian en MOD-C1. D-9 y D-10 esperan la
+salida de las consultas al servidor; D-13 (cancelar un traslado en
+borrador sin Almacén avanzado) salió de esa revisión y espera su
+decisión. El diseño de
 implementación está en el **ADR 0110** (`docs/adr/0110-implementacion-mod-c1.md`),
 que manda sobre este plan donde los dos difieran. **No se implementó nada
 de MOD-C1**: este documento no cambió código, esquema, derechos,
@@ -230,7 +233,7 @@ Es crear, no mover: ningún archivo existente cambia de lugar.
 | F-2 | Que Calidad deje de importar a Producción y de leer sus tablas | MOD-C2 (puerto «origen de verificación») | Al dejar de ser dependencia, las pruebas de arquitectura lo cuentan como cruce no permitido |
 
 Ninguna se implementa por conveniencia: son las decisiones D-1 y D-2, que
-el fundador aprobó el 2026-12-06 con alcance limitado (sección 13).
+el fundador aprobó el 2026-12-05 con alcance limitado (sección 13).
 
 ## 3. Diseño propuesto
 
@@ -323,10 +326,14 @@ matriz como respaldo.
 
 Dos piezas pequeñas en el núcleo, y nada más de MOD-B2:
 
-1. **Comprobar un módulo por su id.** Una función del guard que responde
-   si un módulo está activo, usable antes de una transacción y dentro de
-   ella (`readModuleStates` ya existe para lo segundo). Se llama en los
-   puntos de creación de la tabla de abajo.
+1. **Comprobar un módulo por su id, en dos tiempos.** Antes de la
+   transacción (`assertModuleInUse`), solo para rechazar pronto: lee una
+   memoria de hasta 15 s y puede estar vieja. Dentro de la transacción de
+   escritura (`assertModuleInUseWithin`, con `readModuleStates` y el
+   cliente de esa transacción), después del último candado y antes de la
+   primera escritura: esta es la que decide. Qué operaciones llevan la
+   segunda, por qué alcanza una lectura sin candado y cuáles no la
+   necesitan está en el ADR 0110, sección 3.6.
 2. **Ajuste efectivo.** Un ajuste cuyo módulo no está activo se lee con
    su valor por omisión, y se puede devolver a ese valor aunque el
    módulo no esté. Los ajustes avanzados pasan a declarar
@@ -518,7 +525,7 @@ el fundador.
 
 ### 5.1 Qué se sabe
 
-- Base local de desarrollo (consulta de solo lectura, 2026-12-06): una
+- Base local de desarrollo (consulta de solo lectura, 2026-12-05): una
   empresa, con los cuatro módulos sin fecha de fin. No hay filas en las
   tablas de planes ni suscripciones.
 - El servidor no se consultó. La consulta la ejecuta el fundador
@@ -629,10 +636,16 @@ Producción, Ca = Calidad.
 
 ## 9. Plan de pruebas
 
-Todas contra MySQL real, con los servicios reales. Ninguna prueba se
-elimina ni se debilita. Donde una prueba afirma una regla que cambia, se
-sustituye su afirmación por la regla nueva y se agregan los casos que la
-rodean.
+Todas contra MySQL real, con los servicios reales; ninguna base se
+sustituye por una simulación. Ninguna prueba se elimina ni se debilita.
+Donde una prueba afirma una regla que cambia, se sustituye su afirmación
+por la regla nueva y se agregan los casos que la rodean.
+
+Se mantienen separados el barrido de las 32 combinaciones, los diez
+recorridos completos y las pruebas de concurrencia, permisos,
+persistencia y aislamiento: cada grupo responde a una pregunta distinta y
+ninguno sustituye a otro. El detalle por grupo está en el ADR 0110,
+sección 10 (10.1 a 10.6), que manda sobre esta tabla.
 
 ### 9.1 En MOD-C1
 
@@ -657,6 +670,9 @@ rodean.
 | Aislamiento | Dos empresas con módulos distintos, creadas a la vez | `isolation.int.test.ts` |
 | Arquitectura | Sin excepciones nuevas (si D-2 A); rutas con dueño; línea base regenerada solo por los catorce permisos | `architecture.int.test.ts`, `baseline.int.test.ts`, `routes.ts` |
 | Históricos | Verificaciones, traslados, olas y tarimas anteriores se leen igual con y sin el módulo en solo lectura | Nuevo |
+| Comprobación dentro de la transacción | Con la memoria del estado vieja, con espera de candados y con un vencimiento durante la espera, cada punto rechaza sin escribir; contra una baja simultánea no hay interbloqueos (ADR 0110, 3.6 y 10.3) | Nuevo, por punto |
+| Puerto de Calidad | Sin importaciones; sin lecturas de tablas de Producción, también por relación o SQL directo (detector ampliado y registro de consultas en ejecución); implementación vacía; multiempresa; aviso dentro de la transacción; sin filtraciones ni escrituras (ADR 0110, sección 4) | `architecture.int.test.ts` ampliada; nuevo en `tests/quality` |
+| Términos | La versión de `LEGAL_DOCUMENTS.terms` no cambia (D-5b) | Nuevo |
 
 ### 9.2 Después
 
@@ -736,28 +752,36 @@ produjo, un área «Producción» que es una ubicación normal.
    migración, mismas filas y mismas operaciones disponibles.
 8. La matriz aprobada, el catálogo y los manuales coinciden.
 9. La prueba de arquitectura queda sin excepciones nuevas (D-2 aprobada:
-   puerto, sin excepciones); E-44 deja de existir y E-52 se resuelve.
-10. Ninguna prueba existente se eliminó ni se debilitó; las que cambian
+   puerto, sin excepciones); E-44 deja de existir y E-52 se resuelve. Las
+   pruebas del puerto (ADR 0110, sección 4) pasan, incluida la de
+   ejecución: con el puerto vacío, Calidad no ejecuta ninguna sentencia
+   sobre tablas de Producción.
+10. Cada punto de la segunda llave vuelve a comprobar el módulo dentro
+    de su transacción de escritura, y sus pruebas con la memoria vieja y
+    con espera de candados pasan.
+11. La versión de los términos es la misma que antes de MOD-C1 (D-5b).
+12. Ninguna prueba existente se eliminó ni se debilitó; las que cambian
     afirman la regla nueva y están listadas en el informe.
-11. Ningún archivo cambió de carpeta.
-12. `npm run check`, `npm run build` y CI en verde sobre el commit final.
-13. Revisor independiente sin hallazgos abiertos en permisos, existencias
+13. Ningún archivo cambió de carpeta.
+14. `npm run check`, `npm run build` y CI en verde sobre el commit final.
+15. Revisor independiente sin hallazgos abiertos en permisos, existencias
     y candados.
 
 ## 13. Decisiones que requieren aprobación
 
-Resueltas por el fundador el 2026-12-06: D-1, D-2, D-3, D-4, D-5 (solo el
+Resueltas por el fundador el 2026-12-05: D-1, D-2, D-3, D-4, D-5 (solo el
 sitio), D-6, D-7, D-8, D-11 y D-12, cada una como su recomendación, con
-las precisiones de la columna «Resolución». Pendientes: D-9, D-10 y D-5b.
+las precisiones de la columna «Resolución». D-5b quedó resuelta el mismo
+día, al revisar el ADR 0110. Pendientes: D-9, D-10 y D-13.
 
-| # | Resolución (2026-12-06) |
+| # | Resolución (2026-12-05) |
 | --- | --- |
 | D-1 | Aprobada: solo la segunda llave (comprobación explícita, uso en los puntos de creación, ajuste efectivo, volver al valor por omisión sin el módulo). Nada más de MOD-B2 |
 | D-2 | Aprobada: puerto del origen producido que elimine de verdad las importaciones y las lecturas de tablas; pensado para que MOD-C2 lo traslade a Inventario; sin excepciones arquitectónicas |
 | D-3 | Aprobada la matriz de 3.2 con sus nombres |
 | D-4 | Aprobada: Almacén avanzado integra con Compras, Producción y Calidad. Analítica no declara integraciones en MOD-C1 |
 | D-5 | Aprobada para el sitio: corregir las afirmaciones falsas sobre Calidad y Producción, sin precios ni promesas sobre los módulos nuevos. **No forzar una nueva aceptación de términos**: se comprobó el mecanismo (ADR 0110, sección 8) y la decisión sobre los términos es D-5b |
-| D-5b | **Pendiente.** Términos: no tocarlos en MOD-C1 o subir la versión (todas las cuentas aceptan de nuevo; el piso no entra con PIN hasta aceptar) |
+| D-5b | Aprobada la recomendación: los términos no cambian en MOD-C1. Se mantiene la versión vigente, no hay nueva aceptación general y el PIN de las terminales sigue igual. Se corrigen el sitio y la calculadora. La actualización de los términos queda para una revisión comercial y legal posterior, cuando se definan los módulos y sus precios |
 | D-6 | Aprobada: Analítica vencida deja de verse (pantallas, consultas y exportaciones); sin borrar datos; vuelve al renovar |
 | D-7 | Aprobada: sección «Calidad» en el menú, condicionada a su módulo y su permiso |
 | D-8 | Aprobada: posponer; sin cambios de esquema ni de `CHECK` |
@@ -765,6 +789,7 @@ las precisiones de la columna «Resolución». Pendientes: D-9, D-10 y D-5b.
 | D-10 | **Pendiente** de la primera consulta; aprobable en principio |
 | D-11 | Aprobada: precios fuera de MOD-C1 |
 | D-12 | Aprobada: conservar `inventory.dashboard.read`; O-9 como observación independiente |
+| D-13 | **Pendiente** (salió al revisar el ADR 0110). Con D-3, cancelar un traslado en borrador pide `warehouse.facility_transfer.create`; sin Almacén avanzado no se puede cancelar, y `archiveFacility` rechaza los dos almacenes del traslado. Recomendación: comprobar la cancelación con `inventory.facility_transfer.resolve`, que se queda en Inventario y tienen exactamente los mismos roles (ADR 0110, sección 13) |
 
 Tabla original, como se presentó:
 

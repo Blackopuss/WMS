@@ -6,10 +6,10 @@ su commit en `pruebas` y su ADR cuando tiene. El detalle de cada paso está en
 anteriores); la arquitectura, en `docs/arquitectura/`. Se agrega una línea al
 cerrar cada paso.
 
-## 2026-12-06
+## 2026-12-05
 
 - **CI** El límite del trabajo «Revisión y pruebas» sube de 30 a 40
-  minutos (`timeout-minutes`, autorizado por el fundador el 2026-12-06):
+  minutos (`timeout-minutes`, autorizado por el fundador el 2026-12-05):
   una máquina lenta de GitHub llevó la corrida a 27 min 29 s. Es el único
   cambio: mismos trabajos, comandos y cobertura. Corrida 47585879746
   sobre `6e1bed8`: en verde, 21 min 30 s.
@@ -22,9 +22,11 @@ cerrar cada paso.
   producido definido en Inventario, Analítica cerrada al vencer, área de
   producción de sistema, migración de derechos pendiente de las consultas
   y pruebas. Sin código, esquema ni derechos cambiados.
-
-## 2026-12-05
-
+- **MOD-C1** Revisión del ADR 0110 (solo documentos): D-5b resuelta (los
+  términos no cambian en MOD-C1); comprobación del módulo dentro de la
+  transacción de escritura (sección 3.6); pruebas del puerto de Calidad;
+  pruebas en grupos separados; D-13 nueva, pendiente. Fechas de la sesión
+  corregidas de 2026-12-06 a 2026-12-05 (calendario de México).
 - **D-03** Alta simultánea de empresas (rama `Reacomodo`, alternativa A
   aprobada por el fundador el 2026-12-05; el resultado espera su
   aprobación; ADR 0109): la transacción de `createOrganization` se abre

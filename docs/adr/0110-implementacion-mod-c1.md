@@ -1,10 +1,11 @@
 # 0110 · Implementación de MOD-C1: separación lógica de módulos
 
 - Estado: **propuesto**. Las decisiones D-1 a D-8, D-11 y D-12 las aprobó
-  el fundador el 2026-12-06. La implementación espera su autorización
-  expresa, la decisión D-5b (términos) y las consultas al servidor que
-  resuelven D-9 y D-10.
-- Fecha: 2026-12-06
+  el fundador el 2026-12-05; ese mismo día revisó este ADR y resolvió D-5b
+  (los términos no cambian en MOD-C1, sección 8). La implementación espera
+  su autorización expresa, las consultas al servidor que resuelven D-9 y
+  D-10 y su respuesta a D-13 (sección 13), que salió de esta revisión.
+- Fecha: 2026-12-05
 - Relacionados: ADR 0109 (arquitectura modular), ADR 0008 (modelo
   comercial), ADR 0024 (despliegue), ADR 0026 (aceptación de documentos),
   ADR 0074 (orden de candados), ADR 0091 (verificación de Calidad), ADR
@@ -105,14 +106,19 @@ Reglas:
 
 Solo estas cuatro piezas. El resto de MOD-B2 no se toca.
 
-**3.1 Comprobación explícita de un módulo.** Función nueva del guard
-(`platform/billing/guard.ts`), junto a `assertModulePermission`:
-`assertModuleInUse(organizationId, moduleId)`. Lee el estado efectivo con
-`getEntitlements` y lanza `ForbiddenError` con los códigos y mensajes que
-ya existen (`module_not_contracted`, `module_read_only`). Se llama antes de
-abrir la transacción, como el permiso. Las pantallas ya tienen
-`access.hasModule(id)`. Dentro de una transacción se usa
-`readModuleStates(tx, organizationId)`, que ya existe.
+**3.1 Comprobación explícita de un módulo, en dos tiempos.** Dos
+funciones nuevas del guard (`platform/billing/guard.ts`), junto a
+`assertModulePermission`, que lanzan `ForbiddenError` con los códigos y
+mensajes que ya existen (`module_not_contracted`, `module_read_only`):
+
+| Función | Cuándo | Qué lee | Para qué |
+| --- | --- | --- | --- |
+| `assertModuleInUse(organizationId, moduleId)` | Antes de abrir la transacción, junto al permiso | `getEntitlements` (memoria del proceso de hasta 15 s, `ENTITLEMENT_CACHE_MS`) | Rechazar pronto, sin tomar candados, con el mensaje correcto. **No decide**: puede ver un estado viejo |
+| `assertModuleInUseWithin(tx, organizationId, moduleId)` | Dentro de la transacción de escritura, después del último candado de la operación y antes de su primera escritura | `readModuleStates(tx, organizationId)`, con el cliente de esa transacción | **Decide.** Si el módulo ya no está activo, lanza y la transacción se revierte entera: no queda nada escrito |
+
+Las pantallas ya tienen `access.hasModule(id)`, que solo decide qué se
+pinta. Las reglas de cuándo hace falta la segunda comprobación están en
+la sección 3.6.
 
 **3.2 Puntos que llevan la llave** (comparten permiso con la base):
 
@@ -150,9 +156,16 @@ aunque haya un valor guardado. La firma no cambia en las 87 llamadas:
   el comportamiento de ninguna empresa. El registro declara cuál es la base
   junto con el grafo (`declareModuleDependencies` ya recibe el registro, que
   tiene `base`).
-- El estado se lee una vez por cliente (memoria atada al objeto del
-  cliente, que vive lo que su transacción): como mucho dos consultas más por
-  transacción que lea un ajuste de un módulo opcional.
+- El estado se lee una vez por **transacción** (memoria atada al objeto
+  del cliente de la transacción, que vive lo que ella): como mucho dos
+  consultas más por transacción que lea un ajuste de un módulo opcional.
+  Con un cliente que no es de transacción no se guarda nada y se lee cada
+  vez, para que un cliente que vive más que una petición nunca responda
+  con un estado viejo.
+- Como `readSetting` lee el estado con el cliente de la transacción que
+  decide, el ajuste efectivo ya es una comprobación dentro de la
+  transacción: un gancho nunca actúa con un modo de un módulo que estaba
+  inactivo cuando la transacción leyó el ajuste (sección 3.6).
 - Pasan a declarar `module: "warehouse"`, sin cambiar sus claves:
   `inventory.capacity.mode`, `inventory.putaway.mode`,
   `inventory.putaway.preference`, `inventory.containers.mode`,
@@ -179,10 +192,89 @@ solo si su valor guardado es distinto del de omisión, en solo lectura y con
 la acción «Volver al valor por omisión». Así, al recontratar el módulo, no
 regresa un modo que la empresa ya no quería.
 
+Dentro de su transacción, `updateOperationSetting` compara lo pedido con
+el **valor guardado** (lectura directa de `organization_setting`), no con
+el efectivo: con el módulo inactivo `readSetting` ya responde el valor por
+omisión, y comparar contra él contestaría «ya estaba» sin borrar el modo
+guardado.
+
 **3.5 Rondas y avisos.** Las rondas `inventory.replenishment` e
 `inventory.cycle_counts` y los tipos de aviso `inventory.transfer_incoming`
 e `inventory.transfer_differences` declaran `module: "warehouse"`. Sus
 claves no cambian.
+
+**3.6 Comprobación dentro de la transacción.** Una comprobación anterior a
+la transacción no basta, por tres razones comprobadas en el código:
+
+1. `getEntitlements` guarda el estado hasta 15 s por proceso: un módulo
+   quitado a mano en otro proceso sigue viéndose activo ese tiempo (E-58).
+2. Entre la comprobación y la escritura la operación espera sus candados
+   (productos, ubicaciones, documento), y esa espera no tiene tope corto.
+3. Un vencimiento por fecha (`validUntil`) puede cumplirse durante esa
+   espera.
+
+Regla: **toda operación que crea trabajo o configuración de Almacén
+avanzado vuelve a comprobar el módulo dentro de su transacción de
+escritura**, con `assertModuleInUseWithin`, después de su último candado y
+antes de su primera escritura.
+
+| Operación | Transacción hoy | Dónde va la comprobación |
+| --- | --- | --- |
+| `moveLocation`, `saveLocationLevels`, `setLocationLimits`, `editLocation` (salvo el código de «General»), `restoreLocation`, `createLocation` | `changeTree`, READ COMMITTED | Dentro de la función que recibe `changeTree`, tras los candados de la rama |
+| `createFacility`, `reactivateFacility` | `inFacilities`, READ COMMITTED | Tras `lockAllFacilities` y las ubicaciones |
+| `setMemberScope` cuando limita a zonas | `withTeamChange`, REPEATABLE READ | Tras el candado exclusivo de la empresa con que empieza |
+| `createPendingPutawayTasks` | Una transacción por lote, READ COMMITTED | En cada lote, tras productos y ubicaciones |
+| `packStock` | READ COMMITTED | Tras producto, ubicación y contenedor |
+| `startPacking` | `inPacking`, READ COMMITTED | Tras el candado del pedido, antes de leer el ajuste de empaque |
+| `createWave` | READ COMMITTED | Tras productos, áreas y pedidos |
+| `saveReplenishmentRule` | READ COMMITTED | Tras producto y ubicación |
+| `replenishNow` y la ronda `inventory.replenishment` | Una transacción por producto (`replenishFacility`), READ COMMITTED | En cada transacción por producto |
+| `createFacilityTransfer`, `addFacilityTransferLine`, `sendFacilityTransfer` | READ COMMITTED | Tras sus candados, antes de escribir |
+| `createCountProgram` | READ COMMITTED | Antes de insertar el programa |
+| `updateCountProgram`, `generateTodayCounts` y la ronda `inventory.cycle_counts` | READ COMMITTED (`generateFor` bloquea el programa) | Tras el candado del programa |
+
+Por qué alcanza una lectura simple y no hace falta un candado nuevo:
+
+- **El estado que se lee es el último confirmado.** En READ COMMITTED
+  cada lectura ve lo confirmado hasta ese momento, aunque la transacción
+  haya esperado. `setMemberScope` corre en REPEATABLE READ, pero empieza
+  tomando en exclusivo la fila de la empresa: la misma que toman
+  `activateModule`, `deactivateModule`, `provisionCompany` y los pagos
+  antes de escribir derechos. Ahí las dos operaciones van en fila, y la
+  primera lectura normal de la transacción, que fija su vista, ocurre
+  después del candado.
+- **Lo que queda entre la lectura y la confirmación es un orden válido.**
+  Si una baja se confirma en esos milisegundos, el resultado es el mismo
+  que si la operación hubiera terminado justo antes de la baja: la baja no
+  lee lo que la operación escribe y no cancela trabajo («congelar, no
+  amputar»). Lo creado se puede terminar como cualquier trabajo que ya
+  existía.
+- **No cambia el orden de candados** (ADR 0074): la comprobación no toma
+  ninguno.
+
+Esto deja de ser cierto si algún día quitar un módulo **decide según el
+trabajo abierto** (rechazar la baja o cancelar). Entonces la comprobación
+pasa a ser una lectura con candado compartido de la fila del derecho
+(`entitlement`), como último candado de la operación. Ese cambio sería de
+MOD-B2 («qué impide archivar») y se anota en `etapas.md`. Hoy
+`provisionCompany` solo *avisa* del trabajo abierto, y calcula ese aviso
+antes de su transacción: algo creado en el mismo instante puede faltar en
+el aviso, pero no se pierde (ya pasa hoy con todo módulo).
+
+No llevan la segunda comprobación, con su razón:
+
+| Caso | Razón |
+| --- | --- |
+| Operaciones que terminan algo empezado (recibir o resolver un traslado, empacar y cerrar bultos, entregar tareas, aplicar conteos) | No llevan llave: congelar permite terminarlas |
+| `switchFacility` | Una sola escritura sin transacción, y solo elige dónde trabaja la persona. Cambiar justo antes de la baja deja el mismo estado. Cada operación en ese almacén lleva su propia comprobación |
+| Ganchos dentro de recepciones, entradas, producción, verificación y liberación de pedidos | Leen su ajuste con `readSetting` dentro de su transacción, y el ajuste efectivo lee el estado del módulo con ese mismo cliente (3.3) |
+| `updateOperationSetting` | Se comprueba en su transacción para que la regla de 3.4 sea exacta. La garantía la da el ajuste efectivo: un modo guardado mientras el módulo se quitaba nunca actúa sin el módulo |
+| Analítica | Solo lee. Pantallas y servicios usan el guard de siempre. La exportación, que saca un archivo del sistema, comprueba con `getFreshEntitlements` (sin memoria) antes de armarlo. Un vencimiento por fecha vale al instante en todos los procesos; una baja a mano, en hasta 15 s (E-58, sin cambio) |
+| Compras, Producción y Calidad | Siguen con el guard antes de la transacción, como hoy. Extender la comprobación dentro de la transacción a todo módulo es un cambio de todo el sistema: se anota para MOD-B2 y no entra en MOD-C1 |
+
+La comprobación anterior a la transacción se queda en todos los puntos:
+rechaza sin tomar candados y con el mensaje correcto en el caso normal.
+Cuando las dos discrepan, manda la de dentro.
 
 ### 4. Puerto del origen «producido» de la verificación (D-2)
 
@@ -237,6 +329,35 @@ que ya está listada y se resuelve en MOD-C2 con el origen «recibido». No
 cambia E-53 (Calidad atiende la verificación sin Calidad con
 `production.output.verify`), también listada para MOD-C2. Lo que cambia
 respecto a MOD-A: E-44 ya no «pasa a la lista en MOD-C1»; se resuelve.
+
+**Lo que la prueba de arquitectura de hoy no ve.** `source-scan.ts` cuenta
+importaciones `from "@/…"` e `import("@/…")`, llamadas
+`cliente.modelo.método(` y `lockRows`. No ve tres caminos por los que
+Calidad podría seguir leyendo Producción:
+
+- Recorrer una relación dentro de un `select` o `include` de una tabla
+  propia. Pasa hoy en `quality/indicators.ts`, que llega a
+  `production_report.createdAt` desde `quality_inspection_result` sin
+  llamar a ningún modelo de Producción.
+- SQL directo (`$queryRaw`) que nombre una tabla de Producción.
+- Llegar a Producción a través de `@/modules/registry`.
+
+Por eso «la prueba de arquitectura sin excepciones nuevas» no basta como
+prueba del puerto. Las pruebas que siguen lo cierran.
+
+**Pruebas del puerto.** Todas contra MySQL real, con los servicios reales
+de Calidad. La única pieza que no es la de producción es la
+implementación del puerto que recibe cada prueba (la vacía, la real o la
+real envuelta para registrar llamadas). La base nunca se simula.
+
+| Qué se prueba | Cómo |
+| --- | --- |
+| **Sin importaciones de Producción** | En `architecture.int.test.ts`: ningún archivo de `src/modules/quality` importa `@/modules/production` ni `@/modules/registry`, de ninguna forma (estática, dinámica o de solo tipos), y `exceptions.ts` no tiene ninguna entrada de Calidad hacia Producción. Calidad deja de depender de Producción en su contrato, así que la regla general «un módulo solo importa sus dependencias» también lo exige |
+| **Sin lecturas directas de tablas de Producción** | 1) **Estática.** El escáner se amplía para detectar, en los archivos de Calidad, los nombres de relación que llevan a un modelo de Producción, tomados del esquema (campos de modelos de otros dueños cuyo tipo es un modelo de Producción, como `productionReport` y `productionReportLine`), usados como llave de un `select`, `include` o filtro, y los nombres de tablas de Producción dentro de SQL directo. El detector trae su propio caso de comprobación, como `lint:boundaries`: un archivo temporal con un `include: { productionReportLine: … }` debe hacerlo fallar. 2) **En ejecución.** Con el registro de consultas del adaptador (`WMS_QUERY_EVENTS=1`, como `global-search.int.test.ts`), los servicios de Calidad corren con el puerto vacío sobre una empresa **con** datos de Producción: iniciar, listar, ver y decidir verificaciones, sus indicadores y los tipos de aprobación. Ninguna sentencia nombra una tabla de Producción. Con el puerto vacío, toda lectura de Producción solo puede venir de Calidad |
+| **Implementación vacía sin Producción** | Empresa con Inventario y Calidad, sin Producción, con el puerto vacío y con el real. No hay orígenes «producido». «Otro» puede tomar todo lo libre de la casilla, porque `pendingOf` vale 0. `describe` de un id cualquiera responde «no existe». Decidir con un origen producido se rechaza. Los indicadores salen sin la fecha de reporte. Los tipos de aprobación se arman. Ningún servicio lanza. Además: una empresa **con** Producción a la que no se le pasa el puerto falla cerrado (sin orígenes producidos, sin error). Y una empresa con Producción vencida y Calidad activa sigue viendo y decidiendo lo producido que ya esperaba |
+| **Aislamiento multiempresa** | Dos empresas con Producción y lotes por verificar, creadas a la vez. Cada método se llama con el cliente de la empresa A y con ids de la B. `pendingOf` y `listOf` no cuentan ni listan nada de la B. `describe`, `lineWaitOf` y `outputsOf` con un id de la B responden «no existe» o vacío. `reportedAtOf` con ids mezclados devuelve solo los de la A. El puerto recibe siempre el cliente de empresa (`forOrganization` o su transacción), nunca `db`: la firma lo exige y el cliente de empresa filtra solo |
+| **Avisos dentro de la transacción** | `verified(tx, hecho)` escribe el aviso con la transacción de la decisión, después de sus escrituras. 1) Una decisión confirmada deja un solo aviso, para quien reportó, y ninguno para quien decidió. 2) Una decisión que se revierte después de `verified` no deja aviso. Se fuerza con una foto que no sirve, que `attachEvidencePhotos` rechaza al final de la transacción. 3) Repetir la decisión con la misma clave no deja un segundo aviso. 4) Con el puerto vacío no hay aviso y la decisión se confirma igual |
+| **Sin filtraciones ni operaciones indirectas** | 1) **Solo lectura.** Salvo `verified`, ningún método escribe. Se comparan antes y después de llamarlos las filas de las tablas de Producción, de movimientos, de saldos, de la bitácora y de avisos. `verified` solo agrega un aviso. 2) **Lo que se ve.** `describe` devuelve fotos solo si la persona alcanza el reporte (`reachesProductionReport`). Para lo que la persona no alcanza dice «otra ubicación» (WMS-100). Nunca trae costos: las llaves de la respuesta se comparan con una lista cerrada. 3) **Paridad.** Para cada rol, quien ve hoy cada campo de una verificación lo sigue viendo y quien no, no: la suite existente de `tests/quality/inspections` corre sin cambios con el puerto real. 4) **Sin camino nuevo.** El puerto no se ofrece por la API ni a componentes de cliente (`server-only`), y no da permisos: cada servicio de Calidad comprueba su permiso antes de llamarlo. Una prueba por servicio llama sin el permiso y comprueba, con la implementación que registra llamadas, que el puerto no se llamó |
 
 ### 5. Integraciones opcionales
 
@@ -332,9 +453,23 @@ se ofrece y nada falla.
 no son documentos aceptados, sin precios ni promesas sobre los módulos
 nuevos. La calculadora deja de marcar Producción al marcar Calidad.
 
-**Pendiente (D-5b):** los términos. Cambiar su texto obliga a subir la
-versión y, con ello, a que todas las cuentas acepten de nuevo, con el
-efecto en las terminales descrito arriba. Opciones en la sección 13.
+**Resuelto (D-5b, fundador, 2026-12-05): los términos no cambian en
+MOD-C1.**
+
+- `LEGAL_DOCUMENTS.terms` se queda en su versión vigente (`2026-11-30`) y
+  su página no se toca.
+- No hay nueva aceptación general y el acceso con PIN de las terminales
+  sigue igual.
+- En MOD-C1 sí se corrigen las páginas públicas y la calculadora que
+  describen mal la dependencia de Calidad respecto a Producción.
+- La actualización de los términos queda pendiente para una revisión
+  comercial y legal posterior, cuando se definan los módulos y sus
+  precios. Está anotada en `etapas.md` y en `MEMORY.md`.
+- Mientras tanto, los términos dicen algo más restrictivo que el sistema
+  («Calidad, solo junto con Producción»), sin quitarle nada a nadie.
+
+Una prueba de MOD-C1 fija que la versión de los términos no cambió, para
+que ningún commit de la etapa obligue por accidente a aceptar de nuevo.
 
 ### 9. Migración de derechos (pendiente de D-9 y D-10)
 
@@ -348,6 +483,10 @@ efecto en las terminales descrito arriba. Opciones en la sección 13.
 - La regla final la confirma el fundador con la salida de las consultas
   (D-10). Lo mismo para las empresas con Calidad vigente y Producción no
   vigente (D-9).
+- **No se escribe ni se ejecuta ninguna migración** hasta recibir la
+  salida de las dos consultas, que corre el fundador en el servidor, y su
+  decisión sobre D-9 y D-10. Las condiciones no cambian: idempotente y
+  solo inserción.
 - **Orden:** la migración se despliega antes de que el código exija los
   módulos nuevos (paso C1-3 antes de C1-4). Ningún estado intermedio le
   quita nada a nadie.
@@ -358,27 +497,69 @@ efecto en las terminales descrito arriba. Opciones en la sección 13.
 ### 10. Pruebas
 
 Todas contra MySQL real, con los servicios reales. Ninguna se elimina ni
-se debilita; una que afirma una regla que cambia se reescribe para afirmar
-la nueva, y el informe lista cuáles.
+se debilita y ninguna base se sustituye por una simulación. Una prueba
+que afirma una regla que cambia se reescribe para afirmar la nueva, y el
+informe dice cuáles. Los grupos van separados porque cada uno responde a
+una pregunta distinta; ninguno sustituye a otro.
+
+**10.1 Barrido de las 32 combinaciones** (`combinations.int.test.ts`).
+Las 32 combinaciones posibles de los cinco módulos opcionales sobre
+Inventario, sacadas del registro. En cada una: todo servicio de un módulo
+que falta rechaza; solo se ofrece lo suyo (rutas, menú, permisos
+efectivos); y saldos y valor cuadran (`reconcileStock`, `reconcileValue`).
+Es un barrido ancho y corto por combinación: no recorre flujos.
+
+**10.2 Diez recorridos completos** (`journeys.ts`, los de la sección 8
+del plan). Cada uno es un flujo de punta a punta en su combinación, por
+ejemplo Producción sin Almacén avanzado con su área de sistema, o Calidad
+sin Producción. Comprueba el resultado final y la conciliación.
+
+**10.3 Concurrencia** (`Promise.all` sobre los servicios reales, varias
+rondas, y `SHOW ENGINE INNODB STATUS` si algo se interbloquea; un
+interbloqueo se investiga, no se reintenta):
+
+| Qué | Dónde |
+| --- | --- |
+| Comprobación dentro de la transacción con la memoria vieja: se deja `getEntitlements` en «activo», el derecho se cierra directo en la base sin invalidar (como otro proceso) y cada punto de 3.6 rechaza sin escribir | Nuevo, por punto |
+| La espera de candados no deja pasar una baja: una transacción retiene el producto o la ubicación, la operación pasa la comprobación previa y espera, el módulo se quita y se suelta el candado. La operación rechaza y no queda nada escrito | Nuevo; `createWave`, `packStock`, `saveReplenishmentRule`, `sendFacilityTransfer` |
+| Lo mismo con un vencimiento por fecha que se cumple durante la espera | Nuevo |
+| `setMemberScope` contra `deactivateModule` a la vez: van en fila por la fila de la empresa y el resultado es uno de los dos órdenes posibles | Nuevo |
+| Cada punto de 3.6 contra `deactivateModule` a la vez, en rondas: no hay interbloqueos, cada resultado es «hecho» o el rechazo del módulo, y la conciliación queda vacía | Nuevo |
+| Dos creaciones de una orden a la vez sin Almacén avanzado crean una sola área de sistema | `lock-order` |
+| Dos empresas con módulos distintos, creadas a la vez | `isolation.int.test.ts` |
+
+**10.4 Permisos:**
 
 | Qué | Dónde |
 | --- | --- |
 | Seis módulos, relaciones iguales a `dependencias.md`, cada permiso con un solo dueño | `registry.int.test.ts`, `contracts.int.test.ts`, `catalog.test.ts` |
-| Las 32 combinaciones: cada servicio de un módulo que falta rechaza; cada combinación ofrece solo lo suyo; saldos y valor cuadran | `combinations.int.test.ts` |
-| Diez recorridos completos (sección 8 del plan) | `journeys.ts` |
-| Activación: Calidad sin Producción; quitar Producción con Calidad activa; nada sin Inventario | `lifecycle`, `production-roles`, `tests/quality/module-guard` |
-| Estado efectivo transitivo: Inventario vence y los cinco quedan en solo lectura | `dependencies`, `processes` |
-| Segunda llave: cada punto de creación rechaza sin el módulo; cada gancho duerme con su ajuste guardado encendido; un pedido surtido se despacha con el empaque guardado encendido; un ajuste vuelve a su valor por omisión sin el módulo y no se enciende | Nuevo, por punto |
-| Congelar: con el derecho vencido se recibe un traslado en camino, se termina un empaque, se entrega un acomodo y se aplica un conteo generado; no se crea nada nuevo | Nuevo |
-| Analítica: sin ella, ni pantallas, ni servicios, ni archivo; vencida, ídem con `module_lapsed`; renovada, las mismas cifras | `indicators`, `dashboards`, indicadores de Producción y Calidad |
-| Calidad sin Producción: planes, defectos, lo devuelto, «otro», cuarentena; no se ofrece lo producido | Nuevo en `tests/quality` |
-| Calidad con Producción y con Compras: todo lo de hoy | `tests/quality/inspections` |
-| Puerto: Calidad no importa Producción ni lee sus tablas | `architecture.int.test.ts` sin excepciones nuevas |
-| Producción sin Almacén avanzado: orden de punta a punta en el área de sistema; dos creaciones a la vez crean una sola área | Nuevo; `lock-order` |
-| Migración: antes y después, mismas filas y mismas operaciones; repetirla no duplica; el código anterior ignora los derechos nuevos | Nuevo; prueba de MOD-D1 ampliada |
-| API: ninguna capacidad nueva; una llave no gana nada | `tests/modularity/api.int.test.ts` |
+| Los catorce nombres nuevos por rol, igual que antes; Gerencia con todas las lecturas | `catalog.test.ts`, `permissions.int.test.ts` |
 | Terminal con PIN y soporte con los nombres nuevos | `policy.test.ts`, `permissions.int.test.ts` |
-| Aislamiento: dos empresas con módulos distintos, creadas a la vez | `isolation.int.test.ts` |
+| API: ninguna capacidad nueva; una llave no gana nada | `tests/modularity/api.int.test.ts` |
+| Segunda llave: cada punto de creación rechaza sin el módulo, antes y dentro de la transacción | Nuevo, por punto |
+| Analítica: sin ella, ni pantallas, ni servicios, ni archivo; vencida, lo mismo con `module_lapsed`; la exportación lee el estado sin memoria | `indicators`, `dashboards`, indicadores de Producción y Calidad |
+
+**10.5 Persistencia** (lo que queda en la base y lo que vuelve):
+
+| Qué | Dónde |
+| --- | --- |
+| Ajuste efectivo: cada gancho queda dormido con su ajuste guardado encendido y el módulo inactivo; el valor guardado no se toca | Nuevo, por gancho |
+| Volver al valor por omisión sin el módulo borra el modo guardado (compara contra el guardado, no contra el efectivo) y un valor distinto se rechaza; al recontratar no regresa el modo | Nuevo |
+| Congelar: con el derecho vencido se recibe un traslado en camino, se termina un empaque, se entrega un acomodo y se aplica un conteo generado; no se crea nada nuevo | Nuevo |
+| Un pedido surtido se despacha con el empaque guardado encendido y el módulo inactivo | Nuevo |
+| Analítica renovada: las mismas cifras que antes de vencer | `indicators`, `dashboards` |
+| Activación: Calidad sin Producción; quitar Producción con Calidad activa; nada sin Inventario; estado efectivo transitivo cuando Inventario vence | `lifecycle`, `production-roles`, `dependencies`, `processes`, `tests/quality/module-guard` |
+| Migración: antes y después, mismas filas y mismas operaciones; repetirla no duplica; el código anterior ignora los derechos nuevos. **Se escribe cuando se resuelvan D-9 y D-10** | Nuevo; prueba de MOD-D1 ampliada |
+| La versión de los términos no cambia (D-5b) | Nuevo |
+
+**10.6 Aislamiento y puerto:**
+
+| Qué | Dónde |
+| --- | --- |
+| Calidad sin Producción: planes, defectos, lo devuelto, «otro», cuarentena; no se ofrece lo producido | Nuevo en `tests/quality` |
+| Calidad con Producción y con Compras: todo lo de hoy, sin cambios en la suite | `tests/quality/inspections` |
+| Puerto: sin importaciones, sin lecturas directas (estática y en ejecución), implementación vacía, multiempresa, avisos en la transacción, sin filtraciones (sección 4) | `architecture.int.test.ts` ampliada; nuevo en `tests/quality` |
+| Una tabla nueva de empresa tiene su dato en la prueba de dos empresas | `two-companies.int.test.ts` |
 
 ### 11. Límites entre etapas
 
@@ -403,13 +584,30 @@ decisión.
 
 Nada de MOD-C1 borra ni reescribe datos.
 
-### 13. Decisiones pendientes
+### 13. Decisiones
+
+Resuelta el 2026-12-05: **D-5b**. Los términos no cambian en MOD-C1
+(sección 8).
+
+Pendientes:
 
 | # | Decisión | Opciones | Recomendación |
 | --- | --- | --- | --- |
-| D-5b | Términos | A: no tocarlos en MOD-C1; cambiarlos una sola vez cuando se decidan los precios de los módulos nuevos (D-11), que obligará a enumerarlos de todos modos, o con la revisión legal pendiente. B: subir la versión en MOD-C1, con nueva aceptación de todas las cuentas y el piso sin PIN hasta aceptar | A. Mientras tanto los términos dicen algo más restrictivo de lo que el sistema permite, sin quitarle nada a nadie |
 | D-9 | Empresas con Calidad vigente y Producción no vigente | Con la salida de la segunda consulta | — |
 | D-10 | Regla de la migración | Misma vigencia y suscripción que Inventario, para toda empresa con Inventario | Confirmar con la salida de la primera consulta |
+| D-13 | Cancelar un traslado en borrador sin Almacén avanzado | A: cancelar un borrador se comprueba con `inventory.facility_transfer.resolve`, que se queda en Inventario y lo tienen exactamente los mismos roles que `create` (cambia la descripción de los dos permisos en la matriz, no quién los tiene). B: dejarlo como en la matriz aprobada | A |
+
+**De dónde sale D-13.** Salió al revisar los puntos de la sección 3.6.
+`cancelFacilityTransfer` comprueba hoy
+`inventory.facility_transfer.create`, que con D-3 pasa a
+`warehouse.facility_transfer.create`. Sin Almacén avanzado ese borrador
+ya no se podría cancelar. Y `archiveFacility` rechaza un almacén con
+traslados en borrador, en el origen o en el destino. Con B, una empresa
+que quita Almacén avanzado con un borrador abierto no puede archivar
+ninguno de los dos almacenes hasta recontratar el módulo. Un borrador no
+aparta nada, así que no hay riesgo para las existencias; es un trabajo
+empezado que no se puede cerrar. Cancelar es terminar, no crear, y la
+regla «congelar» pide que se pueda terminar.
 
 ## Consecuencias
 
@@ -433,11 +631,18 @@ Nada de MOD-C1 borra ni reescribe datos.
 | El puerto queda decorativo | La prueba de arquitectura exige que Calidad no importe Producción ni lea sus tablas |
 | La migración copia mal una vigencia | Solo inserta; prueba con datos de la forma real; respaldo verificado antes de migrar |
 | Analítica cerrada bloquea algo que no es indicador | Solo los permisos `analytics.*`; el resumen del día y los reportes de Compras no cambian de permiso |
-| Más consultas por transacción | Memoria por cliente; medir en las pruebas de costo existentes |
+| Más consultas por transacción | Memoria por transacción; medir en las pruebas de costo existentes |
+| Una operación pasa la comprobación previa con un estado viejo y escribe después de la baja del módulo | Comprobación dentro de la transacción en cada punto de 3.6; pruebas con la memoria vieja, con espera de candados y con vencimiento durante la espera |
+| La comprobación dentro de la transacción cambia el orden de candados | No toma candados: es una lectura simple en READ COMMITTED o después del candado de la empresa |
+| Calidad sigue leyendo Producción por una relación o por SQL directo | Detector ampliado con su caso de comprobación; prueba en ejecución con el registro de consultas y el puerto vacío |
+| Volver al valor por omisión responde «ya estaba» sin borrar el modo | Comparar contra el valor guardado; prueba |
 
 ## Lo que no se verificó
 
 - Ningún diseño de este ADR está programado ni probado todavía.
 - El servidor no se consultó.
 - El efecto de subir la versión de los términos se describe por lectura del
-  código; no se ejecutó.
+  código; no se ejecutó (y con D-5b no se sube).
+- La sección 3.6 se escribió leyendo el código: el nivel de aislamiento de
+  cada transacción, los candados de `deactivateModule` y la memoria de
+  `getEntitlements`. Ninguna de sus pruebas existe todavía.

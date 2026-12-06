@@ -9,10 +9,12 @@ por cliente.
 
 **Estado:** MOD-A, MOD-D1 y MOD-B aprobadas el 2026-12-05. Sigue una
 etapa propia para el defecto D-03 (alta simultánea de empresas), que el
-fundador aprobó el 2026-12-06. Sigue MOD-C1: el fundador revisó su plan
-(`plan-mod-c1.md`) y aprobó sus decisiones salvo D-9, D-10 (esperan las
-consultas al servidor) y D-5b (términos); el diseño de implementación es
-el ADR 0110. **No se implementa sin autorización expresa.** MOD-B2,
+fundador aprobó el 2026-12-05. Sigue MOD-C1: el fundador revisó su plan
+(`plan-mod-c1.md`) y aprobó sus decisiones salvo D-9 y D-10 (esperan las
+consultas al servidor); al revisar el ADR 0110 resolvió D-5b (los términos
+no cambian en MOD-C1) y de esa revisión salió D-13 (cancelar un traslado
+en borrador sin Almacén avanzado). El diseño de implementación es el ADR
+0110. **No se implementa sin autorización expresa.** MOD-B2,
 MOD-C2 y MOD-D2 no están abiertas.
 
 ## Documentos
@@ -44,9 +46,9 @@ documentos la reemplazan.
 | MOD-A | Auditoría y documentación | Aprobada el 2026-12-05 |
 | MOD-D1 | Red de seguridad: pruebas sobre lo que hay hoy | Aprobada el 2026-12-05 ([informe](informe-mod-d1.md)) |
 | MOD-B | Dependencias modulares: relaciones en el contrato y estado efectivo | Aprobada el 2026-12-05 ([informe](informe-mod-b.md)) |
-| D-03 | Alta simultánea de empresas sin interbloqueo | Aprobada el 2026-12-06 (alternativa A; [diagnóstico y resultado](diagnostico-d-03.md)) |
+| D-03 | Alta simultánea de empresas sin interbloqueo | Aprobada el 2026-12-05 (alternativa A; [diagnóstico y resultado](diagnostico-d-03.md)) |
 | MOD-B2 | Aportaciones al núcleo, segunda llave, ciclo del núcleo y escrituras cruzadas | Sin abrir |
-| MOD-C1 | Separación comercial de Almacén avanzado y Analítica; Calidad pasa a depender solo de Inventario | Plan revisado y ADR 0110 escrito (2026-12-06). Sin implementar: espera las consultas al servidor (D-9, D-10), la decisión sobre los términos (D-5b) y la autorización expresa del fundador |
+| MOD-C1 | Separación comercial de Almacén avanzado y Analítica; Calidad pasa a depender solo de Inventario | Plan revisado y ADR 0110 escrito (2026-12-05). Sin implementar: espera las consultas al servidor (D-9, D-10), la decisión D-13 y la autorización expresa del fundador. D-5b resuelta: los términos no cambian |
 | MOD-C2 | Separación física | Sin abrir |
 | MOD-D2 | Validación final | Sin abrir |
 
@@ -114,7 +116,7 @@ Al aprobar MOD-A (2026-12-05):
 | --- | --- | --- | --- |
 | 1 | Sin Calidad, ¿la verificación básica se extiende a lo recibido y lo devuelto? Hoy solo cubre lo producido | No en esta reorganización: sería una función nueva | Después de MOD-C2 |
 | 2 | Precio y nombre comercial de los dos módulos nuevos; paquetes | Del fundador. Quedan pendientes por decisión suya | Antes de vender los módulos nuevos |
-| 3 | ~~Nombres finales de los permisos `warehouse.*` y `analytics.*`~~ | **Resuelta:** el fundador aprobó los nombres del plan (D-3, 2026-12-06); están en el ADR 0110, sección 2 | — |
+| 3 | ~~Nombres finales de los permisos `warehouse.*` y `analytics.*`~~ | **Resuelta:** el fundador aprobó los nombres del plan (D-3, 2026-12-05); están en el ADR 0110, sección 2 | — |
 
 ## Cómo se midió
 

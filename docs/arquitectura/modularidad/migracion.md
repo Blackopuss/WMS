@@ -90,7 +90,7 @@ avanzado. Es la regla «congelar, no amputar» del ADR 0109.
 | Verificación | Cambia el dueño del código | Ninguna (`responsabilidades.md`, 3.5) |
 | Productos, proveedores, ubicaciones | Cambia la carpeta del código | Ninguna |
 | Plan y precios | Módulos nuevos en `plan_module_price` | Versión nueva del plan (ADR 0008: las versiones no se editan) |
-| Términos | Enumeran los módulos | Versión nueva de `LEGAL_DOCUMENTS.terms`; todas las cuentas aceptan de nuevo |
+| Términos | Enumeran los módulos | Ninguna en MOD-C1 (D-5b, 2026-12-05): la versión vigente se mantiene y nadie acepta de nuevo. Se actualizan en una revisión comercial y legal posterior, cuando se definan los módulos y sus precios; esa versión nueva hará que todas las cuentas acepten de nuevo |
 
 ## 5. Orden
 

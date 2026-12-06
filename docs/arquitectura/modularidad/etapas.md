@@ -3,7 +3,7 @@
 MOD-A · 2026-12-05 · ADR 0109. Orden aprobado por el fundador:
 **MOD-A → MOD-D1 → MOD-B → D-03 → MOD-C1 → MOD-C2 → MOD-D2**, con MOD-B2
 sin fecha. Cada etapa termina con su informe y espera aprobación. MOD-A,
-MOD-D1, MOD-B y D-03 están aprobadas (D-03, el 2026-12-06). MOD-C1 tiene
+MOD-D1, MOD-B y D-03 están aprobadas (D-03, el 2026-12-05). MOD-C1 tiene
 su plan técnico en `plan-mod-c1.md` y **no se implementa sin que el
 fundador lo autorice**. MOD-B2, MOD-C2 y MOD-D2 no están abiertas.
 
@@ -20,7 +20,7 @@ Reglas de todas las etapas (fundador, 2026-12-01 y 2026-12-05):
   independiente antes de unir.
 - `npm run check` y `npm run build` pasan antes de subir código.
 - CI: el límite del trabajo es de 40 minutos (`timeout-minutes`, fundador,
-  2026-12-06: una máquina lenta de GitHub llevó la corrida a 27 min 29 s
+  2026-12-05: una máquina lenta de GitHub llevó la corrida a 27 min 29 s
   con el límite en 30). Es lo único autorizado: no se reorganizan
   trabajos, no se paralelizan pruebas ni se reduce la cobertura.
 - Si cambia el alcance, se detiene y se consulta.
@@ -97,7 +97,7 @@ esta tabla listaba antes pasó a MOD-B2.
 Etapa propia, separada de MOD-B2 y de MOD-C1 (fundador, 2026-12-05).
 Diagnóstico en `diagnostico-d-03.md`. **El fundador aprobó la alternativa
 A el 2026-12-05 (no la A+) y su resultado, en la sección 10 de ese
-documento, el 2026-12-06. Etapa cerrada** (commit `5a0e281`).
+documento, el 2026-12-05. Etapa cerrada** (commit `5a0e281`).
 
 | | |
 | --- | --- |
@@ -118,7 +118,7 @@ después de MOD-C1.
 | | |
 | --- | --- |
 | Archivos | `platform/billing` (contrato, registro y guard a un área propia); `platform/settings`; `platform/locations/facilities.ts`, `platform/catalog/products.ts`, `platform/billing/company-insights.ts`, `platform/authorization/catalog.ts`, `platform/files/purposes.ts`, `platform/api/capabilities.ts`, `components/app-shell/nav.ts`; `production/orders.ts` |
-| Cambios | Segunda llave (función que exige módulo; **la parte limitada que necesita MOD-C1 se adelantó a MOD-C1 por D-1, 2026-12-06: comprobación explícita, uso en puntos de creación, ajuste efectivo y volver al valor por omisión; ver ADR 0110**); aportaciones al núcleo (E-01 a E-18, incluida la declaración de capacidades de la API por módulo); un solo dueño de permiso (E-51); ciclo del núcleo (E-20); escrituras cruzadas de Producción (E-30) |
+| Cambios | Segunda llave (función que exige módulo; **la parte limitada que necesita MOD-C1 se adelantó a MOD-C1 por D-1, 2026-12-05: comprobación explícita, uso en puntos de creación, ajuste efectivo y volver al valor por omisión; ver ADR 0110**). Queda para MOD-B2, anotado al revisar el ADR 0110: comprobar el módulo dentro de la transacción en todo módulo y no solo en Almacén avanzado, y pasar esa comprobación a lectura con candado compartido del derecho si quitar un módulo llega a decidir según el trabajo abierto (ADR 0110, 3.6); aportaciones al núcleo (E-01 a E-18, incluida la declaración de capacidades de la API por módulo); un solo dueño de permiso (E-51); ciclo del núcleo (E-20); escrituras cruzadas de Producción (E-30) |
 | Depende de | MOD-B |
 | Riesgos | Toca permisos y, en E-30, existencias: revisor independiente |
 | Pruebas | T1 con menos excepciones; T9; `lock-order` |
@@ -129,9 +129,9 @@ después de MOD-C1.
 
 | | |
 | --- | --- |
-| Archivos | Contratos `warehouse` y `analytics`; `quality/contract.ts`; ajustes y puntos de creación de lo avanzado; matriz, catálogo y manuales; área de producción de sistema (`platform/locations`, `production`); guía inicial; menú, sitio, precios y términos; una migración de expansión |
+| Archivos | Contratos `warehouse` y `analytics`; `quality/contract.ts`; ajustes y puntos de creación de lo avanzado; matriz, catálogo y manuales; área de producción de sistema (`platform/locations`, `production`); guía inicial; menú, sitio y calculadora de precios (los términos no cambian: D-5b, 2026-12-05); una migración de expansión |
 | Cambios | Los dos módulos existen y se contratan aparte. Calidad depende solo de Inventario (E-52). Producción opera sin Almacén avanzado (E-54). Ubicaciones de sistema sin nivel (E-55). La migración inserta derechos según la regla aprobada |
-| Depende de | MOD-B y D-03 cerrada. Antes de implementar: revisar `consulta-empresas.md`; ejecutar la consulta de solo lectura en el entorno que corresponda antes de desplegar cambios que alteren derechos efectivos; analizar qué empresas podrían quedar con módulos en solo lectura y presentar el resultado sin nombres, correos ni datos innecesarios de clientes; confirmar la estrategia de migración y los derechos que conserva cada empresa (`migracion.md`). No se asignan módulos nuevos automáticamente ni se cambian condiciones comerciales sin aprobación. Las integraciones de Almacén avanzado necesitan la segunda llave: el fundador la adelantó a MOD-C1 (D-1, 2026-12-06). Plan en `plan-mod-c1.md`; diseño en el ADR 0110; decisiones pendientes D-9, D-10 y D-5b |
+| Depende de | MOD-B y D-03 cerrada. Antes de implementar: revisar `consulta-empresas.md`; ejecutar la consulta de solo lectura en el entorno que corresponda antes de desplegar cambios que alteren derechos efectivos; analizar qué empresas podrían quedar con módulos en solo lectura y presentar el resultado sin nombres, correos ni datos innecesarios de clientes; confirmar la estrategia de migración y los derechos que conserva cada empresa (`migracion.md`). No se asignan módulos nuevos automáticamente ni se cambian condiciones comerciales sin aprobación. Las integraciones de Almacén avanzado necesitan la segunda llave: el fundador la adelantó a MOD-C1 (D-1, 2026-12-05). Plan en `plan-mod-c1.md`; diseño en el ADR 0110; decisiones pendientes D-9, D-10 y D-13 (D-5b resuelta el 2026-12-05: los términos no cambian en MOD-C1 y su actualización queda para una revisión comercial y legal posterior, cuando se definan los módulos y sus precios) |
 | Riesgos | Una empresa pierde una función; permisos renombrados; trabajo avanzado a medias al quitar el módulo |
 | Pruebas | T3 y T6 con seis módulos; T9; pruebas de migración con datos de la forma que mostró la consulta |
 | Aceptación | Los ocho recorridos completos y el barrido de las 32 combinaciones en verde. Ninguna empresa existente pierde una función: antes y después, mismas filas y mismas operaciones disponibles. Una empresa con Inventario solo no ve ni alcanza nada avanzado ni indicadores. Una con Inventario + Producción produce de principio a fin. Una con Inventario + Compras + Calidad inspecciona lo recibido. Matriz aprobada actualizada |
