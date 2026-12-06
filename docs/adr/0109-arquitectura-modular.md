@@ -262,3 +262,8 @@ demás de ubicaciones es de Almacén avanzado.
 
 Está en `docs/arquitectura/modularidad/README.md`, sección «Decisiones
 abiertas». Ninguna bloquea MOD-D1.
+
+La implementación de MOD-C1 se fija en el ADR 0110 (2026-12-06), que
+adelanta dos piezas con alcance limitado por decisión del fundador: la
+segunda llave de la sección 4 (antes MOD-B2) y el puerto del origen
+«producido» de la sección 9 (antes MOD-C2), este definido en Inventario.

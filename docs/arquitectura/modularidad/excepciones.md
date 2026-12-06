@@ -32,7 +32,9 @@ Qué vigila la prueba y qué no:
   dependencias y estado efectivo, sin refactorizaciones generales). Queda
   para la subetapa MOD-B2, sin abrir.
 - E-44 (Calidad lee reportes de producción) hoy está cubierta por
-  `dependsOn: production`; pasará a la lista en MOD-C1.
+  `dependsOn: production`. MOD-A preveía pasarla a la lista en MOD-C1; el
+  fundador decidió el 2026-12-06 (D-2) que no entra a la lista: MOD-C1 la
+  resuelve con el puerto del origen producido (ADR 0110, sección 4).
 
 Cómo se midió: un script contó importaciones entre áreas y otro buscó
 llamadas de Prisma y `lockRows` por modelo, comparadas con el área de cada
@@ -102,7 +104,7 @@ Regla: un módulo lee tablas de otro solo si lo declaró (`dependsOn` o
 | E-41 | Inventario | `purchase_receipt`, `purchase_order` | `labels.ts`, `traceability.ts` | Compras aporta sus etiquetas y su rastro | C2 |
 | E-42 | Inventario | `quality_inspection` | `customer-returns.ts`, `production-batch.ts` | Deja de ser cruce: la verificación pasa a Inventario | C2 |
 | E-43 | Producción | `quality_inspection`, `quality_inspection_result` | `close.ts`, `recipes.ts`, `reports.ts` | Leer por la interfaz de Inventario | C2 |
-| E-44 | Calidad | `production_report`, `production_report_line` | `inspections.ts` | Producción aporta el origen «producido» | C2 |
+| E-44 | Calidad | `production_report`, `production_report_line` | `inspections.ts` | Producción aporta el origen «producido» por un puerto definido en Inventario (ADR 0110) | C1 (adelantada por D-2) |
 | E-45 | Calidad | `purchase_receipt_line` | `inspections.ts` | Compras aporta el origen «recibido» | C2 |
 | E-46 | Compras, Producción, Calidad | Saldos, movimientos, lotes, series, mínimos, reservas, retenciones | Varios | Declaradas por `dependsOn: inventory`; a mediano plazo se leen por la interfaz de Inventario | — |
 

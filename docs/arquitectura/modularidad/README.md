@@ -9,9 +9,11 @@ por cliente.
 
 **Estado:** MOD-A, MOD-D1 y MOD-B aprobadas el 2026-12-05. Sigue una
 etapa propia para el defecto D-03 (alta simultánea de empresas), que el
-fundador aprobó el 2026-12-06. Sigue MOD-C1: su plan técnico está en
-`plan-mod-c1.md` y no se implementa sin autorización expresa. MOD-B2, MOD-C1, MOD-C2 y
-MOD-D2 no están abiertas.
+fundador aprobó el 2026-12-06. Sigue MOD-C1: el fundador revisó su plan
+(`plan-mod-c1.md`) y aprobó sus decisiones salvo D-9, D-10 (esperan las
+consultas al servidor) y D-5b (términos); el diseño de implementación es
+el ADR 0110. **No se implementa sin autorización expresa.** MOD-B2,
+MOD-C2 y MOD-D2 no están abiertas.
 
 ## Documentos
 
@@ -29,7 +31,8 @@ MOD-D2 no están abiertas.
 | [`informe-mod-b.md`](informe-mod-b.md) | Resultado de MOD-B: estado efectivo, D-01, D-02, pruebas y riesgos |
 | [`diagnostico-d-03.md`](diagnostico-d-03.md) | D-03: causa, evidencia, alternativas y resultado de la corrección aprobada |
 | [`defectos.md`](defectos.md) | Defectos encontrados, con su estado y evidencia |
-| [`plan-mod-c1.md`](plan-mod-c1.md) | Plan técnico de MOD-C1, por aprobar: alcance, diseño, empresas existentes, pruebas, riesgos y decisiones |
+| [`plan-mod-c1.md`](plan-mod-c1.md) | Plan técnico de MOD-C1, revisado por el fundador: alcance, diseño, empresas existentes, pruebas, riesgos y decisiones |
+| [`../../adr/0110-implementacion-mod-c1.md`](../../adr/0110-implementacion-mod-c1.md) | Cómo se implementa MOD-C1: contratos, permisos, segunda llave, puerto de Calidad, Analítica vencida, área de sistema, migración y pruebas |
 
 `../AUDITORIA_MODULARIDAD.md` (2026-12-01) fue el punto de partida. Estos
 documentos la reemplazan.
@@ -43,7 +46,7 @@ documentos la reemplazan.
 | MOD-B | Dependencias modulares: relaciones en el contrato y estado efectivo | Aprobada el 2026-12-05 ([informe](informe-mod-b.md)) |
 | D-03 | Alta simultánea de empresas sin interbloqueo | Aprobada el 2026-12-06 (alternativa A; [diagnóstico y resultado](diagnostico-d-03.md)) |
 | MOD-B2 | Aportaciones al núcleo, segunda llave, ciclo del núcleo y escrituras cruzadas | Sin abrir |
-| MOD-C1 | Separación comercial de Almacén avanzado y Analítica; Calidad pasa a depender solo de Inventario | Sin abrir; espera el cierre de D-03, la consulta y la regla de migración |
+| MOD-C1 | Separación comercial de Almacén avanzado y Analítica; Calidad pasa a depender solo de Inventario | Plan revisado y ADR 0110 escrito (2026-12-06). Sin implementar: espera las consultas al servidor (D-9, D-10), la decisión sobre los términos (D-5b) y la autorización expresa del fundador |
 | MOD-C2 | Separación física | Sin abrir |
 | MOD-D2 | Validación final | Sin abrir |
 
@@ -111,7 +114,7 @@ Al aprobar MOD-A (2026-12-05):
 | --- | --- | --- | --- |
 | 1 | Sin Calidad, ¿la verificación básica se extiende a lo recibido y lo devuelto? Hoy solo cubre lo producido | No en esta reorganización: sería una función nueva | Después de MOD-C2 |
 | 2 | Precio y nombre comercial de los dos módulos nuevos; paquetes | Del fundador. Quedan pendientes por decisión suya | Antes de vender los módulos nuevos |
-| 3 | Nombres finales de los permisos `warehouse.*` y `analytics.*` | Se proponen en el ADR de MOD-C1, con la matriz | MOD-C1 |
+| 3 | ~~Nombres finales de los permisos `warehouse.*` y `analytics.*`~~ | **Resuelta:** el fundador aprobó los nombres del plan (D-3, 2026-12-06); están en el ADR 0110, sección 2 | — |
 
 ## Cómo se midió
 

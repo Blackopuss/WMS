@@ -16,6 +16,12 @@ cerrar cada paso.
 - **MOD-C1** Plan técnico, por aprobar (solo documento, rama
   `Reacomodo`): `docs/arquitectura/modularidad/plan-mod-c1.md`. No se
   implementó nada.
+- **MOD-C1** Decisiones del fundador incorporadas al plan y ADR 0110 de
+  implementación (solo documentos): contratos de seis módulos, permisos
+  `warehouse.*` y `analytics.*`, segunda llave limitada, puerto del origen
+  producido definido en Inventario, Analítica cerrada al vencer, área de
+  producción de sistema, migración de derechos pendiente de las consultas
+  y pruebas. Sin código, esquema ni derechos cambiados.
 
 ## 2026-12-05
 
