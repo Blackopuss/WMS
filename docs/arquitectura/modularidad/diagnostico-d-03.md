@@ -2,9 +2,8 @@
 
 2026-12-05 · Rama `Reacomodo` · Etapa propia, separada de MOD-B2 y MOD-C1.
 
-**Estado: el fundador aprobó la alternativa A el 2026-12-05 (no la A+).
-Está aplicada y demostrada; el resultado está en la sección 10 y espera
-su aprobación. Las secciones 1 a 9 son el diagnóstico tal como se
+**Estado: cerrado. El fundador aprobó la alternativa A el 2026-12-05 (no
+la A+) y el resultado, en la sección 10, el 2026-12-06. Las secciones 1 a 9 son el diagnóstico tal como se
 entregó, con una corrección señalada en la sección 5.**
 
 ## 1. Resumen
@@ -279,5 +278,6 @@ fundador fijó como señal, con un límite de 30. No lo causa este cambio:
 - Las tres corridas del 2026-12-05 sobre esta rama: 25 min (MOD-D1, con
   menos pruebas), 18 min (MOD-B) y 27 min (D-03).
 
-No se cambió nada de CI. La propuesta va en el informe al fundador y
-espera su decisión.
+El fundador autorizó el 2026-12-06 subir el límite a 40 minutos y nada
+más (`timeout-minutes` del trabajo «Revisión y pruebas» de
+`.github/workflows/ci.yml`).

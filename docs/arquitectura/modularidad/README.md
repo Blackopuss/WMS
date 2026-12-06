@@ -8,9 +8,9 @@ integridad de datos y capacidad de crecer sin mantener versiones distintas
 por cliente.
 
 **Estado:** MOD-A, MOD-D1 y MOD-B aprobadas el 2026-12-05. Sigue una
-etapa propia para el defecto D-03 (alta simultánea de empresas): el
-fundador aprobó la alternativa A, está aplicada y demostrada, y su
-resultado espera aprobación. MOD-C1 no empieza hasta cerrar D-03. MOD-B2, MOD-C1, MOD-C2 y
+etapa propia para el defecto D-03 (alta simultánea de empresas), que el
+fundador aprobó el 2026-12-06. Sigue MOD-C1: su plan técnico está en
+`plan-mod-c1.md` y no se implementa sin autorización expresa. MOD-B2, MOD-C1, MOD-C2 y
 MOD-D2 no están abiertas.
 
 ## Documentos
@@ -40,7 +40,7 @@ documentos la reemplazan.
 | MOD-A | Auditoría y documentación | Aprobada el 2026-12-05 |
 | MOD-D1 | Red de seguridad: pruebas sobre lo que hay hoy | Aprobada el 2026-12-05 ([informe](informe-mod-d1.md)) |
 | MOD-B | Dependencias modulares: relaciones en el contrato y estado efectivo | Aprobada el 2026-12-05 ([informe](informe-mod-b.md)) |
-| D-03 | Alta simultánea de empresas sin interbloqueo | Corregido con la alternativa A (aprobada el 2026-12-05); el resultado espera aprobación ([diagnóstico y resultado](diagnostico-d-03.md)) |
+| D-03 | Alta simultánea de empresas sin interbloqueo | Aprobada el 2026-12-06 (alternativa A; [diagnóstico y resultado](diagnostico-d-03.md)) |
 | MOD-B2 | Aportaciones al núcleo, segunda llave, ciclo del núcleo y escrituras cruzadas | Sin abrir |
 | MOD-C1 | Separación comercial de Almacén avanzado y Analítica; Calidad pasa a depender solo de Inventario | Sin abrir; espera el cierre de D-03, la consulta y la regla de migración |
 | MOD-C2 | Separación física | Sin abrir |

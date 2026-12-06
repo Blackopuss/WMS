@@ -3,9 +3,9 @@
 MOD-A · 2026-12-05 · ADR 0109. Orden aprobado por el fundador:
 **MOD-A → MOD-D1 → MOD-B → D-03 → MOD-C1 → MOD-C2 → MOD-D2**, con MOD-B2
 sin fecha. Cada etapa termina con su informe y espera aprobación. MOD-A,
-MOD-D1 y MOD-B están aprobadas. D-03 está corregido con la alternativa A
-que aprobó el fundador y su resultado espera aprobación. MOD-B2, MOD-C1,
-MOD-C2 y MOD-D2 no están abiertas, y MOD-C1 no empieza hasta cerrar D-03.
+MOD-D1, MOD-B y D-03 están aprobadas (D-03, el 2026-12-06). MOD-C1 tiene
+su plan técnico en `plan-mod-c1.md` y **no se implementa sin que el
+fundador lo autorice**. MOD-B2, MOD-C2 y MOD-D2 no están abiertas.
 
 Reglas de todas las etapas (fundador, 2026-12-01 y 2026-12-05):
 
@@ -19,6 +19,10 @@ Reglas de todas las etapas (fundador, 2026-12-01 y 2026-12-05):
 - Lo que toca seguridad, permisos o existencias lo lee un revisor
   independiente antes de unir.
 - `npm run check` y `npm run build` pasan antes de subir código.
+- CI: el límite del trabajo es de 40 minutos (`timeout-minutes`, fundador,
+  2026-12-06: una máquina lenta de GitHub llevó la corrida a 27 min 29 s
+  con el límite en 30). Es lo único autorizado: no se reorganizan
+  trabajos, no se paralelizan pruebas ni se reduce la cobertura.
 - Si cambia el alcance, se detiene y se consulta.
 
 ## 1. Estrategia de pruebas
@@ -92,8 +96,8 @@ esta tabla listaba antes pasó a MOD-B2.
 
 Etapa propia, separada de MOD-B2 y de MOD-C1 (fundador, 2026-12-05).
 Diagnóstico en `diagnostico-d-03.md`. **El fundador aprobó la alternativa
-A el 2026-12-05 (no la A+); está aplicada y su resultado, en la sección
-10 de ese documento, espera aprobación.**
+A el 2026-12-05 (no la A+) y su resultado, en la sección 10 de ese
+documento, el 2026-12-06. Etapa cerrada** (commit `5a0e281`).
 
 | | |
 | --- | --- |
