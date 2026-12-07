@@ -57,6 +57,8 @@ type Reader = Pick<
   | "stockMovementLine"
   | "productCost"
   | "organizationSetting"
+  | "entitlement"
+  | "subscription"
 >;
 
 export const PROGRAM_BASIS_LABELS = {

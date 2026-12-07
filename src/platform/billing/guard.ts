@@ -13,8 +13,11 @@ import {
 } from "@/platform/authorization";
 
 import {
+  closesWhenLapsed,
   getEntitlements,
+  readModuleStates,
   type Entitlements,
+  type ModuleReader,
   type ModuleState,
 } from "@/platform/entitlements";
 
@@ -34,6 +37,8 @@ export const MODULE_NOT_CONTRACTED_MESSAGE =
   "Tu empresa no tiene este módulo activo.";
 export const MODULE_READ_ONLY_MESSAGE =
   "Este módulo está en solo lectura: puedes consultar y exportar, pero no registrar cambios. Renueva tu plan para continuar.";
+export const MODULE_LAPSED_MESSAGE =
+  "El derecho de Analítica venció. Los indicadores vuelven a estar disponibles al renovarlo.";
 export const LIMIT_REACHED_MESSAGE =
   "Llegaste al límite de tu plan. Para agregar más, cambia de nivel.";
 
@@ -61,21 +66,42 @@ export function entitles(
   if (moduleId === null) return true;
   const state = entitlements.moduleState(moduleId);
   return (
-    state === "active" || (state === "read_only" && isReadOrExport(permission))
+    state === "active" ||
+    (state === "read_only" &&
+      isReadOrExport(permission) &&
+      !closesWhenLapsed(moduleId))
   );
 }
 
 const denied = (permission: string) =>
   new ForbiddenError("permission_denied", FORBIDDEN_MESSAGE, { permission });
 
-/** The module is missing: never contracted, or in read-only for a write. */
+function moduleUnavailable(
+  moduleId: string | null,
+  state: ModuleState,
+  details: Record<string, unknown>,
+): ForbiddenError {
+  if (
+    state === "read_only" &&
+    moduleId !== null &&
+    closesWhenLapsed(moduleId)
+  ) {
+    return new ForbiddenError("module_lapsed", MODULE_LAPSED_MESSAGE, details);
+  }
+  return state === "read_only"
+    ? new ForbiddenError("module_read_only", MODULE_READ_ONLY_MESSAGE, details)
+    : new ForbiddenError(
+        "module_not_contracted",
+        MODULE_NOT_CONTRACTED_MESSAGE,
+        details,
+      );
+}
+
 const notEntitled = (entitlements: Entitlements, permission: string) => {
   const moduleId = moduleOfPermission(permission);
-  const readOnly =
-    moduleId !== null && entitlements.moduleState(moduleId) === "read_only";
-  return new ForbiddenError(
-    readOnly ? "module_read_only" : "module_not_contracted",
-    readOnly ? MODULE_READ_ONLY_MESSAGE : MODULE_NOT_CONTRACTED_MESSAGE,
+  return moduleUnavailable(
+    moduleId,
+    moduleId === null ? "none" : entitlements.moduleState(moduleId),
     { permission, module: moduleId },
   );
 };
@@ -97,6 +123,36 @@ export async function assertModulePermission(
   const entitlements = await getEntitlements(organizationId);
   if (!entitles(entitlements, permission)) {
     throw notEntitled(entitlements, permission);
+  }
+}
+
+export async function assertModuleInUse(
+  organizationId: string,
+  moduleId: string,
+): Promise<void> {
+  const entitlements = await getEntitlements(organizationId);
+  if (!entitlements.hasModule(moduleId)) {
+    throw moduleUnavailable(moduleId, entitlements.moduleState(moduleId), {
+      module: moduleId,
+    });
+  }
+}
+
+export async function assertModuleInUseWithin(
+  tx: ModuleReader,
+  organizationId: string,
+  moduleId: string,
+): Promise<void> {
+  const { modules, readOnlyModules } = await readModuleStates(
+    tx,
+    organizationId,
+  );
+  if (!modules.has(moduleId)) {
+    throw moduleUnavailable(
+      moduleId,
+      readOnlyModules.has(moduleId) ? "read_only" : "none",
+      { module: moduleId },
+    );
   }
 }
 

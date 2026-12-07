@@ -162,6 +162,7 @@ export default async function TerminalesPage() {
               value={setting.value}
               defaultValue={setting.defaultValue}
               options={setting.options}
+              moduleInactive={setting.moduleInactive}
               readOnly={settingsReadOnly}
             />
           ))}

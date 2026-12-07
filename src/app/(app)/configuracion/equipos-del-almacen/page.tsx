@@ -271,6 +271,7 @@ export default async function EquiposPage({
               value={setting.value}
               defaultValue={setting.defaultValue}
               options={setting.options}
+              moduleInactive={setting.moduleInactive}
               readOnly={settingsReadOnly}
             />
           ))}

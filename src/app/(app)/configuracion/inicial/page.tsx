@@ -143,6 +143,7 @@ export default async function ConfiguracionInicialPage({
                       value={setting.value}
                       defaultValue={setting.defaultValue}
                       options={setting.options}
+                      moduleInactive={setting.moduleInactive}
                       readOnly={settingsReadOnly}
                     />
                   ))}

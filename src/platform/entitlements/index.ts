@@ -8,16 +8,20 @@ export {
   invalidateEntitlements,
   readLimit,
   readModuleStates,
+  readScopedModuleStates,
   setEntitlementClock,
 } from "./entitlements";
 export type {
   Entitlements,
   LimitReader,
   ModuleReader,
+  ScopedModuleReader,
   ModuleState,
   SubscriptionStatus,
 } from "./entitlements";
 export {
+  baseModuleId,
+  closesWhenLapsed,
   declareModuleDependencies,
   effectiveModuleStates,
   moduleDependencies,

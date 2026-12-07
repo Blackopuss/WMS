@@ -54,7 +54,7 @@ const FAILED_AFTER_RETRIES =
 
 /** Whether the company sends notices by mail (its setting). */
 export async function isEmailChannelOn(
-  client: Pick<Client, "organizationSetting">,
+  client: Pick<Client, "organizationSetting" | "entitlement" | "subscription">,
 ): Promise<boolean> {
   return (await readSetting(client, NOTICE_EMAIL_CHANNEL)) === "on";
 }

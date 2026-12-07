@@ -348,6 +348,10 @@ function guard<T extends object>(
   });
 }
 
+export function isTenantTransaction(client: object): boolean {
+  return (client as Record<symbol, unknown>)[TRANSACTION] !== undefined;
+}
+
 /** Data access limited to one company. Throws without a company id. */
 export function forOrganization(organizationId: string): TenantDb {
   if (typeof organizationId !== "string" || organizationId.length === 0) {

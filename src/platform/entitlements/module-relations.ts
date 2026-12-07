@@ -1,17 +1,27 @@
 export type ModuleDependencies = ReadonlyMap<string, readonly string[]>;
 
 export type ModuleDependencySource = {
-  all: readonly { id: string }[];
+  all: readonly {
+    id: string;
+    required?: boolean;
+    whenLapsed?: "readable" | "closed";
+  }[];
   dependenciesOf(id: string): readonly { id: string }[];
 };
 
-type Store = { dependencies: ModuleDependencies | null };
+type Declared = {
+  dependencies: ModuleDependencies;
+  baseModuleId: string | null;
+  closedWhenLapsed: ReadonlySet<string>;
+};
+
+type Store = { declared: Declared | null };
 
 const STORE_KEY = Symbol.for("waresys.module-dependencies");
 
 function store(): Store {
   const holder = globalThis as { [STORE_KEY]?: Store };
-  holder[STORE_KEY] ??= { dependencies: null };
+  holder[STORE_KEY] ??= { declared: null };
   return holder[STORE_KEY];
 }
 
@@ -47,17 +57,37 @@ export function declareModuleDependencies(
     declared.set(id, Object.freeze([...reached]));
   }
   const holder = store();
-  const previous = holder.dependencies;
-  holder.dependencies = declared;
+  const previous = holder.declared;
+  holder.declared = {
+    dependencies: declared,
+    baseModuleId: source.all.find((each) => each.required === true)?.id ?? null,
+    closedWhenLapsed: new Set(
+      source.all
+        .filter((each) => each.whenLapsed === "closed")
+        .map((each) => each.id),
+    ),
+  };
   return () => {
-    holder.dependencies = previous;
+    holder.declared = previous;
   };
 }
 
+function declaredGraph(): Declared {
+  const { declared } = store();
+  if (declared === null) throw new ModuleDependenciesNotDeclaredError();
+  return declared;
+}
+
 export function moduleDependencies(): ModuleDependencies {
-  const { dependencies } = store();
-  if (dependencies === null) throw new ModuleDependenciesNotDeclaredError();
-  return dependencies;
+  return declaredGraph().dependencies;
+}
+
+export function baseModuleId(): string | null {
+  return declaredGraph().baseModuleId;
+}
+
+export function closesWhenLapsed(moduleId: string): boolean {
+  return declaredGraph().closedWhenLapsed.has(moduleId);
 }
 
 export type RawModuleStates = {

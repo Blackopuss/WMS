@@ -39,6 +39,7 @@ export function SettingForm({
   defaultValue,
   options,
   readOnly = false,
+  moduleInactive = false,
 }: {
   settingKey: string;
   label: string;
@@ -47,10 +48,44 @@ export function SettingForm({
   options: readonly { value: string; label: string; help: string }[];
   /** Who is limited to warehouses only sees the value (WMS-93). */
   readOnly?: boolean;
+  moduleInactive?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(updateSettingAction, {
     answers: 0,
   } satisfies SettingFormState);
+  if (moduleInactive) {
+    const current = options.find((option) => option.value === value);
+    const usual = options.find((option) => option.value === defaultValue);
+    return (
+      <div className="space-y-2">
+        <p className="font-medium">{label}</p>
+        <p className="text-sm">
+          {current?.label ?? value}
+          <span className="block text-muted-foreground">
+            Tu empresa no tiene activo el módulo de este ajuste: no se aplica
+            hasta que lo vuelva a tener.
+          </span>
+        </p>
+        {!readOnly && (
+          <form
+            action={formAction}
+            className="flex flex-wrap items-center gap-3"
+          >
+            <input type="hidden" name="key" value={settingKey} />
+            <input type="hidden" name="value" value={defaultValue} />
+            <Button type="submit" variant="outline" disabled={pending}>
+              {pending && (
+                <Loader2 aria-hidden="true" className="animate-spin" />
+              )}
+              Volver al valor por omisión
+              {usual ? ` («${usual.label}»)` : ""}
+            </Button>
+            <Answer state={state} />
+          </form>
+        )}
+      </div>
+    );
+  }
   if (readOnly) {
     const current = options.find((option) => option.value === value);
     return (

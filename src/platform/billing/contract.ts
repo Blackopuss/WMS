@@ -36,6 +36,7 @@ export type ModuleContract = {
   dependsOn: readonly string[];
   integratesWith?: readonly string[];
   conflictsWith?: readonly string[];
+  whenLapsed?: "readable" | "closed";
   /** Parts of the shared core it uses. */
   uses: readonly PlatformFeature[];
   /** Permissions it owns; all start with `${id}.` and exist in the catalog. */
@@ -69,6 +70,15 @@ export function validateModuleContract(contract: ModuleContract): string[] {
     say(`availability "${String(contract.availability)}" is not valid`);
   }
   if (typeof contract.required !== "boolean") say("required must be boolean");
+  if (
+    contract.whenLapsed !== undefined &&
+    !["readable", "closed"].includes(contract.whenLapsed)
+  ) {
+    say(`whenLapsed "${String(contract.whenLapsed)}" is not valid`);
+  }
+  if (contract.required === true && contract.whenLapsed === "closed") {
+    say("the required base cannot close when lapsed");
+  }
 
   const dependsOn = Array.isArray(contract.dependsOn) ? contract.dependsOn : [];
   if (!Array.isArray(contract.dependsOn)) say("dependsOn must be a list");

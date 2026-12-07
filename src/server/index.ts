@@ -6,6 +6,7 @@ export {
   TenantScopeError,
   forOrganization,
   isLockBusy,
+  isTenantTransaction,
   lockRows,
   platformAuditWriterOf,
   shareFacilityRow,

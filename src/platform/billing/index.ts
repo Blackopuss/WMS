@@ -10,8 +10,11 @@ export { createModuleRegistry, validateModuleRegistry } from "./registry";
 export type { ModuleRegistry } from "./registry";
 export {
   LIMIT_REACHED_MESSAGE,
+  MODULE_LAPSED_MESSAGE,
   MODULE_NOT_CONTRACTED_MESSAGE,
   MODULE_READ_ONLY_MESSAGE,
+  assertModuleInUse,
+  assertModuleInUseWithin,
   assertModulePermission,
   assertWithinLimit,
   entitles,

@@ -121,6 +121,7 @@ export default async function ReglasAprobacionPage() {
                   value={setting.value}
                   defaultValue={setting.defaultValue}
                   options={setting.options}
+                  moduleInactive={setting.moduleInactive}
                   readOnly={readOnly}
                 />
               </div>

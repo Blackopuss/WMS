@@ -218,6 +218,49 @@ export async function readModuleStates(
   return { modules, readOnlyModules };
 }
 
+export type ScopedModuleReader = {
+  entitlement: {
+    findMany(args: {
+      where: { kind: "MODULE" };
+      select: {
+        kind: true;
+        key: true;
+        value: true;
+        validFrom: true;
+        validUntil: true;
+      };
+    }): PromiseLike<Row[]>;
+  };
+  subscription: {
+    findFirst(args: {
+      select: { status: true };
+    }): PromiseLike<{ status: SubscriptionStatus } | null>;
+  };
+};
+
+export async function readScopedModuleStates(
+  client: ScopedModuleReader,
+): Promise<Pick<Entitlements, "modules" | "readOnlyModules">> {
+  const rows = await client.entitlement.findMany({
+    where: { kind: "MODULE" },
+    select: {
+      kind: true,
+      key: true,
+      value: true,
+      validFrom: true,
+      validUntil: true,
+    },
+  });
+  const subscription = await client.subscription.findFirst({
+    select: { status: true },
+  });
+  const { modules, readOnlyModules } = effective(
+    { rows, status: subscription?.status ?? null, loadedAt: 0 },
+    now(),
+  );
+  return { modules, readOnlyModules };
+}
+
 /** Forgets the cached rows of a company (or of all). Call after writing entitlements. */
 export function invalidateEntitlements(organizationId?: string): void {
   if (organizationId === undefined) cache.clear();

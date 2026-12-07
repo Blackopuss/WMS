@@ -7,8 +7,12 @@ import {
   changesCompanyConfig,
 } from "@/platform/authorization";
 import { assertModulePermission } from "@/platform/billing";
-import { getEntitlements } from "@/platform/entitlements";
-import { forOrganization, type TenantDb } from "@/server";
+import {
+  baseModuleId,
+  getEntitlements,
+  readScopedModuleStates,
+} from "@/platform/entitlements";
+import { forOrganization, isTenantTransaction, type TenantDb } from "@/server";
 
 import {
   parseSettingValue,
@@ -26,18 +30,34 @@ import {
  */
 
 type Tx = Parameters<Parameters<TenantDb["$transaction"]>[0]>[0];
-type Reader = Pick<Tx, "organizationSetting">;
+type Reader = Pick<Tx, "organizationSetting" | "entitlement" | "subscription">;
 type Actor = { organizationId: string; userId: string };
 
 const PERMISSION = "platform.organization.update" as const;
 
-/**
- * The value of a setting for the company of `client` (a company client or
- * the transaction of one). Call it inside the transaction that decides
- * with it.
- */
-export async function readSetting(
-  client: Reader,
+const MODULE_INACTIVE_SETTING_MESSAGE =
+  "Ese ajuste es de un módulo que tu empresa no tiene activo. Solo puedes volverlo a su valor por omisión.";
+
+const statesOfTransaction = new WeakMap<object, Promise<ReadonlySet<string>>>();
+
+function modulesInUse(client: Reader): Promise<ReadonlySet<string>> {
+  const load = () =>
+    readScopedModuleStates(client).then(({ modules }) => modules);
+  if (!isTenantTransaction(client)) return load();
+  let pending = statesOfTransaction.get(client);
+  if (!pending) {
+    pending = load();
+    statesOfTransaction.set(client, pending);
+  }
+  return pending;
+}
+
+function belongsToOptionalModule(definition: SettingDefinition): boolean {
+  return definition.module !== null && definition.module !== baseModuleId();
+}
+
+async function readStoredSetting(
+  client: Pick<Tx, "organizationSetting">,
   definition: SettingDefinition,
 ): Promise<string> {
   const row = await client.organizationSetting.findFirst({
@@ -51,6 +71,19 @@ export async function readSetting(
   return definition.defaultValue;
 }
 
+export async function readSetting(
+  client: Reader,
+  definition: SettingDefinition,
+): Promise<string> {
+  if (
+    belongsToOptionalModule(definition) &&
+    !(await modulesInUse(client)).has(definition.module!)
+  ) {
+    return definition.defaultValue;
+  }
+  return readStoredSetting(client, definition);
+}
+
 export type SettingView = {
   key: string;
   area: string;
@@ -58,30 +91,34 @@ export type SettingView = {
   options: readonly SettingOption[];
   value: string;
   defaultValue: string;
+  moduleInactive?: true;
 };
 
-/** The settings the company can use now (its modules), with their values. */
 export async function getOperationSettings(
   actor: Actor,
   definitions: readonly SettingDefinition[],
 ): Promise<SettingView[]> {
   await assertModulePermission(actor.organizationId, actor.userId, PERMISSION);
   const entitlements = await getEntitlements(actor.organizationId);
-  const visible = definitions.filter(
-    (definition) =>
-      definition.module === null || entitlements.hasModule(definition.module),
-  );
   const client = forOrganization(actor.organizationId);
-  return Promise.all(
-    visible.map(async (definition) => ({
-      key: definition.key,
-      area: definition.area,
-      label: definition.label,
-      options: definition.options,
-      value: await readSetting(client, definition),
-      defaultValue: definition.defaultValue,
-    })),
+  const views = await Promise.all(
+    definitions.map(async (definition): Promise<SettingView | null> => {
+      const inUse =
+        definition.module === null || entitlements.hasModule(definition.module);
+      const stored = await readStoredSetting(client, definition);
+      if (!inUse && stored === definition.defaultValue) return null;
+      return {
+        key: definition.key,
+        area: definition.area,
+        label: definition.label,
+        options: definition.options,
+        value: stored,
+        defaultValue: definition.defaultValue,
+        ...(inUse ? {} : { moduleInactive: true as const }),
+      };
+    }),
   );
+  return views.filter((view): view is SettingView => view !== null);
 }
 
 export type UpdateSettingResult =
@@ -101,22 +138,29 @@ export async function updateOperationSetting(
   }
   const definition = definitions.find((each) => each.key === String(key));
   if (!definition) return { ok: false, error: "Ese ajuste no existe." };
+  const parsed = parseSettingValue(definition, raw);
   if (definition.module) {
     const entitlements = await getEntitlements(actor.organizationId);
-    if (!entitlements.hasModule(definition.module)) {
-      return {
-        ok: false,
-        error: "Ese ajuste es de un módulo que tu empresa no tiene activo.",
-      };
+    if (
+      !entitlements.hasModule(definition.module) &&
+      !(parsed.ok && parsed.value === definition.defaultValue)
+    ) {
+      return { ok: false, error: MODULE_INACTIVE_SETTING_MESSAGE };
     }
   }
-  const parsed = parseSettingValue(definition, raw);
   if (!parsed.ok) return parsed;
   const label = (value: string) =>
     definition.options.find((option) => option.value === value)?.label ?? value;
 
   return forOrganization(actor.organizationId).$transaction(async (tx) => {
-    const before = await readSetting(tx, definition);
+    if (
+      definition.module !== null &&
+      parsed.value !== definition.defaultValue &&
+      !(await readScopedModuleStates(tx)).modules.has(definition.module)
+    ) {
+      return { ok: false as const, error: MODULE_INACTIVE_SETTING_MESSAGE };
+    }
+    const before = await readStoredSetting(tx, definition);
     if (before === parsed.value) {
       return {
         ok: true as const,
