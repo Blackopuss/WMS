@@ -54,6 +54,19 @@ export const SEVERITY_LABELS: Record<DefectSeverity, string> = {
 export const INSPECTION_ORIGINS = ["produced", "received", "returned"] as const;
 export type InspectionOrigin = (typeof INSPECTION_ORIGINS)[number];
 
+export function offeredInspectionOrigins(
+  inUse: { production: boolean; purchasing: boolean },
+  marked: readonly InspectionOrigin[],
+): InspectionOrigin[] {
+  return INSPECTION_ORIGINS.filter(
+    (origin) =>
+      marked.includes(origin) ||
+      origin === "returned" ||
+      (origin === "produced" && inUse.production) ||
+      (origin === "received" && inUse.purchasing),
+  );
+}
+
 export const ORIGIN_LABELS: Record<InspectionOrigin, string> = {
   produced: "Lo producido",
   received: "Lo recibido",

@@ -37,6 +37,7 @@ export {
   SAMPLING_LABELS,
   SEVERITY_LABELS,
   judgeAnswer,
+  offeredInspectionOrigins,
   resolveSampling,
   sampleSize,
 } from "./plan-rules";

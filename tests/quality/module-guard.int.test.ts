@@ -38,6 +38,7 @@ const NOT_SERVICES = new Set([
   // Answers null instead of refusing: the screen of a report asks it.
   "reportVerifications",
   "judgeAnswer",
+  "offeredInspectionOrigins",
   "resolveSampling",
   "sampleSize",
   "inspectionPlanFor",

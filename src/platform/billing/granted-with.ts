@@ -16,9 +16,16 @@ export type PlannedEntitlement = {
 export async function planModulesGrantedWith(
   baseKey: string,
   grantedKeys: readonly string[],
+  options: { organizationIds?: readonly string[] } = {},
 ): Promise<PlannedEntitlement[]> {
   const base = await db.entitlement.findMany({
-    where: { kind: "MODULE", key: baseKey },
+    where: {
+      kind: "MODULE",
+      key: baseKey,
+      ...(options.organizationIds
+        ? { organizationId: { in: [...options.organizationIds] } }
+        : {}),
+    },
     orderBy: { organizationId: "asc" },
     select: {
       organizationId: true,

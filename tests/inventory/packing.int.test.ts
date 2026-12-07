@@ -8,6 +8,8 @@ import {
   confirmPick,
   countOrdersToPack,
   createOutboundOrder,
+  createShipment,
+  dispatchShipment,
   deliverTask,
   finishPacking,
   getContainer,
@@ -35,6 +37,7 @@ import { moduleRegistry, operationSettings } from "@/modules/registry";
 import { listAuditTrail } from "@/platform/audit";
 import type { Role } from "@/platform/authorization";
 import { provisionCompany } from "@/platform/billing";
+import { invalidateEntitlements } from "@/platform/entitlements";
 import { createProduct } from "@/platform/catalog";
 import { createLocation } from "@/platform/locations";
 import { updateOperationSetting } from "@/platform/settings";
@@ -909,6 +912,72 @@ describe("in the database", () => {
       (await db.outboundOrder.findUniqueOrThrow({ where: { id: orderId } }))
         .status,
     ).toBe("PACKED");
+    expect(await reconcileStock(owner.organizationId)).toEqual([]);
+  });
+});
+
+describe("packing with Almacén avanzado lapsed (MOD-C1, ADR 0110)", () => {
+  const lapseWarehouse = async (organizationId: string) => {
+    await db.entitlement.updateMany({
+      where: { organizationId, kind: "MODULE", key: "warehouse" },
+      data: {
+        validFrom: new Date(Date.now() - 60_000),
+        validUntil: new Date(Date.now() - 1_000),
+      },
+    });
+    invalidateEntitlements(organizationId);
+  };
+
+  it("a packing already started is finished and its order ships", async () => {
+    const owner = await company();
+    const item = await product(owner);
+    const shelf = await rack(owner, "Rack A");
+    await enter(owner, item, shelf, "5");
+    const orderId = await released(owner, [{ productId: item, quantity: "2" }]);
+    await pickAll(owner, orderId);
+    expect(await startPacking(owner, orderId)).toMatchObject({ ok: true });
+    const sku = (await db.product.findUniqueOrThrow({ where: { id: item } }))
+      .sku;
+    expect(
+      await packScan(owner, orderId, { code: sku, quantity: "2" }),
+    ).toMatchObject({ ok: true });
+    await lapseWarehouse(owner.organizationId);
+    expect(await finishPacking(owner, orderId)).toMatchObject({ ok: true });
+    const made = await createShipment(owner, { orderIds: [orderId] });
+    if (!made.ok) throw new Error(JSON.stringify(made));
+    expect(await dispatchShipment(owner, made.shipmentId)).toMatchObject({
+      ok: true,
+    });
+    expect(await reconcileStock(owner.organizationId)).toEqual([]);
+  });
+
+  it("a picked order ships with packing stored on and the module not in use; no packing starts", async () => {
+    const owner = await company();
+    const item = await product(owner);
+    const shelf = await rack(owner, "Rack A");
+    await enter(owner, item, shelf, "5");
+    const orderId = await released(owner, [{ productId: item, quantity: "2" }]);
+    await pickAll(owner, orderId);
+    await lapseWarehouse(owner.organizationId);
+    await expect(startPacking(owner, orderId)).rejects.toMatchObject({
+      kind: "forbidden",
+    });
+    const made = await createShipment(owner, { orderIds: [orderId] });
+    if (!made.ok) throw new Error(JSON.stringify(made));
+    expect(await dispatchShipment(owner, made.shipmentId)).toMatchObject({
+      ok: true,
+    });
+    expect(
+      (
+        await db.organizationSetting.findFirst({
+          where: {
+            organizationId: owner.organizationId,
+            key: PACKING_MODE.key,
+          },
+          select: { value: true },
+        })
+      )?.value,
+    ).toBe("on");
     expect(await reconcileStock(owner.organizationId)).toEqual([]);
   });
 });

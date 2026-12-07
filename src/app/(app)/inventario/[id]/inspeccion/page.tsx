@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib";
 import {
-  INSPECTION_ORIGINS,
+  offeredInspectionOrigins,
   ORIGIN_LABELS,
   POINT_KINDS,
   POINT_KIND_LABELS,
@@ -188,7 +188,13 @@ export default async function InspeccionPage({
                       ? `${SAMPLING_LABELS.DEFAULT} (hoy: ${plan.defaultSamplingText.toLowerCase()})`
                       : SAMPLING_LABELS[value],
                 }))}
-                origins={INSPECTION_ORIGINS.map((origin) => ({
+                origins={offeredInspectionOrigins(
+                  {
+                    production: access.moduleState("production") !== "none",
+                    purchasing: access.moduleState("purchasing") !== "none",
+                  },
+                  draft.origins,
+                ).map((origin) => ({
                   name: ORIGIN_FIELDS[origin],
                   label: ORIGIN_LABELS[origin],
                 }))}

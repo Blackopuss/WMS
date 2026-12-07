@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   judgeAnswer,
+  offeredInspectionOrigins,
   parsePoint,
   parseRangeValue,
   resolveSampling,
@@ -301,5 +302,30 @@ describe("findings of the review (WMS-30A)", () => {
         failOptions: "AZUL",
       }),
     ).toMatchObject({ ok: false, field: "options" });
+  });
+});
+
+describe("origins offered by the plan form (MOD-C1, ADR 0110, section 5)", () => {
+  it("offers what was produced only with Producción and what was received only with Compras", () => {
+    expect(
+      offeredInspectionOrigins({ production: false, purchasing: false }, []),
+    ).toEqual(["returned"]);
+    expect(
+      offeredInspectionOrigins({ production: true, purchasing: false }, []),
+    ).toEqual(["produced", "returned"]);
+    expect(
+      offeredInspectionOrigins({ production: false, purchasing: true }, []),
+    ).toEqual(["received", "returned"]);
+    expect(
+      offeredInspectionOrigins({ production: true, purchasing: true }, []),
+    ).toEqual(["produced", "received", "returned"]);
+  });
+
+  it("keeps an origin the draft already marks, so saving does not drop it", () => {
+    expect(
+      offeredInspectionOrigins({ production: false, purchasing: false }, [
+        "produced",
+      ]),
+    ).toEqual(["produced", "returned"]);
   });
 });
