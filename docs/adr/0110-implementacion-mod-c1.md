@@ -483,6 +483,11 @@ que ningún commit de la etapa obligue por accidente a aceptar de nuevo.
 - La regla final la confirma el fundador con la salida de las consultas
   (D-10). Lo mismo para las empresas con Calidad vigente y Producción no
   vigente (D-9).
+- **Salida de las consultas (2026-12-06, `consulta-empresas.md`):** una
+  sola empresa, sin uso, con Inventario, Compras, Producción y Calidad
+  vigentes hasta el 2026-12-11 y sin suscripción; la segunda consulta,
+  vacía. Con la regla propuesta recibiría `warehouse` y `analytics` hasta
+  esa misma fecha. La migración copia la vigencia del día del despliegue.
 - **No se escribe ni se ejecuta ninguna migración** hasta recibir la
   salida de las dos consultas, que corre el fundador en el servidor, y su
   decisión sobre D-9 y D-10. Las condiciones no cambian: idempotente y
@@ -593,8 +598,8 @@ Pendientes:
 
 | # | Decisión | Opciones | Recomendación |
 | --- | --- | --- | --- |
-| D-9 | Empresas con Calidad vigente y Producción no vigente | Con la salida de la segunda consulta | — |
-| D-10 | Regla de la migración | Misma vigencia y suscripción que Inventario, para toda empresa con Inventario | Confirmar con la salida de la primera consulta |
+| D-9 | Empresas con Calidad vigente y Producción no vigente | Consultas del 2026-12-06: ninguna | Cerrarla como «no aplica» |
+| D-10 | Regla de la migración | Misma vigencia y suscripción que Inventario, para toda empresa con Inventario | Confirmar: la única empresa no usa nada avanzado y no pierde nada |
 | D-13 | Cancelar un traslado en borrador sin Almacén avanzado | A: cancelar un borrador se comprueba con `inventory.facility_transfer.resolve`, que se queda en Inventario y lo tienen exactamente los mismos roles que `create` (cambia la descripción de los dos permisos en la matriz, no quién los tiene). B: dejarlo como en la matriz aprobada | A |
 
 **De dónde sale D-13.** Salió al revisar los puntos de la sección 3.6.

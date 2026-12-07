@@ -232,6 +232,26 @@ en la base local de desarrollo (cero filas). La lista de dependencias de
 la consulta es la de los contratos de hoy; si cambian (MOD-C1), cambia la
 consulta.
 
+## Resultado en el servidor (2026-12-06)
+
+El fundador corrió las dos consultas en el servidor de AWS (solo pruebas,
+sin clientes) con el usuario de la aplicación. Resumen sin el id interno:
+
+- **Primera:** una sola empresa. No es demostración, alta 2026-11-29, una
+  persona activa, sin fila de suscripción. Módulos `inventory`,
+  `purchasing`, `production` y `quality`, los cuatro vigentes hasta el
+  2026-12-11. Límites: 10,000 productos, 1 almacén, 15 personas, 5 GB.
+  Uso cero en todo: sin productos, movimientos, pedidos, órdenes,
+  verificaciones ni nada de lo que pasa a Almacén avanzado o Analítica
+  (un almacén, sin ubicaciones propias, sin ajustes cambiados, sin
+  exportaciones de indicadores).
+- **Segunda:** cero filas. Ninguna empresa tiene un módulo vigente con su
+  dependencia vencida, sin contratar o que venza antes.
+
+Propuestas al fundador con estos datos (pendientes de su respuesta): D-9
+«no aplica» y D-10 confirmar la regla de copiar la vigencia de
+Inventario. Ver `plan-mod-c1.md`, sección 13.
+
 ## Qué no cubre
 
 - Uso de pantallas de solo lectura (indicadores, sugerencias de

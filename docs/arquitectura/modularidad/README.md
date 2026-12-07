@@ -10,8 +10,8 @@ por cliente.
 **Estado:** MOD-A, MOD-D1 y MOD-B aprobadas el 2026-12-05. Sigue una
 etapa propia para el defecto D-03 (alta simultánea de empresas), que el
 fundador aprobó el 2026-12-05. Sigue MOD-C1: el fundador revisó su plan
-(`plan-mod-c1.md`) y aprobó sus decisiones salvo D-9 y D-10 (esperan las
-consultas al servidor); al revisar el ADR 0110 resolvió D-5b (los términos
+(`plan-mod-c1.md`) y aprobó sus decisiones salvo D-9 y D-10 (las consultas
+al servidor ya se corrieron el 2026-12-06 y esperan su respuesta); al revisar el ADR 0110 resolvió D-5b (los términos
 no cambian en MOD-C1) y de esa revisión salió D-13 (cancelar un traslado
 en borrador sin Almacén avanzado). El diseño de implementación es el ADR
 0110. **No se implementa sin autorización expresa.** MOD-B2,

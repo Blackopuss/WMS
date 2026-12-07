@@ -528,10 +528,13 @@ el fundador.
 - Base local de desarrollo (consulta de solo lectura, 2026-12-05): una
   empresa, con los cuatro módulos sin fecha de fin. No hay filas en las
   tablas de planes ni suscripciones.
-- El servidor no se consultó. La consulta la ejecuta el fundador
-  (`consulta-empresas.md`), sin compartir credenciales. Según lo anotado
-  el 2026-12-01, ese servidor es de pruebas y no tiene clientes; el plan
-  lo trata como si los tuviera.
+- Servidor (consultado por el fundador el 2026-12-06, resultado en
+  `consulta-empresas.md`): una sola empresa, no demostración, sin
+  suscripción, con Inventario, Compras, Producción y Calidad vigentes
+  hasta el 2026-12-11 y uso cero en todo, incluido lo que pasa a Almacén
+  avanzado y Analítica. La segunda consulta salió vacía: ninguna empresa
+  tiene un módulo vigente con su dependencia vencida. Ese servidor es de
+  pruebas y no tiene clientes (2026-12-01).
 
 ### 5.2 Quién podría verse afectado
 
@@ -772,7 +775,8 @@ produjo, un área «Producción» que es una ubicación normal.
 Resueltas por el fundador el 2026-12-05: D-1, D-2, D-3, D-4, D-5 (solo el
 sitio), D-6, D-7, D-8, D-11 y D-12, cada una como su recomendación, con
 las precisiones de la columna «Resolución». D-5b quedó resuelta el mismo
-día, al revisar el ADR 0110. Pendientes: D-9, D-10 y D-13.
+día, al revisar el ADR 0110. Pendientes: D-9, D-10 (ya con la salida de
+las consultas, 2026-12-06) y D-13.
 
 | # | Resolución (2026-12-05) |
 | --- | --- |
@@ -785,8 +789,8 @@ día, al revisar el ADR 0110. Pendientes: D-9, D-10 y D-13.
 | D-6 | Aprobada: Analítica vencida deja de verse (pantallas, consultas y exportaciones); sin borrar datos; vuelve al renovar |
 | D-7 | Aprobada: sección «Calidad» en el menú, condicionada a su módulo y su permiso |
 | D-8 | Aprobada: posponer; sin cambios de esquema ni de `CHECK` |
-| D-9 | **Pendiente** de la segunda consulta |
-| D-10 | **Pendiente** de la primera consulta; aprobable en principio |
+| D-9 | **Pendiente de respuesta.** Consultas corridas el 2026-12-06: ninguna empresa tiene Calidad vigente con Producción no vigente (la única empresa los tiene hasta la misma fecha). Propuesta: cerrarla como «no aplica» |
+| D-10 | **Pendiente de respuesta.** La única empresa no usa nada avanzado; con la regla recibiría Almacén avanzado y Analítica hasta el 2026-12-11, sin suscripción, como su Inventario. La migración copia la vigencia de Inventario del día del despliegue, no la de hoy. Propuesta: confirmar la regla |
 | D-11 | Aprobada: precios fuera de MOD-C1 |
 | D-12 | Aprobada: conservar `inventory.dashboard.read`; O-9 como observación independiente |
 | D-13 | **Pendiente** (salió al revisar el ADR 0110). Con D-3, cancelar un traslado en borrador pide `warehouse.facility_transfer.create`; sin Almacén avanzado no se puede cancelar, y `archiveFacility` rechaza los dos almacenes del traslado. Recomendación: comprobar la cancelación con `inventory.facility_transfer.resolve`, que se queda en Inventario y tienen exactamente los mismos roles (ADR 0110, sección 13) |

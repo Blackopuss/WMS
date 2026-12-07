@@ -22,6 +22,10 @@ cerrar cada paso.
   producido definido en Inventario, Analítica cerrada al vencer, área de
   producción de sistema, migración de derechos pendiente de las consultas
   y pruebas. Sin código, esquema ni derechos cambiados.
+- **MOD-C1** Salida de las dos consultas del servidor (2026-12-06, solo
+  documentos): una sola empresa sin uso y segunda consulta vacía;
+  propuestas D-9 «no aplica» y D-10 confirmar la regla. Relevo al día para
+  un chat nuevo en `Reacomodo`.
 - **MOD-C1** Revisión del ADR 0110 (solo documentos): D-5b resuelta (los
   términos no cambian en MOD-C1); comprobación del módulo dentro de la
   transacción de escritura (sección 3.6); pruebas del puerto de Calidad;

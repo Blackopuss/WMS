@@ -29,7 +29,11 @@ consulta.**
   `key` = id del módulo, con vigencia).
 - Según `AGENTS.md` (fundador, 2026-12-01), el servidor de AWS es solo de
   pruebas y no tiene clientes. Aun así se trata como si los tuviera.
-- No se ha consultado el servidor. No se sabe cuántas empresas hay, qué
+- **Actualización (2026-12-06):** el fundador corrió la consulta en el
+  servidor: una sola empresa, sin uso y con sus cuatro módulos vigentes
+  hasta la misma fecha (resultado en `consulta-empresas.md`). Lo que sigue
+  en este punto es lo que se sabía antes de consultar.
+- No se había consultado el servidor. No se sabía cuántas empresas hay, qué
   módulos tienen, si alguna tiene vigencias distintas por módulo ni qué
   funciones avanzadas usan.
 

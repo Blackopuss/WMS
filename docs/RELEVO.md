@@ -1,9 +1,70 @@
 # Relevo entre sesiones
 
-Actualizado: 2026-12-01 (centro de operaciones, prueba de estrés y pendientes del plan y de seguridad). Para quien abre un chat nuevo sobre este repositorio:
+Actualizado: 2026-12-06 (reorganización modular en la rama `Reacomodo`: MOD-C1 diseñada y sin implementar; ver la primera sección). Para quien abre un chat nuevo sobre este repositorio:
 dónde quedó el trabajo, cómo levantar el entorno y cómo se viene trabajando. El
 detalle vive en los documentos que se enlazan; aquí solo va lo que hace falta
 para arrancar sin releer la conversación anterior.
+
+## Reorganización modular en `Reacomodo` (2026-12-06)
+
+**Rama de trabajo de esta etapa: `Reacomodo`** (no `pruebas`). Último commit
+con código: `6e1bed8` (CI en verde); lo posterior solo toca documentos.
+
+Dónde quedó:
+
+- **Cerradas y aprobadas:** MOD-A (ADR 0109), MOD-D1 (pruebas de
+  modularidad), MOD-B (dependencias y estado efectivo) y D-03 (alta
+  simultánea de empresas en READ COMMITTED). CI con `timeout-minutes: 40`.
+- **MOD-C1 (separación comercial de Almacén avanzado y Analítica; Calidad
+  depende solo de Inventario): diseñada, sin implementar.** Plan en
+  `docs/arquitectura/modularidad/plan-mod-c1.md` y diseño en
+  `docs/adr/0110-implementacion-mod-c1.md`, que manda sobre el plan.
+  Aprobadas D-1 a D-8, D-11, D-12 y D-5b (los términos no cambian en
+  MOD-C1).
+- **Esperan respuesta del fundador:**
+  - **D-9** (empresas con Calidad vigente y Producción no vigente):
+    propuesta «no aplica».
+  - **D-10** (regla de la migración de derechos): propuesta confirmar
+    «copiar la vigencia de Inventario del día del despliegue».
+  - **D-13** (cancelar un traslado en borrador sin Almacén avanzado):
+    propuesta comprobarlo con `inventory.facility_transfer.resolve`.
+- **Consultas del servidor: ya corridas** por el fundador el 2026-12-06
+  (resultado en `consulta-empresas.md`): una sola empresa, sin uso, con sus
+  cuatro módulos vigentes hasta el 2026-12-11; la segunda consulta, vacía.
+  Si hay que repetirlas, los comandos son: entrar con
+  `ssh -i ~/.ssh/MIvps.pem ubuntu@18.224.247.13` (llave en la computadora
+  del fundador), bajar el documento con `curl` desde
+  `raw.githubusercontent.com/Blackopuss/WMS/Reacomodo/…`, separar las dos
+  consultas con `awk` y correrlas con
+  `docker exec -i -e MYSQL_PWD almacen-mysql mysql -ualmacen_app -h127.0.0.1 almacen --vertical`,
+  con `MYSQL_PWD` leído con `sudo` de `/srv/almacen/shared/.env.local`. Nunca
+  pedir ni guardar credenciales.
+
+Lo que no se hace sin autorización expresa del fundador: implementar
+MOD-C1, escribir o ejecutar la migración de derechos, abrir MOD-C2, MOD-B2
+o MOD-D2, tocar precios, planes, derechos, suscripciones, términos o el
+esquema, y cambiar CI más allá del límite de tiempo. Ninguna prueba se
+elimina ni se debilita y no se agregan excepciones de arquitectura.
+
+Qué leer, en orden: `AGENTS.md` (párrafos de modularidad),
+`docs/arquitectura/modularidad/README.md`, `plan-mod-c1.md`, el ADR 0110,
+`consulta-empresas.md` y las últimas entradas de `MEMORY.md`.
+
+Siguiente paso: pedir al fundador su respuesta a D-9, D-10 y D-13; anotarla
+en el plan, el ADR, `MEMORY.md` y `AGENTS.md`; y esperar su autorización
+expresa para implementar MOD-C1 (en el orden de la sección 10 del plan,
+un commit por paso, con `check` y `build` en local, revisor independiente
+en permisos, existencias y candados, y sin comentarios ni atribución a IA
+en los commits).
+
+Mensaje sugerido para el chat nuevo:
+
+> Trabaja en la rama `Reacomodo` de `Blackopuss/WMS`. Lee la sección
+> «Reorganización modular en `Reacomodo`» de `docs/RELEVO.md`, `AGENTS.md`,
+> `docs/arquitectura/modularidad/plan-mod-c1.md` y el ADR 0110 antes de
+> nada. MOD-C1 está diseñada y sin implementar; esperan mis respuestas a
+> D-9, D-10 y D-13. No implementes nada sin mi autorización expresa. Sin
+> emojis.
 
 ## Conversación comercial del 2026-12-01 (noche, solo documentos)
 
