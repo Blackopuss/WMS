@@ -5,41 +5,40 @@ import { PERMISSIONS } from "@/platform/authorization";
 
 import { moduleRegistry } from "./index";
 
-// MOD-02: the real registry starts, with Inventario, Compras, Producción
-// and Calidad (WMS-30A) available (Ventas was removed, WMS-02; CRM, WMS-81).
-
 describe("installed modules", () => {
-  it("starts with the four modules installed today", () => {
+  it("starts with the six modules of MOD-C1", () => {
     expect(moduleRegistry.all.map((m) => m.id).sort()).toEqual([
+      "analytics",
       "inventory",
       "production",
       "purchasing",
       "quality",
+      "warehouse",
     ]);
   });
 
-  it("Calidad needs Producción, which needs Inventario (D9, ADR 0062)", () => {
+  it("Calidad needs only Inventario and Producción has no dependents (MOD-C1, ADR 0110)", () => {
     expect(moduleRegistry.dependenciesOf("quality").map((m) => m.id)).toEqual([
       "inventory",
-      "production",
     ]);
-    expect(moduleRegistry.dependentsOf("production").map((m) => m.id)).toEqual([
-      "quality",
-    ]);
-    // Available since their first steps (WMS-27, WMS-30A).
-    for (const id of ["production", "quality"]) {
+    expect(moduleRegistry.dependentsOf("production").map((m) => m.id)).toEqual(
+      [],
+    );
+    for (const id of ["warehouse", "analytics", "production", "quality"]) {
       expect(moduleRegistry.get(id).availability, id).toBe("available");
       expect(moduleRegistry.get(id).permissions.length, id).toBeGreaterThan(0);
     }
   });
 
-  it("Inventario is the base; Inventario, Compras, Producción and Calidad can be contracted", () => {
+  it("Inventario is the base and the six modules can be contracted", () => {
     expect(moduleRegistry.base.id).toBe("inventory");
     expect(moduleRegistry.available.map((m) => m.id).sort()).toEqual([
+      "analytics",
       "inventory",
       "production",
       "purchasing",
       "quality",
+      "warehouse",
     ]);
   });
 
@@ -53,7 +52,7 @@ describe("installed modules", () => {
         .filter((m) => m.availability === "available")
         .map((m) => m.id)
         .sort(),
-    ).toEqual(["production", "purchasing", "quality"]);
+    ).toEqual(["analytics", "production", "purchasing", "quality", "warehouse"]);
   });
 
   it("every business permission of the catalog belongs to exactly one module", () => {

@@ -26,7 +26,13 @@ vi.hoisted(() => {
 afterEach(() => invalidateEntitlements());
 afterAll(() => db.$disconnect());
 
-const QUALITY = ["inventory", "production", "quality"];
+const QUALITY = [
+  "inventory",
+  "warehouse",
+  "analytics",
+  "production",
+  "quality",
+];
 const key = () => newId();
 
 async function produced(modules = QUALITY) {

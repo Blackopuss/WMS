@@ -128,7 +128,12 @@ describe("Calidad without the module", () => {
   });
 
   it("with the module, the same calls get past the guard", async () => {
-    const owner = await company();
+    const owner = await company([
+      "inventory",
+      "production",
+      "quality",
+      "analytics",
+    ]);
     for (const [name, service] of services) {
       const outcome = await service(owner, newId(), {
         name: "Prueba",
@@ -142,25 +147,22 @@ describe("Calidad without the module", () => {
     }
   });
 
-  it("Calidad is not activated without Producción, and Producción stays while Calidad is on (D9)", async () => {
+  it("Calidad is activated without Producción, and Producción leaves while Calidad stays (MOD-C1)", async () => {
     const owner = await company(["inventory"]);
     const change = (moduleId: string) => ({
       organizationId: owner.organizationId,
       moduleId,
       actorUserId: null,
     });
-    expect(
-      await activateModule(moduleRegistry, change("quality")),
-    ).toMatchObject({ ok: false, reason: "missing_dependencies" });
-    expect(await activateModule(moduleRegistry, change("production"))).toEqual({
+    expect(await activateModule(moduleRegistry, change("quality"))).toEqual({
       ok: true,
     });
-    expect(await activateModule(moduleRegistry, change("quality"))).toEqual({
+    expect(await activateModule(moduleRegistry, change("production"))).toEqual({
       ok: true,
     });
     expect(
       await deactivateModule(moduleRegistry, change("production")),
-    ).toMatchObject({ ok: false });
+    ).toEqual({ ok: true });
   });
 });
 

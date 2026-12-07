@@ -106,6 +106,8 @@ describe("module of a permission", () => {
         "purchasing",
         "production",
         "quality",
+        "warehouse",
+        "analytics",
         null,
       ]).toContain(moduleOfPermission(permission));
     }

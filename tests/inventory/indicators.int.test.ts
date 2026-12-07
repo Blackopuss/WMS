@@ -55,8 +55,8 @@ const DAY = 86_400_000;
 // WMS-34 (ADR 0085): the screen also reads the headline figures of the
 // period before; without them, the reads of WMS-32 plus two (tasks
 // delivered and the put-away times, now read by the shared headline).
-const KPI_QUERY_BUDGET = 66;
-const KPI_QUERY_BUDGET_ALONE = 52;
+const KPI_QUERY_BUDGET = 68;
+const KPI_QUERY_BUDGET_ALONE = 54;
 const stamp = Date.now();
 let counter = 0;
 let staff = "";

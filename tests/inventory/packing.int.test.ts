@@ -662,8 +662,11 @@ describe("lots and serials", () => {
     });
     const [box] = await packagesOf(orderId);
     expect(
-      (await db.serialUnit.findFirstOrThrow({ where: { serial: "P-1" } }))
-        .containerId,
+      (
+        await db.serialUnit.findFirstOrThrow({
+          where: { productId: item, serial: "P-1" },
+        })
+      ).containerId,
     ).toBe(box!.id);
     let view = await getPackingView(owner, orderId);
     expect(view?.lines[0]?.leftSerials).toEqual(["P-3"]);
@@ -689,8 +692,11 @@ describe("lots and serials", () => {
       }),
     ).toMatchObject({ ok: true });
     expect(
-      (await db.serialUnit.findFirstOrThrow({ where: { serial: "P-1" } }))
-        .containerId,
+      (
+        await db.serialUnit.findFirstOrThrow({
+          where: { productId: item, serial: "P-1" },
+        })
+      ).containerId,
     ).toBeNull();
     await packScan(owner, orderId, { code: "P-1" });
     // One is missing: its serial is written.

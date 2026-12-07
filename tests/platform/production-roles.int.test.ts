@@ -23,6 +23,7 @@ import { notify } from "@/platform/notifications";
 import { createOrganization } from "@/platform/tenancy";
 import { db, forOrganization } from "@/server";
 
+import { legacyGraph, underLegacyGraph } from "../setup/legacy-graph";
 import { grantSeats } from "../setup/plan";
 
 // WMS-59 (ADR 0062): roles of Producción and Calidad. Calidad is never
@@ -114,33 +115,46 @@ afterAll(async () => {
   await db.$disconnect();
 });
 
-describe("Calidad depends on Producción (D9, NEG-31)", () => {
-  it("both modules can be contracted, Calidad only after Producción (WMS-30A)", async () => {
+describe("Calidad depends only on Inventario (MOD-C1, ADR 0110)", () => {
+  it("Calidad is contracted without Producción", async () => {
     const { org } = await newCompany("Empresa con calidad", []);
     expect(
       await activateModule(moduleRegistry, change(org, "quality")),
-    ).toMatchObject({ ok: false, reason: "missing_dependencies" });
-    for (const moduleId of ["production", "quality"]) {
-      expect(
-        await activateModule(moduleRegistry, change(org, moduleId)),
-        moduleId,
-      ).toEqual({ ok: true });
-    }
+    ).toEqual({ ok: true });
+    expect(
+      await activateModule(moduleRegistry, change(org, "production")),
+    ).toEqual({ ok: true });
   });
+
+  it("Producción is removed while Calidad stays active", async () => {
+    const { org } = await newCompany("Empresa con calidad", [
+      "production",
+      "quality",
+    ]);
+    expect(
+      await deactivateModule(moduleRegistry, change(org, "production")),
+    ).toEqual({ ok: true });
+    expect(
+      await deactivateModule(moduleRegistry, change(org, "quality")),
+    ).toEqual({ ok: true });
+  });
+});
+
+describe("a dependency between business modules is still enforced (legacy graph)", () => {
+  underLegacyGraph();
+  const legacy = legacyGraph();
 
   it("Calidad is refused without Producción, then works with it", async () => {
     const { org } = await newCompany("Empresa sin producción", []);
-    expect(
-      await activateModule(registry, change(org, "quality")),
-    ).toMatchObject({
+    expect(await activateModule(legacy, change(org, "quality"))).toMatchObject({
       ok: false,
       reason: "missing_dependencies",
       modules: ["Producción"],
     });
-    expect(await activateModule(registry, change(org, "production"))).toEqual({
+    expect(await activateModule(legacy, change(org, "production"))).toEqual({
       ok: true,
     });
-    expect(await activateModule(registry, change(org, "quality"))).toEqual({
+    expect(await activateModule(legacy, change(org, "quality"))).toEqual({
       ok: true,
     });
   });
@@ -151,18 +165,18 @@ describe("Calidad depends on Producción (D9, NEG-31)", () => {
       "quality",
     ]);
     expect(
-      await deactivateModule(registry, change(org, "production")),
+      await deactivateModule(legacy, change(org, "production")),
     ).toMatchObject({
       ok: false,
       reason: "has_dependents",
       modules: ["Calidad"],
     });
-    expect(await deactivateModule(registry, change(org, "quality"))).toEqual({
+    expect(await deactivateModule(legacy, change(org, "quality"))).toEqual({
       ok: true,
     });
-    expect(await deactivateModule(registry, change(org, "production"))).toEqual(
-      { ok: true },
-    );
+    expect(await deactivateModule(legacy, change(org, "production"))).toEqual({
+      ok: true,
+    });
   });
 });
 

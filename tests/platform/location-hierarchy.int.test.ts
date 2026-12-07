@@ -55,16 +55,18 @@ async function company(expired = false): Promise<LocationActor> {
     timeZone: "",
   });
   if (!created.ok) throw new Error("company setup failed");
-  await db.entitlement.create({
-    data: {
-      id: newId(),
-      organizationId: created.organizationId,
-      kind: "MODULE",
-      key: "inventory",
-      validFrom: new Date(Date.now() - 120_000),
-      validUntil: expired ? new Date(Date.now() - 60_000) : null,
-    },
-  });
+  for (const key of ["inventory", "warehouse"]) {
+    await db.entitlement.create({
+      data: {
+        id: newId(),
+        organizationId: created.organizationId,
+        kind: "MODULE",
+        key,
+        validFrom: new Date(Date.now() - 120_000),
+        validUntil: expired ? new Date(Date.now() - 60_000) : null,
+      },
+    });
+  }
   invalidateEntitlements(created.organizationId);
   return { organizationId: created.organizationId, userId: owner };
 }

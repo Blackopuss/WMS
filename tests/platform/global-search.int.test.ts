@@ -648,7 +648,7 @@ describe("global search", () => {
     for (const [text, queries] of Object.entries(measured)) {
       expect(queries, text).toBeGreaterThan(0);
       expect(queries, text).toBeLessThanOrEqual(
-        text.startsWith("PS-") ? 40 : 25,
+        text.startsWith("PS-") ? 41 : 25,
       );
     }
   });

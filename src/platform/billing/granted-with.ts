@@ -1,24 +1,24 @@
+import "server-only";
+
 import { newId } from "@/lib";
 import { db } from "@/server";
-
-export const MODULES_GRANTED_WITH_INVENTORY = [
-  "warehouse",
-  "analytics",
-] as const;
 
 export type PlannedEntitlement = {
   id: string;
   organizationId: string;
   organizationName: string;
-  key: (typeof MODULES_GRANTED_WITH_INVENTORY)[number];
+  key: string;
   validFrom: Date;
   validUntil: Date | null;
   subscriptionId: string | null;
 };
 
-export async function planEntitlementsOfModC1(): Promise<PlannedEntitlement[]> {
-  const inventory = await db.entitlement.findMany({
-    where: { kind: "MODULE", key: "inventory" },
+export async function planModulesGrantedWith(
+  baseKey: string,
+  grantedKeys: readonly string[],
+): Promise<PlannedEntitlement[]> {
+  const base = await db.entitlement.findMany({
+    where: { kind: "MODULE", key: baseKey },
     orderBy: { organizationId: "asc" },
     select: {
       organizationId: true,
@@ -28,30 +28,30 @@ export async function planEntitlementsOfModC1(): Promise<PlannedEntitlement[]> {
       organization: { select: { name: true } },
     },
   });
-  if (inventory.length === 0) return [];
+  if (base.length === 0) return [];
   const existing = await db.entitlement.findMany({
     where: {
       kind: "MODULE",
-      key: { in: [...MODULES_GRANTED_WITH_INVENTORY] },
-      organizationId: { in: inventory.map((row) => row.organizationId) },
+      key: { in: [...grantedKeys] },
+      organizationId: { in: base.map((row) => row.organizationId) },
     },
     select: { organizationId: true, key: true },
   });
   const taken = new Set(
     existing.map((row) => `${row.organizationId}:${row.key}`),
   );
-  return inventory.flatMap((row) =>
-    MODULES_GRANTED_WITH_INVENTORY.filter(
-      (key) => !taken.has(`${row.organizationId}:${key}`),
-    ).map((key) => ({
-      id: newId(),
-      organizationId: row.organizationId,
-      organizationName: row.organization.name,
-      key,
-      validFrom: row.validFrom,
-      validUntil: row.validUntil,
-      subscriptionId: row.subscriptionId,
-    })),
+  return base.flatMap((row) =>
+    grantedKeys
+      .filter((key) => !taken.has(`${row.organizationId}:${key}`))
+      .map((key) => ({
+        id: newId(),
+        organizationId: row.organizationId,
+        organizationName: row.organization.name,
+        key,
+        validFrom: row.validFrom,
+        validUntil: row.validUntil,
+        subscriptionId: row.subscriptionId,
+      })),
   );
 }
 
@@ -70,7 +70,7 @@ export function insertStatementOf(row: PlannedEntitlement): string {
   );
 }
 
-export async function applyEntitlementsOfModC1(
+export async function applyModulesGrantedWith(
   planned: readonly PlannedEntitlement[],
 ): Promise<{ inserted: number; skipped: number }> {
   let inserted = 0;

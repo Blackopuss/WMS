@@ -218,7 +218,7 @@ describe("Producción without the module (MOD-05)", () => {
   });
 
   it("with the module, the same calls get past the guard", async () => {
-    const owner = await company(["inventory", "production"]);
+    const owner = await company(["inventory", "production", "analytics"]);
     for (const [name, service] of services) {
       const outcome = await service(owner, newId(), {
         baseQuantity: "1",

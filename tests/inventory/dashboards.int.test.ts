@@ -438,7 +438,7 @@ describe("getIndicatorsByFacility", () => {
     expect(own.rows.find((r) => r.facilityId === main)!.exits.lines).toBe(3);
   }, 120_000);
 
-  it("only for who reads indicators; read-only plan still reads", async () => {
+  it("only for who reads indicators; a lapsed Analítica refuses until it is renewed (D-6)", async () => {
     const { owner, now } = await twoWarehouses();
     for (const role of ["warehouse", "operator", "forklift", "viewer"]) {
       const someone = await member(owner.organizationId, role as Role);
@@ -456,6 +456,21 @@ describe("getIndicatorsByFacility", () => {
         validFrom: new Date(Date.now() - 2 * DAY),
         validUntil: new Date(Date.now() - DAY),
       },
+    });
+    invalidateEntitlements(owner.organizationId);
+    await expect(
+      getIndicatorsByFacility(manager, { preset: "7", now }),
+    ).rejects.toMatchObject({ code: "module_lapsed" });
+    await expect(
+      buildExport(manager, {
+        kind: "indicadores",
+        format: "csv",
+        indicators: { preset: "7" },
+      }),
+    ).rejects.toMatchObject({ code: "module_lapsed" });
+    await db.entitlement.updateMany({
+      where: { organizationId: owner.organizationId },
+      data: { validUntil: new Date(Date.now() + 30 * DAY) },
     });
     invalidateEntitlements(owner.organizationId);
     expect(

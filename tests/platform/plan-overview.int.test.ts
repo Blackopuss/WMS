@@ -73,6 +73,8 @@ describe("getPlanOverview", () => {
     expect(plan.seats).toMatchObject({ limit: null, members: 1 });
     expect(plan.modules.map((m) => [m.id, m.state])).toEqual([
       ["inventory", "available"],
+      ["warehouse", "available"],
+      ["analytics", "available"],
       ["purchasing", "available"],
       ["production", "available"],
       ["quality", "available"],
@@ -112,6 +114,8 @@ describe("getPlanOverview", () => {
     expect(plan.modules.map((m) => ({ name: m.name, state: m.state }))).toEqual(
       [
         { name: "Inventario", state: "active" },
+        { name: "Almacén avanzado", state: "available" },
+        { name: "Analítica", state: "available" },
         { name: "Compras", state: "available" },
         { name: "Producción", state: "available" },
         { name: "Calidad", state: "available" },

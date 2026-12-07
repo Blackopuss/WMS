@@ -17,11 +17,14 @@ registerHooks({
 const apply = process.argv.includes("--aplicar");
 
 const { db } = await import("@/server/db");
-const { applyEntitlementsOfModC1, insertStatementOf, planEntitlementsOfModC1 } =
-  await import("@/modules/registry/entitlement-migration");
+const { applyModulesGrantedWith, insertStatementOf, planModulesGrantedWith } =
+  await import("@/platform/billing/granted-with");
 
 async function main(): Promise<number> {
-  const planned = await planEntitlementsOfModC1();
+  const planned = await planModulesGrantedWith("inventory", [
+    "warehouse",
+    "analytics",
+  ]);
   const companies = new Map<string, string>();
   for (const row of planned) {
     companies.set(row.organizationId, row.organizationName);
@@ -43,7 +46,7 @@ async function main(): Promise<number> {
     );
     return 0;
   }
-  const result = await applyEntitlementsOfModC1(planned);
+  const result = await applyModulesGrantedWith(planned);
   console.log(
     `Se agregaron ${result.inserted} derecho(s); ${result.skipped} ya existían.`,
   );
