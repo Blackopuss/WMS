@@ -54,7 +54,7 @@ export default async function AlmacenPage({
   if (!facility) {
     // WMS-85: an archived one exists here only for who may bring it back.
     const archived =
-      active && access.allows("inventory.facility.reactivate")
+      active && access.allows("warehouse.facility.reactivate")
         ? (await listArchivedFacilities(actor)).find((each) => each.id === id)
         : undefined;
     if (!archived) notFound();

@@ -1,10 +1,4 @@
-import {
-  ChevronLeft,
-  ChevronRight,
-  MapPin,
-  Search,
-  Wrench,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, Wrench } from "lucide-react";
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
@@ -91,32 +85,24 @@ export default async function NuevaOrdenReprocesoPage({
           {chosen.lotCode ? ` · lote ${chosen.lotCode}` : ""} · sin retener{" "}
           {chosen.freeText}
         </p>
-        {areas.length === 0 ? (
-          <EmptyState
-            icon={MapPin}
-            title="No hay áreas de producción"
-            description="Una orden se hace en una ubicación de uso «Producción» de este almacén. Cambia el uso de una ubicación en Ubicaciones."
-          />
-        ) : (
-          <ReworkOrderForm
-            unitName={getUnit(chosen.unitCode).plural}
-            bySerial={chosen.bySerial}
-            areas={areas}
-            people={people}
-            initial={{
-              source: chosen.key,
-              quantity: "",
-              serials: "",
-              parts: "",
-              areaLocationId: areas.length === 1 ? areas[0]!.id : "",
-              dueOn: "",
-              priority: "NORMAL",
-              note: "",
-              assigneeIds: [],
-            }}
-            submitLabel="Crear orden de reproceso"
-          />
-        )}
+        <ReworkOrderForm
+          unitName={getUnit(chosen.unitCode).plural}
+          bySerial={chosen.bySerial}
+          areas={areas}
+          people={people}
+          initial={{
+            source: chosen.key,
+            quantity: "",
+            serials: "",
+            parts: "",
+            areaLocationId: areas.length === 1 ? areas[0]!.id : "",
+            dueOn: "",
+            priority: "NORMAL",
+            note: "",
+            assigneeIds: [],
+          }}
+          submitLabel="Crear orden de reproceso"
+        />
       </PageContainer>
     );
   }

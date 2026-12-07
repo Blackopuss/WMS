@@ -1,3 +1,4 @@
+import { warehouseOpenWork } from "@/modules/inventory";
 import { productionOpenWork } from "@/modules/production";
 import { purchasingOpenWork } from "@/modules/purchasing";
 import { qualityOpenWork } from "@/modules/quality";
@@ -11,6 +12,7 @@ import { qualityOpenWork } from "@/modules/quality";
  */
 const OPEN_WORK: Record<string, (organizationId: string) => Promise<string[]>> =
   {
+    warehouse: warehouseOpenWork,
     purchasing: purchasingOpenWork,
     quality: qualityOpenWork,
     production: productionOpenWork,

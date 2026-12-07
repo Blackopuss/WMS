@@ -99,7 +99,7 @@ export default async function ProduccionPage({
       </Button>
     ) : undefined;
   const seesQualityKpi =
-    access.can("quality.kpi.read") && access.moduleState("quality") !== "none";
+    access.can("analytics.quality.read") && access.moduleState("quality") !== "none";
   const filters = [
     { value: "open", label: "Abiertas" },
     ...PRODUCTION_ORDER_STATUSES.map((status) => ({
@@ -114,7 +114,7 @@ export default async function ProduccionPage({
       {moduleState === "read_only" && <ReadOnlyNotice module="Producción" />}
       <PageHeader title="Producción" actions={newButton} />
       {(access.can("production.request.read") ||
-        access.can("production.kpi.read") ||
+        access.can("analytics.production.read") ||
         seesQualityKpi ||
         newButton) && (
         <div className="-mt-2 flex flex-wrap gap-x-6">
@@ -130,7 +130,7 @@ export default async function ProduccionPage({
               Nueva orden de reproceso
             </Link>
           )}
-          {access.can("production.kpi.read") && (
+          {access.can("analytics.production.read") && (
             <Link href="/produccion/indicadores" className={linkClass}>
               Indicadores de producción
             </Link>

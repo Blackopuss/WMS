@@ -15,6 +15,7 @@ export {
   MODULE_READ_ONLY_MESSAGE,
   assertModuleInUse,
   assertModuleInUseWithin,
+  assertModuleReadable,
   assertModulePermission,
   assertWithinLimit,
   entitles,

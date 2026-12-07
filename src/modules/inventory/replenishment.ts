@@ -4,7 +4,11 @@ import { z } from "zod";
 
 import { dec, isAppError, newId, type Decimal } from "@/lib";
 import { recordAuditEvent } from "@/platform/audit";
-import { assertModulePermission } from "@/platform/billing";
+import {
+  assertModuleInUse,
+  assertModuleInUseWithin,
+  assertModulePermission,
+} from "@/platform/billing";
 import { parseQuantity } from "@/platform/catalog";
 import {
   LOCATION_PARENTS,
@@ -48,6 +52,7 @@ import { PICKING_STRATEGY, PICK_EXPIRED, REPLENISHMENT_MODE } from "./settings";
 import { rankStockSources } from "./stock-sources";
 import { AVAILABLE_ANY_LOT } from "./stock-status";
 import { OPEN_TASK_STATUSES, formatTaskNumber } from "./task-states";
+import { WAREHOUSE_MODULE } from "./warehouse-module";
 
 /**
  * Replenishment of picking locations (WMS-23/24, ADR 0051). A rule says,
@@ -399,6 +404,11 @@ async function replenishProduct(
             ...rules.map((rule) => rule.locationId),
             ...origins.map((row) => row.locationId),
           ]);
+          await assertModuleInUseWithin(
+            tx,
+            actor.organizationId,
+            WAREHOUSE_MODULE,
+          );
           const created: { id: string; number: number }[] = [];
           let number = 0;
           for (const rule of rules) {
@@ -500,6 +510,7 @@ export async function replenishNow(
     actor.userId,
     "inventory.task.create",
   );
+  await assertModuleInUse(actor.organizationId, WAREHOUSE_MODULE);
   const client = forOrganization(actor.organizationId);
   const facility = await activeFacilityOf(client, actor.userId);
   const created = await replenishFacility(actor, facility.id, null);
@@ -567,8 +578,16 @@ export async function runReplenishmentRound(
     select: { id: true },
   });
   let created = 0;
-  for (const facility of facilities) {
-    created += (await replenishFacility(actor, facility.id, ROUND_NOTE)).length;
+  try {
+    for (const facility of facilities) {
+      created += (await replenishFacility(actor, facility.id, ROUND_NOTE))
+        .length;
+    }
+  } catch (error) {
+    if (isAppError(error) && error.kind === "forbidden") {
+      return { ran: false, why: "not_allowed" };
+    }
+    throw error;
   }
   return { ran: true, created };
 }
@@ -666,6 +685,7 @@ export async function saveReplenishmentRule(
     userId,
     "inventory.minimum.update",
   );
+  await assertModuleInUse(organizationId, WAREHOUSE_MODULE);
   const parsed = ruleSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -733,6 +753,7 @@ export async function saveReplenishmentRule(
     return await client.$transaction(async (tx) => {
       await lockRows(tx, "product", [productId]);
       await lockRows(tx, "location", [locationId]);
+      await assertModuleInUseWithin(tx, organizationId, WAREHOUSE_MODULE);
       const facility = await activeFacilityOf(tx, userId);
       const place = (await locationsOutOfScope(tx, userId, [locationId])).length
         ? null

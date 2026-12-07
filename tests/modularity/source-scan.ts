@@ -130,6 +130,8 @@ export function cycles(graph: Map<string, Set<string>>): string[][] {
 }
 
 const MODULE_AREAS: Record<string, string> = {
+  warehouse: "modules/warehouse",
+  analytics: "modules/analytics",
   purchasing: "modules/purchasing",
   production: "modules/production",
   quality: "modules/quality",
@@ -212,7 +214,7 @@ export function modelAccesses(): ModelAccess[] {
 }
 
 export const MODULE_PERMISSION =
-  /"(inventory|purchasing|production|quality)\.[a-z_]+\.[a-z_]+"/;
+  /"(inventory|warehouse|analytics|purchasing|production|quality)\.[a-z_]+\.[a-z_]+"/;
 
 export function filesMatching(
   pattern: RegExp,

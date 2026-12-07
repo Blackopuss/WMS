@@ -49,7 +49,7 @@ export default async function ExactitudPage({
       Conteos
     </Link>
   );
-  if (!access.can("inventory.count_accuracy.read")) {
+  if (!access.can("analytics.count_accuracy.read")) {
     return (
       <PageContainer>
         {back}
@@ -70,7 +70,7 @@ export default async function ExactitudPage({
     userId: access.user.id,
   };
   const { periodo, programa } = await searchParams;
-  const programs = access.can("inventory.count_program.read")
+  const programs = access.can("warehouse.count_program.read")
     ? await listCountPrograms(actor)
     : [];
   // A program that is not one of the warehouse's is ignored (INV-12).

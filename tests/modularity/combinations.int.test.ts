@@ -51,15 +51,49 @@ afterEach(() => invalidateEntitlements());
 afterAll(() => db.$disconnect());
 
 describe("the combinations of modules", () => {
-  it("are the ones the contracts allow", () => {
-    expect(validCombinations().map(labelOf)).toEqual([
+  it("are the ones the contracts allow: since MOD-C1, every subset of the five optional modules with Inventario", () => {
+    const optional = [
+      "warehouse",
+      "analytics",
+      "purchasing",
+      "production",
+      "quality",
+    ];
+    const everySubset: string[] = [];
+    for (let mask = 0; mask < 1 << optional.length; mask += 1) {
+      const chosen = optional.filter((_, position) => mask & (1 << position));
+      everySubset.push(
+        MODULE_IDS.filter(
+          (id) => id === "inventory" || chosen.includes(id),
+        ).join(),
+      );
+    }
+    const valid = validCombinations();
+    expect(valid).toHaveLength(32);
+    expect(valid.map((modules) => modules.join()).sort()).toEqual(
+      everySubset.sort(),
+    );
+  });
+
+  it("among the four modules of MOD-B, only the two combinations of Calidad without Producción are new", () => {
+    const before = [
       "inventory",
       "inventory + production",
       "inventory + purchasing",
       "inventory + production + quality",
       "inventory + purchasing + production",
       "inventory + purchasing + production + quality",
-    ]);
+    ];
+    const ofTheFour = validCombinations()
+      .filter(
+        (modules) =>
+          !modules.includes("warehouse") && !modules.includes("analytics"),
+      )
+      .map(labelOf);
+    expect(ofTheFour.filter((label) => !before.includes(label)).sort()).toEqual(
+      ["inventory + purchasing + quality", "inventory + quality"],
+    );
+    expect(before.every((label) => ofTheFour.includes(label))).toBe(true);
   });
 });
 

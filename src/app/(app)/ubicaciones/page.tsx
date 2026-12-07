@@ -160,7 +160,7 @@ export default async function UbicacionesPage({
   // WMS-58: the custom fields of locations and their values, in two queries.
   const custom =
     tree &&
-    (access.allows("inventory.location.create") ||
+    (access.allows("warehouse.location.create") ||
       access.allows("inventory.location.update"))
       ? await getLocationCustomValues(
           actor,
@@ -181,7 +181,7 @@ export default async function UbicacionesPage({
   }
 
   // Actions appear only for who may use them and while the plan allows it.
-  const canCreate = access.allows("inventory.location.create");
+  const canCreate = access.allows("warehouse.location.create");
   const canUpdate = access.allows("inventory.location.update");
   const canArchive = access.allows("inventory.location.archive");
   const active = tree.locations.filter((location) => !location.archived);

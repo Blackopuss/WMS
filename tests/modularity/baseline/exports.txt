@@ -1,3 +1,4 @@
+analytics	analyticsModule
 inventory	ABC_BASIS
 inventory	ABC_CUTS
 inventory	ABC_PERIOD
@@ -544,6 +545,7 @@ inventory	validateImportRows
 inventory	validateOutboundRows
 inventory	waitingOrderOf
 inventory	waitsForCatalog
+inventory	warehouseOpenWork
 inventory	waveOfOrder
 inventory	wavesEnabled
 inventory	windowOf
@@ -865,3 +867,4 @@ registry	processDocuments
 registry	producedOrigin
 registry	searchSources
 registry	webhookEventTypes
+warehouse	warehouseModule

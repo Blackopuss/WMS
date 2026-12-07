@@ -11,11 +11,11 @@ import { defineModule } from "@/platform/billing";
 export const productionModule = defineModule({
   id: "production",
   name: "Producción",
-  version: "1.0.0",
+  version: "1.1.0",
   availability: "available",
   required: false,
   dependsOn: ["inventory"],
-  integratesWith: ["quality"],
+  integratesWith: ["quality", "warehouse"],
   uses: ["catalog"],
   permissions: PERMISSIONS.filter((permission) =>
     permission.startsWith("production."),

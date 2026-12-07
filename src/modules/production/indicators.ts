@@ -15,7 +15,10 @@ import {
   type KpiPeriod,
 } from "@/modules/inventory";
 import { can, loadScope, loadSubject } from "@/platform/authorization";
-import { assertModulePermission } from "@/platform/billing";
+import {
+  assertModulePermission,
+  assertModuleReadable,
+} from "@/platform/billing";
 import {
   activeFacilityOf,
   facilityInScope,
@@ -266,8 +269,9 @@ export async function getProductionIndicators(
   await assertModulePermission(
     actor.organizationId,
     actor.userId,
-    "production.kpi.read",
+    "analytics.production.read",
   );
+  await assertModuleReadable(actor.organizationId, "production");
   const client = forOrganization(actor.organizationId);
   const [timeZone, active, scope, scoped, subject, allFacilities] =
     await Promise.all([

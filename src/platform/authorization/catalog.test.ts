@@ -70,7 +70,7 @@ describe("catalog = approved matrix", () => {
   it("uses stable module.resource.action identifiers", () => {
     for (const permission of PERMISSIONS) {
       expect(permission).toMatch(
-        /^(platform|inventory|purchasing|production|quality)\.[a-z_]+\.[a-z_]+$/,
+        /^(platform|inventory|warehouse|analytics|purchasing|production|quality)\.[a-z_]+\.[a-z_]+$/,
       );
     }
   });
@@ -265,7 +265,7 @@ describe("production and quality roles (WMS-59, ADR 0062)", () => {
       for (const p of of(role)) {
         expect(p, role).not.toMatch(/\.cost\./);
         expect(p, role).toMatch(
-          /^(platform\.(organization|module)\.read|platform\.process\.(work|assign)|inventory\.[a-z_]+\.read|inventory\.(task\.execute|incident\.create)|production\.|quality\.)/,
+          /^(platform\.(organization|module)\.read|platform\.process\.(work|assign)|inventory\.[a-z_]+\.read|inventory\.(task\.execute|incident\.create)|analytics\.(production|quality)\.read|production\.|quality\.)/,
         );
       }
       expect(of(role).has("inventory.adjustment.create")).toBe(false);

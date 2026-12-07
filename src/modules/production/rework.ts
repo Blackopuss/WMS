@@ -20,6 +20,7 @@ import {
   locationPath,
   locationScopeWhere,
   locationsOutOfScope,
+  productionAreaWhenNone,
 } from "@/platform/locations";
 import { setProcessPlace, startProcess } from "@/platform/processes";
 import { forOrganization, type TenantDb } from "@/server";
@@ -591,13 +592,20 @@ export async function createReworkOrder(
     userId,
     "production.order.create",
   );
-  const read = await readInput(actor, input);
-  if (!read.ok) return read.result;
-  const data = read.header;
   const facility = await activeFacilityOf(
     forOrganization(organizationId),
     userId,
   );
+  const systemArea =
+    String(input.areaLocationId ?? "").trim() === ""
+      ? await productionAreaWhenNone(organizationId, facility.id)
+      : null;
+  const read = await readInput(
+    actor,
+    systemArea ? { ...input, areaLocationId: systemArea } : input,
+  );
+  if (!read.ok) return read.result;
+  const data = read.header;
   return inOrder(organizationId, async (tx) => {
     await shareFacility(tx, facility.id);
     const area = await areaOf(tx, userId, facility.id, data.areaLocationId);

@@ -111,7 +111,7 @@ export default async function IndicadoresDeCalidadPage({
       Verificaciones
     </Link>
   );
-  if (!access.can("quality.kpi.read")) {
+  if (!access.can("analytics.quality.read")) {
     return (
       <PageContainer>
         {back}
@@ -140,7 +140,7 @@ export default async function IndicadoresDeCalidadPage({
     producedOrigin,
   );
   const seesProduction =
-    access.can("production.kpi.read") &&
+    access.can("analytics.production.read") &&
     access.moduleState("production") !== "none";
   const head = kpi.headline;
   const notices: string[] = [];

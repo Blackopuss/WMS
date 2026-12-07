@@ -198,7 +198,7 @@ export async function getCountAccuracy(
   await assertModulePermission(
     actor.organizationId,
     actor.userId,
-    "inventory.count_accuracy.read",
+    "analytics.count_accuracy.read",
   );
   const period: AccuracyPeriod = options.period === "month" ? "month" : "week";
   const programId =

@@ -373,7 +373,7 @@ const CUSTOMER_RETURNS = searchByNumber({
 const FACILITY_TRANSFERS = searchByNumber({
   kind: "inventory.facility_transfer",
   label: "Traslados entre almacenes",
-  permission: "inventory.facility_transfer.read",
+  permission: "warehouse.facility_transfer.read",
   prefix: "TR",
   hint: "Número del traslado, como TR-0004.",
   find: (actor, where, take) =>

@@ -9,7 +9,7 @@ import { defineModule } from "@/platform/billing";
 export const inventoryModule = defineModule({
   id: "inventory",
   name: "Inventario",
-  version: "1.0.0",
+  version: "1.1.0",
   availability: "available",
   required: true,
   dependsOn: [],

@@ -423,7 +423,7 @@ describe("support never reads the company's directory (WMS-105.1)", () => {
       "platform.audit.read",
       "platform.terminal.read",
       "platform.billing.read",
-      "inventory.worker_performance.read",
+      "analytics.performance.read",
     ] as const) {
       expect({
         permission,

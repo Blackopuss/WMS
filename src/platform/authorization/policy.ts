@@ -239,7 +239,7 @@ export const TERMINAL_PLATFORM_KEEP: readonly Permission[] = [
  */
 export const TERMINAL_EXPORT_KEEP: readonly Permission[] = [
   "inventory.shipment.export",
-  "inventory.facility_transfer.export",
+  "warehouse.facility_transfer.export",
 ];
 
 export const TERMINAL_COST_PERMISSIONS: readonly Permission[] = [
@@ -256,9 +256,9 @@ export const TERMINAL_DESK_ONLY: readonly Permission[] = [
   "production.recipe.manage",
   "quality.plan.manage",
   // WMS-32 (ADR 0082): how each person worked is not for a shared device.
-  "inventory.worker_performance.read",
+  "analytics.performance.read",
   // WMS-85 (ADR 0088): bringing a warehouse back takes a place of the plan.
-  "inventory.facility.reactivate",
+  "warehouse.facility.reactivate",
 ];
 
 /** True when a PIN session keeps this permission of its roles. */
@@ -299,7 +299,7 @@ export const SUPPORT_NEVER: ReadonlySet<Permission> = new Set<Permission>([
   "platform.audit.read",
   "platform.terminal.read",
   "platform.billing.read",
-  "inventory.worker_performance.read",
+  "analytics.performance.read",
   "inventory.summary.read",
   "platform.automation.read",
   "platform.support_ticket.read",

@@ -15,6 +15,7 @@ import {
   getProductRecipe,
   getRecipeVersion,
   listProductionAreas,
+  SYSTEM_PRODUCTION_AREA,
   type RecipeVersionView,
 } from "@/modules/production";
 import { getModuleAccess } from "@/platform/billing";
@@ -88,10 +89,19 @@ export default async function RecetaPage({
       : null;
   const unit = getUnit(product.unitCode).plural;
   // WMS-28: the area its orders propose, among those the person reaches.
-  const areas =
+  const reached =
     recipe.recipeId && access.can("production.order.read")
       ? await listProductionAreas(actor)
       : [];
+  const areas =
+    manage && recipe.recipeId && reached.length === 0
+      ? [
+          {
+            id: SYSTEM_PRODUCTION_AREA,
+            path: "Producción (se agrega al almacén al guardar)",
+          },
+        ]
+      : reached;
   const areaPath =
     areas.find((area) => area.id === recipe.areaLocationId)?.path ?? null;
 

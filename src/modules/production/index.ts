@@ -107,7 +107,7 @@ export {
   type ReworkSource,
   type ReworkSourcePage,
 } from "./rework";
-export { setRecipeArea } from "./recipe-area";
+export { SYSTEM_PRODUCTION_AREA, setRecipeArea } from "./recipe-area";
 // WMS-28B (ADR 0075): production requests from the floor.
 export {
   PRODUCTION_REQUEST_STATUSES,

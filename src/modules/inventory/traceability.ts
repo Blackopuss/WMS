@@ -124,7 +124,7 @@ async function mayRead(
     | "inventory.stock.read"
     | "inventory.shipment.read"
     | "inventory.customer_return.read"
-    | "inventory.facility_transfer.read",
+    | "warehouse.facility_transfer.read",
 ): Promise<boolean> {
   try {
     await assertModulePermission(
@@ -357,7 +357,7 @@ export async function findTraceMatches(
   const transferNumber = parseFacilityTransferNumber(text);
   if (
     transferNumber &&
-    (await mayRead(actor, "inventory.facility_transfer.read"))
+    (await mayRead(actor, "warehouse.facility_transfer.read"))
   ) {
     const transfer = await client.facilityTransfer.findFirst({
       where: { number: transferNumber },

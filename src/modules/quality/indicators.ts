@@ -16,7 +16,10 @@ import {
   type ProducedOrigin,
 } from "@/modules/inventory";
 import { loadScope } from "@/platform/authorization";
-import { assertModulePermission } from "@/platform/billing";
+import {
+  assertModulePermission,
+  assertModuleReadable,
+} from "@/platform/billing";
 import {
   activeFacilityOf,
   facilityInScope,
@@ -214,8 +217,9 @@ export async function getQualityIndicators(
   await assertModulePermission(
     actor.organizationId,
     actor.userId,
-    "quality.kpi.read",
+    "analytics.quality.read",
   );
+  await assertModuleReadable(actor.organizationId, "quality");
   const client = forOrganization(actor.organizationId);
   const [timeZone, active, scope, scoped, allFacilities] = await Promise.all([
     companyTimeZone(client),

@@ -61,7 +61,7 @@ archivados que alcanza completos y si tienen existencias heredadas.
 
 ## Permisos
 
-`inventory.location.read|create|update|archive` e `inventory.facility.reactivate`
+`inventory.location.read|create|update|archive` e `warehouse.facility.reactivate`
 (titular y Administración; no en una terminal con PIN) (son del módulo Inventario) y
 `platform.organization.update` para elegir la ubicación de preparación.
 

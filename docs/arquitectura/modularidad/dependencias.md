@@ -87,34 +87,42 @@ MÓDULOS
 El dibujo de arriba y las tablas 2.1 y 2.2 son el **objetivo**. Lo que ya
 está hecho y lo que falta se separa en 2.0.
 
-### 2.0 Qué está implementado y qué sigue siendo objetivo (al cierre de MOD-B)
+### 2.0 Qué está implementado y qué sigue siendo objetivo (al cierre de MOD-C1)
 
-**a) Implementado en MOD-B (aprobada el 2026-12-05).** El mecanismo
+**a) Implementado.** MOD-B (aprobada el 2026-12-05) puso el mecanismo
 completo: `dependsOn`, `integratesWith` y `conflictsWith` en el contrato,
 validados por el registro; estado efectivo; rechazo de incompatibles al
-activar y al asignar plan. Y estas relaciones en los contratos reales de
-los cuatro módulos que existen, fijadas por
+activar y al asignar plan. MOD-C1 (ADR 0110) cambió los contratos reales a
+los seis módulos del objetivo. Las relaciones de hoy, fijadas por
 `tests/modularity/contracts.int.test.ts`:
 
-| Módulo | `dependsOn` hoy | `integratesWith` hoy |
+| Módulo | `dependsOn` | `integratesWith` |
 | --- | --- | --- |
 | Inventario | — | Producción |
-| Compras | Inventario | Calidad |
-| Producción | Inventario | Calidad |
-| Calidad | **Producción** (E-52; por él, también Inventario) | Compras |
+| Almacén avanzado | Inventario | Compras, Producción, Calidad |
+| Analítica | Inventario | — |
+| Compras | Inventario | Calidad, Almacén avanzado |
+| Producción | Inventario | Calidad, Almacén avanzado |
+| Calidad | Inventario | Producción, Compras, Almacén avanzado |
 
-**b) Objetivo de MOD-C1, sin implementar.**
+Analítica declara además `whenLapsed: "closed"`: con su derecho vencido
+no se leen ni se exportan sus indicadores (D-6). Con los seis contratos el
+registro da 32 combinaciones válidas (`combinations.int.test.ts`); de las
+cuatro de MOD-B, solo las dos de Calidad sin Producción son nuevas.
 
-| Qué | Hoy | Objetivo |
+**b) Lo que cambió en MOD-C1.**
+
+| Qué | Antes | Ahora |
 | --- | --- | --- |
-| Calidad | Depende de Producción | Depende solo de Inventario; integra Producción y Compras de forma opcional |
-| Almacén avanzado | No existe como módulo: sus funciones están dentro de Inventario | Módulo propio que depende de Inventario |
-| Analítica | No existe como módulo: cada módulo tiene su pantalla de indicadores | Módulo propio que depende de Inventario |
+| Calidad | Dependía de Producción (E-52) | Depende solo de Inventario; integra Producción, Compras y Almacén avanzado de forma opcional. Lo producido le llega por un puerto (ADR 0110, sección 4) |
+| Almacén avanzado | Funciones dentro de Inventario | Módulo propio con sus 9 permisos `warehouse.*`, sus 14 ajustes, dos rondas y dos avisos (las claves no cambiaron) y la segunda llave en sus puntos de creación |
+| Analítica | Una pantalla de indicadores por módulo | Módulo propio con sus 5 permisos `analytics.*`; las pantallas siguen en su sección |
 
-El grafo de seis módulos se probó en MOD-B con contratos de prueba, contra
-MySQL real. Esa prueba demuestra que el mecanismo lo soporta; **no
-sustituye el cambio de los contratos reales**. En MOD-C1 se verifican las
-combinaciones nuevas, las integraciones y las condiciones comerciales.
+Las pruebas de MOD-B que dependían de que Calidad necesitara Producción
+(un derecho que espera a una dependencia que no es la base) siguen
+corriendo con ese grafo declarado como grafo de prueba
+(`tests/setup/legacy-graph.ts`): el mecanismo se sigue probando aunque los
+contratos reales ya no tengan esa relación.
 
 **c) Integraciones opcionales: declaradas, funcionando o pendientes.**
 
@@ -122,9 +130,9 @@ combinaciones nuevas, las integraciones y las condiciones comerciales.
 | --- | --- | --- |
 | Inventario + Producción | Sí (MOD-B) | Funciona por un puerto (`MakeToOrder`). Quedan lecturas y una escritura directas (E-31, E-32, E-40) que se retiran en MOD-C2 |
 | Compras + Calidad | Sí, por los dos lados (MOD-B) | La función existe (verificar lo recibido) y Calidad opera sin Compras, pero lee una tabla de Compras directamente (E-45): falta el puerto, MOD-C2 |
-| Producción + Calidad | Solo del lado de Producción (MOD-B); del lado de Calidad sigue siendo dependencia hasta MOD-C1 | La función existe; lecturas directas E-43 y E-44, MOD-C2 |
-| Almacén avanzado + Compras, + Producción, + Calidad | No: el módulo no existe | Las funciones existen dentro de Inventario, detrás de ajustes. Se separan en MOD-C1 |
-| Analítica + cada módulo | No: el módulo no existe | No implementada. MOD-C1 y MOD-C2 |
+| Producción + Calidad | Sí, por los dos lados (MOD-C1) | Funciona por el puerto `ProducedOrigin` (interfaz en Inventario, implementación en Producción, entregada por el registro). Calidad ya no importa Producción ni lee sus tablas |
+| Almacén avanzado + Compras, + Producción, + Calidad | Sí, por los dos lados (MOD-C1) | Los ganchos siguen dentro de Inventario, detrás de ajustes que se leen apagados sin el módulo (ajuste efectivo). Su código pasa a `src/modules/warehouse` en MOD-C2 |
+| Analítica + cada módulo | No: Analítica no declara integraciones | Los indicadores leen las tablas operativas de cada módulo desde su propio módulo. MOD-C2 |
 
 ### 2.1 Dependencias obligatorias (objetivo)
 

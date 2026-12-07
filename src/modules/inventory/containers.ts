@@ -3,7 +3,11 @@ import "server-only";
 import { z } from "zod";
 
 import { dec, newId, type Decimal } from "@/lib";
-import { assertModulePermission } from "@/platform/billing";
+import {
+  assertModuleInUse,
+  assertModuleInUseWithin,
+  assertModulePermission,
+} from "@/platform/billing";
 import { parseQuantity } from "@/platform/catalog";
 import {
   LOCATION_PARENTS,
@@ -55,6 +59,7 @@ import { CONTAINERS_MODE } from "./settings";
 import { lotColumns } from "./stock-status";
 import { OPEN_TASK_STATUSES, formatTaskNumber } from "./task-states";
 import { lineCost, openCostBook } from "./valuation";
+import { WAREHOUSE_MODULE } from "./warehouse-module";
 
 /**
  * Pallets, boxes and other containers with their own label (WMS-53, ADR
@@ -443,6 +448,7 @@ export async function packStock(
     userId,
     "inventory.transfer.create",
   );
+  await assertModuleInUse(organizationId, WAREHOUSE_MODULE);
   const parsed = packSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -576,6 +582,7 @@ export async function packStock(
           if (task) return stop("not_allowed", BUSY(row, task.number));
           box = row;
         }
+        await assertModuleInUseWithin(tx, organizationId, WAREHOUSE_MODULE);
 
         const product = productId
           ? await tx.product.findFirst({

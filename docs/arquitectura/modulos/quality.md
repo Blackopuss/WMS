@@ -43,12 +43,12 @@ verificación deciden con qué permiso entran según el estado de Calidad
 | `decisionTotals`, `needsPhoto`, `outcomesFor`, `causesFor`, `INSPECTION_TRANSITIONS` | Reglas puras (`inspection-rules.ts`, `inspection-states.ts`) |
 | `qualityOpenWork` | Trabajo a medias al quitar el módulo (borradores sin publicar y verificaciones abiertas), para la consola |
 | `QUALITY_SETTINGS`, `SAMPLING_DEFAULT`, `EVIDENCE_PHOTO` | Ajustes de operación |
-| `getQualityIndicators` | Indicadores de calidad (WMS-33, ADR 0106; `quality.kpi.read`): verificaciones decididas en un periodo del calendario de la empresa, en un almacén y en las ubicaciones del alcance; aprobadas a la primera por origen y producto, defectos, tiempos de verificación, abiertas, y el periodo anterior. Solo lectura, número fijo de consultas |
+| `getQualityIndicators` | Indicadores de calidad (WMS-33, ADR 0106; `analytics.quality.read`): verificaciones decididas en un periodo del calendario de la empresa, en un almacén y en las ubicaciones del alcance; aprobadas a la primera por origen y producto, defectos, tiempos de verificación, abiertas, y el periodo anterior. Solo lectura, número fijo de consultas |
 
 ## Permisos
 
 `quality.inspection.read|create|decide`, `quality.lot.release`,
-`quality.plan.read|manage`, `quality.kpi.read` (WMS-33). Quién recibe cada uno: `docs/MATRIZ_ROLES_PERMISOS.md`
+`quality.plan.read|manage`, `analytics.quality.read` (WMS-33). Quién recibe cada uno: `docs/MATRIZ_ROLES_PERMISOS.md`
 (sección «Calidad») y ADR 0062. Los planes y defectos los leen el Inspector,
 Gerencia, Consulta, titular y Administración; los cambian titular y
 Administración.

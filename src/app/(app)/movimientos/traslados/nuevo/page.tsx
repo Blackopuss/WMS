@@ -34,7 +34,7 @@ export default async function NuevoTrasladoPage() {
       Traslados entre almacenes
     </Link>
   );
-  if (!access.can("inventory.facility_transfer.create")) {
+  if (!access.can("warehouse.facility_transfer.create")) {
     return (
       <PageContainer>
         {back}

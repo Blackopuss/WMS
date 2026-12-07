@@ -73,7 +73,7 @@ export default async function IndicadoresPage({
       Inventario
     </Link>
   );
-  if (!access.can("inventory.kpi.read")) {
+  if (!access.can("analytics.inventory.read")) {
     return (
       <PageContainer>
         {back}

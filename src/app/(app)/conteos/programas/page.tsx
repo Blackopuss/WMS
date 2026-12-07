@@ -33,7 +33,7 @@ const back = (
  */
 export default async function ProgramasPage() {
   const access = await getModuleAccess();
-  if (!access.can("inventory.count_program.read")) {
+  if (!access.can("warehouse.count_program.read")) {
     return (
       <PageContainer>
         {back}
@@ -56,7 +56,7 @@ export default async function ProgramasPage() {
   });
   const canManage =
     moduleState === "active" &&
-    access.allows("inventory.count_program.manage") &&
+    access.allows("warehouse.count_program.manage") &&
     access.can("inventory.location.read");
   const perDay = (n: number) =>
     n === 1 ? "1 ubicación por día" : `${n} ubicaciones por día`;

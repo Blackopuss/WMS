@@ -105,7 +105,7 @@ export default async function MovimientosPage({
   ]);
   // WMS-19: transfers exist only with more than one warehouse.
   const transfers =
-    access.can("inventory.facility_transfer.read") &&
+    access.can("warehouse.facility_transfer.read") &&
     (await hasSeveralFacilities(actor));
   const justRegistered = registered[0];
   const movements = history.items;

@@ -49,6 +49,7 @@ import { getDefaultLocation } from "@/platform/locations";
 import { db } from "@/server";
 
 import { installedContracts } from "../setup/installed-modules";
+import { legacyGraph, underLegacyGraph } from "../setup/legacy-graph";
 import {
   companyWith,
   memberWith,
@@ -163,7 +164,77 @@ describe("the setup of the tests declares the same modules as the application", 
   });
 });
 
-describe("Producción ends and Calidad, which depends on it, has no end date", () => {
+describe("Producción ends and Calidad, which depends only on Inventario since MOD-C1, keeps operating", () => {
+  it("Calidad stays active, writes, decides and runs its rounds while Producción reads only", async () => {
+    const actor = await companyWith(["inventory", "production", "quality"]);
+    const inspector = await memberWith(actor.organizationId, [
+      "quality_inspector",
+    ]);
+    await endsTomorrow(actor.organizationId, "production");
+    await afterTheEnd(async () => {
+      const entitlements = await getEntitlements(actor.organizationId);
+      expect(await statesOf(actor.organizationId)).toMatchObject({
+        inventory: "active",
+        production: "read_only",
+        quality: "active",
+      });
+      expect(entitlements.waitingFor("quality")).toEqual([]);
+      done(await createDefect(actor, { name: "Golpe" }));
+      const subject = await loadSubject(
+        inspector.organizationId,
+        inspector.userId,
+      );
+      expect(can(subject, "quality.inspection.decide")).toBe(true);
+      await expect(
+        assertModulePermission(
+          inspector.organizationId,
+          inspector.userId,
+          "quality.inspection.decide",
+        ),
+      ).resolves.toBeUndefined();
+      const later = new Date(inThreeDays());
+      expect(await organizationsWithModule("quality", later)).toContain(
+        actor.organizationId,
+      );
+      expect(await organizationsWithModule("production", later)).not.toContain(
+        actor.organizationId,
+      );
+      const staff = await staffUser();
+      const company = await getCompanyPlan(staff, actor.organizationId);
+      expect([...company!.modules].sort()).toEqual(["inventory", "quality"]);
+      const asItIs = await provisionCompany(
+        moduleRegistry,
+        staff,
+        actor.organizationId,
+        {
+          productLimit: 400,
+          users: 40,
+          facilities: 5,
+          modules: company!.modules,
+          validUntil: null,
+          reason: "Calidad sin Producción",
+        },
+      );
+      expect(asItIs).toMatchObject({ ok: true });
+    });
+    expect((await listDefects(actor)).inUse).toHaveLength(1);
+  }, 120_000);
+
+  it("a right of Calidad operates in a company that never contracted Producción", async () => {
+    const actor = await companyWith(["inventory"]);
+    await grant(actor.organizationId, "quality");
+    const entitlements = await getEntitlements(actor.organizationId);
+    expect(entitlements.moduleState("quality")).toBe("active");
+    expect(entitlements.waitingFor("quality")).toEqual([]);
+    done(await createDefect(actor, { name: "Rayón" }));
+    expect(await organizationsWithModule("quality")).toContain(
+      actor.organizationId,
+    );
+  }, 120_000);
+});
+
+describe("a dependency that is not the base ends (test graph of MOD-B: Calidad depending on Producción)", () => {
+  underLegacyGraph();
   let actor: Actor;
   let inspector: Actor;
   let rowsBefore: Record<string, number>;
@@ -302,7 +373,7 @@ describe("Producción ends and Calidad, which depends on it, has no end date", (
         return moduleId === "quality" ? ["1 verificación abierta"] : [];
       };
       const asItIs = await provisionCompany(
-        moduleRegistry,
+        legacyGraph(),
         staff,
         actor.organizationId,
         { ...plan, modules: company!.modules },
@@ -313,7 +384,7 @@ describe("Producción ends and Calidad, which depends on it, has no end date", (
         fieldErrors: { modules: "Calidad necesita Producción." },
       });
       const without = await provisionCompany(
-        moduleRegistry,
+        legacyGraph(),
         staff,
         actor.organizationId,
         { ...plan, modules: ["inventory"] },
@@ -406,6 +477,8 @@ describe("the base ends and everything that depends on it follows, directly or n
       const entitlements = await getEntitlements(actor.organizationId);
       expect(await statesOf(actor.organizationId)).toEqual({
         inventory: "read_only",
+        warehouse: "none",
+        analytics: "none",
         purchasing: "read_only",
         production: "read_only",
         quality: "read_only",
@@ -446,6 +519,8 @@ describe("the base ends and everything that depends on it follows, directly or n
     await afterTheEnd(async () => {
       expect(await statesOf(actor.organizationId)).toEqual({
         inventory: "active",
+        warehouse: "none",
+        analytics: "none",
         purchasing: "active",
         production: "active",
         quality: "active",
@@ -459,6 +534,10 @@ describe("the base ends and everything that depends on it follows, directly or n
     });
     await expectBalanced(actor.organizationId);
   }, 180_000);
+});
+
+describe("a right whose dependency was never contracted (test graph of MOD-B)", () => {
+  underLegacyGraph();
 
   it("a right whose dependency was never contracted does not operate", async () => {
     const actor = await companyWith(["inventory"]);
@@ -475,7 +554,9 @@ describe("the base ends and everything that depends on it follows, directly or n
   }, 120_000);
 });
 
-describe("two companies with different validity at the same time", () => {
+describe("two companies with different validity at the same time (test graph of MOD-B)", () => {
+  underLegacyGraph();
+
   it("the dependency that ended in one company changes nothing in the other, also for a person who works in both", async () => {
     const [ending, steady] = await Promise.all([
       companyWith(["inventory", "production", "quality"]),
@@ -572,22 +653,11 @@ const targetRegistry = () =>
       "purchasing",
       "production",
       "quality",
-      "analytics",
     ]),
-    planned("analytics", "Analítica", [
-      "warehouse",
-      "purchasing",
-      "production",
-      "quality",
-    ]),
-    planned("purchasing", "Compras", ["warehouse", "quality", "analytics"]),
-    planned("production", "Producción", ["warehouse", "quality", "analytics"]),
-    planned("quality", "Calidad", [
-      "production",
-      "purchasing",
-      "warehouse",
-      "analytics",
-    ]),
+    planned("analytics", "Analítica", []),
+    planned("purchasing", "Compras", ["warehouse", "quality"]),
+    planned("production", "Producción", ["warehouse", "quality"]),
+    planned("quality", "Calidad", ["production", "purchasing", "warehouse"]),
   ]);
 
 describe("the approved graph of six modules, declared with contracts of the test", () => {
@@ -614,9 +684,27 @@ describe("the approved graph of six modules, declared with contracts of the test
         .integrationsOf("quality")
         .map((each) => each.id)
         .sort(),
-    ).toEqual(["analytics", "production", "purchasing", "warehouse"]);
+    ).toEqual(["production", "purchasing", "warehouse"]);
     for (const contract of target.all) {
       expect(target.conflictsOf(contract.id), contract.id).toEqual([]);
+    }
+  });
+
+  it("is the graph the application declares since MOD-C1", () => {
+    const target = targetRegistry();
+    const ids = (list: readonly { id: string }[]) =>
+      list.map((each) => each.id).sort();
+    expect(ids(moduleRegistry.all)).toEqual(ids(target.all));
+    for (const contract of target.all) {
+      expect(
+        ids(moduleRegistry.dependenciesOf(contract.id)),
+        contract.id,
+      ).toEqual(ids(target.dependenciesOf(contract.id)));
+      expect(
+        ids(moduleRegistry.integrationsOf(contract.id)),
+        contract.id,
+      ).toEqual(ids(target.integrationsOf(contract.id)));
+      expect(moduleRegistry.conflictsOf(contract.id), contract.id).toEqual([]);
     }
   });
 
@@ -667,15 +755,19 @@ describe("the approved graph of six modules, declared with contracts of the test
       invalidateEntitlements();
     }
     const entitlements = await getEntitlements(actor.organizationId);
-    expect(entitlements.waitingFor("quality")).toEqual(
-      expect.arrayContaining(["production"]),
-    );
+    expect(entitlements.waitingFor("quality")).toEqual(["inventory"]);
   }, 120_000);
 });
 
 describe("incompatible modules", () => {
   const withConflict = () => {
-    const [inventory, purchasing, production] = installedContracts;
+    const byId = (id: string) =>
+      installedContracts.find((contract) => contract.id === id)!;
+    const [inventory, purchasing, production] = [
+      byId("inventory"),
+      byId("purchasing"),
+      byId("production"),
+    ];
     return createModuleRegistry([
       inventory,
       defineModule({

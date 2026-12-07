@@ -114,7 +114,7 @@ export function setupAbilities(
 ): SetupAbilities {
   return {
     reviewFacilities: allows("inventory.location.update"),
-    createLocation: allows("inventory.location.create"),
+    createLocation: allows("warehouse.location.create"),
     changeLevels: allows("inventory.location.update"),
     invite: allows("platform.team.invite") && allows("platform.team.read"),
     chooseSettings: allows("platform.organization.update"),

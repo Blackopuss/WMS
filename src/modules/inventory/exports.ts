@@ -71,7 +71,7 @@ export const EXPORT_KINDS = {
     label: "Indicadores de almacén",
     file: "indicadores",
     sheet: "Resumen",
-    reads: "inventory.kpi.read",
+    reads: "analytics.inventory.read",
   },
 } as const satisfies Record<
   string,

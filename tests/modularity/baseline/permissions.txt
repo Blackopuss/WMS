@@ -1,3 +1,8 @@
+analytics.count_accuracy.read
+analytics.inventory.read
+analytics.performance.read
+analytics.production.read
+analytics.quality.read
 inventory.adjustment.create
 inventory.cost.read
 inventory.cost.record
@@ -5,9 +10,6 @@ inventory.count.apply
 inventory.count.create
 inventory.count.read
 inventory.count.update
-inventory.count_accuracy.read
-inventory.count_program.manage
-inventory.count_program.read
 inventory.customer_return.create
 inventory.customer_return.read
 inventory.damage.report
@@ -18,13 +20,8 @@ inventory.equipment.manage
 inventory.equipment.read
 inventory.exit.create
 inventory.export.create
-inventory.facility.reactivate
-inventory.facility_transfer.create
-inventory.facility_transfer.export
-inventory.facility_transfer.read
 inventory.facility_transfer.receive
 inventory.facility_transfer.resolve
-inventory.facility_transfer.send
 inventory.import.cancel
 inventory.import.confirm
 inventory.import.create
@@ -32,9 +29,7 @@ inventory.import.read
 inventory.incident.create
 inventory.incident.manage
 inventory.incident.read
-inventory.kpi.read
 inventory.location.archive
-inventory.location.create
 inventory.location.read
 inventory.location.update
 inventory.minimum.read
@@ -59,7 +54,6 @@ inventory.shipment.create
 inventory.shipment.dispatch
 inventory.shipment.export
 inventory.shipment.read
-inventory.slotting.read
 inventory.status.change
 inventory.status.release
 inventory.stock.read
@@ -70,7 +64,6 @@ inventory.task.execute
 inventory.task.read
 inventory.transfer.create
 inventory.unit.read
-inventory.worker_performance.read
 platform.api.manage
 platform.audit.read
 platform.automation.read
@@ -103,7 +96,6 @@ platform.team.invite
 platform.team.read
 platform.terminal.manage
 platform.terminal.read
-production.kpi.read
 production.order.cancel
 production.order.close
 production.order.create
@@ -148,7 +140,15 @@ purchasing.supplier.update
 quality.inspection.create
 quality.inspection.decide
 quality.inspection.read
-quality.kpi.read
 quality.lot.release
 quality.plan.manage
 quality.plan.read
+warehouse.count_program.manage
+warehouse.count_program.read
+warehouse.facility.reactivate
+warehouse.facility_transfer.create
+warehouse.facility_transfer.export
+warehouse.facility_transfer.read
+warehouse.facility_transfer.send
+warehouse.location.create
+warehouse.slotting.read

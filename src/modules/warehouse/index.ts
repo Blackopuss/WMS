@@ -1,0 +1,1 @@
+export { warehouseModule } from "./contract";

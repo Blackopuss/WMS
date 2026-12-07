@@ -23,6 +23,8 @@ import {
   locationPath,
   locationScopeWhere,
   locationsOutOfScope,
+  PRODUCTION_AREA_NAME,
+  productionAreaWhenNone,
 } from "@/platform/locations";
 import { notify } from "@/platform/notifications";
 import { ProcessStagesPending } from "@/platform/processes";
@@ -292,7 +294,20 @@ async function requestable(
   /** Stops after finding one more than this (to say there are more). */
   limit = REQUESTABLE_MAX,
 ): Promise<Candidate[]> {
-  const areas = await areasInReach(client, userId, facilityId);
+  const reached = await areasInReach(client, userId, facilityId);
+  const areas =
+    reached.length > 0 ||
+    (await client.location.findFirst({
+      where: {
+        facilityId,
+        type: "PRODUCTION",
+        archivedAt: null,
+        isTransit: null,
+      },
+      select: { id: true },
+    }))
+      ? reached
+      : [{ id: "", name: PRODUCTION_AREA_NAME }];
   if (areas.length === 0) return [];
   const byId = new Map(areas.map((area) => [area.id, area]));
   const ids = [...byId.keys()];
@@ -457,6 +472,7 @@ export async function submitProductionRequest(
     forOrganization(organizationId),
     userId,
   );
+  await productionAreaWhenNone(organizationId, facility.id);
   return inRequest(organizationId, async (tx) => {
     // Locks: the company (shared) → the person's membership → the new row.
     // Company → membership is the order of a change of the team

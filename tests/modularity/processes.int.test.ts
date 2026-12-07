@@ -96,34 +96,55 @@ const change = async (organizationId: string, moduleId: string) => ({
 
 describe("rights seen from two server processes", () => {
   it("a dependency that ends by date stops the dependent in both processes at that moment, with no invalidation and with the cache warm", async () => {
-    const actor = await companyWith(["inventory", "production", "quality"]);
+    const actor = await companyWith([
+      "inventory",
+      "warehouse",
+      "production",
+      "quality",
+    ]);
     const other = await startProbe();
     expect(other.pid).not.toBe(process.pid);
-    const ends = new Date(Date.now() + 4_000);
+    const productionEnds = new Date(Date.now() + 4_000);
+    const inventoryEnds = new Date(Date.now() + 8_000);
     const set = await activateModule(moduleRegistry, {
       ...(await change(actor.organizationId, "production")),
-      validUntil: ends,
+      validUntil: productionEnds,
     });
     expect(set.ok).toBe(true);
+    const base = await activateModule(moduleRegistry, {
+      ...(await change(actor.organizationId, "inventory")),
+      validUntil: inventoryEnds,
+    });
+    expect(base.ok).toBe(true);
 
     const ask = { op: "state", organizationId: actor.organizationId };
-    expect(await other.ask({ ...ask, module: "quality" })).toMatchObject({
-      state: "active",
-    });
-    expect(await stateHere(actor.organizationId, "quality")).toBe("active");
+    for (const module of ["quality", "warehouse"]) {
+      expect(await other.ask({ ...ask, module })).toMatchObject({
+        state: "active",
+      });
+      expect(await stateHere(actor.organizationId, module)).toBe("active");
+    }
 
-    await wait(ends.getTime() - Date.now() + 300);
+    await wait(productionEnds.getTime() - Date.now() + 300);
 
     expect(await other.ask({ ...ask, module: "production" })).toMatchObject({
       state: "read_only",
     });
     expect(await other.ask({ ...ask, module: "quality" })).toMatchObject({
-      state: "read_only",
-    });
-    expect(await other.ask({ ...ask, module: "inventory" })).toMatchObject({
       state: "active",
     });
-    expect(await stateHere(actor.organizationId, "quality")).toBe("read_only");
+    expect(await stateHere(actor.organizationId, "quality")).toBe("active");
+
+    await wait(inventoryEnds.getTime() - Date.now() + 300);
+
+    for (const module of ["inventory", "warehouse", "quality"]) {
+      expect(await other.ask({ ...ask, module }), module).toMatchObject({
+        state: "read_only",
+      });
+      expect(await stateHere(actor.organizationId, module), module).toBe(
+        "read_only",
+      );
+    }
   }, 120_000);
 
   it("a change made by hand in one process reaches the other only when its cache expires (E-58): never later than ENTITLEMENT_CACHE_MS", async () => {

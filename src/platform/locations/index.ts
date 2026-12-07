@@ -66,6 +66,11 @@ export type { CapacityLimits, CapacityMeasure } from "./limits";
 export { getDefaultLocation } from "./locations";
 export { getLocationCustomValues } from "./custom-values";
 export { STAGING_NAME, ensureStagingLocation } from "./staging";
+export {
+  PRODUCTION_AREA_NAME,
+  ensureProductionArea,
+  productionAreaWhenNone,
+} from "./production-area";
 export { NOT_TRANSIT, TRANSIT_NAME, ensureTransitLocation } from "./transit";
 export {
   FACILITY_OUT_OF_SCOPE_MESSAGE,

@@ -5,7 +5,11 @@ import { z } from "zod";
 import { ForbiddenError, newId } from "@/lib";
 import { recordAuditEvent } from "@/platform/audit";
 import { isAllowed, loadScope } from "@/platform/authorization";
-import { assertModulePermission } from "@/platform/billing";
+import {
+  assertModuleInUse,
+  assertModuleInUseWithin,
+  assertModulePermission,
+} from "@/platform/billing";
 import { readLimit } from "@/platform/entitlements";
 import {
   LOCKING_TRANSACTION,
@@ -314,7 +318,7 @@ export async function createFacility(
   await assertModulePermission(
     organizationId,
     userId,
-    "inventory.location.create",
+    "warehouse.location.create",
   );
   return inFacilities(organizationId, async (tx) => {
     // Someone limited to certain warehouses does not open new ones (WMS-20).
@@ -334,6 +338,7 @@ export async function createFacility(
       );
     }
     await checkFreeCode(tx, data.code);
+    await assertModuleInUseWithin(tx, organizationId, "warehouse");
     const id = newId();
     await tx.facility.create({
       data: { id, organizationId, ...data },
@@ -644,7 +649,7 @@ export async function archiveFacility(
   });
 }
 
-const REACTIVATE = "inventory.facility.reactivate" as const;
+const REACTIVATE = "warehouse.facility.reactivate" as const;
 
 export type ArchivedFacility = FacilitySummary & {
   archivedAt: Date;
@@ -654,7 +659,7 @@ export type ArchivedFacility = FacilitySummary & {
 
 /**
  * Archived warehouses the person may bring back (WMS-85, ADR 0088): only
- * with `inventory.facility.reactivate` and only those whole in their scope,
+ * with `warehouse.facility.reactivate` and only those whole in their scope,
  * so whether one still has stock never tells anything outside it. Empty
  * for everyone else.
  */
@@ -765,6 +770,7 @@ export async function reactivateFacility(
         "Hay movimientos en curso en este almacén. Intenta de nuevo en un momento.",
       );
     }
+    await assertModuleInUseWithin(tx, organizationId, "warehouse");
     // The warehouse first: a location of an archived warehouse stays
     // archived (the base checks it).
     await tx.facility.update({
@@ -827,6 +833,21 @@ export async function switchFacility(
       reason: "not_allowed",
       formError: FACILITY_OUT_OF_SCOPE_MESSAGE,
     };
+  }
+  if (!facility.isDefault) {
+    const refused = await assertModuleInUse(
+      actor.organizationId,
+      "warehouse",
+    ).then(
+      () => null,
+      (error: unknown) => {
+        if (error instanceof ForbiddenError) return error.message;
+        throw error;
+      },
+    );
+    if (refused) {
+      return { ok: false, reason: "not_allowed", formError: refused };
+    }
   }
   await client.membership.updateMany({
     where: { userId: actor.userId },

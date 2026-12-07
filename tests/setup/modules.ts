@@ -1,8 +1,10 @@
 import { newId } from "@/lib";
+import * as analytics from "@/modules/analytics";
 import * as inventory from "@/modules/inventory";
 import * as production from "@/modules/production";
 import * as purchasing from "@/modules/purchasing";
 import * as quality from "@/modules/quality";
+import * as warehouse from "@/modules/warehouse";
 import { moduleRegistry } from "@/modules/registry";
 import type { Role } from "@/platform/authorization";
 import { provisionCompany } from "@/platform/billing";
@@ -12,7 +14,7 @@ import { db } from "@/server";
 export type Actor = { organizationId: string; userId: string };
 
 export const MODULE_EXPORTS: Readonly<Record<string, Record<string, unknown>>> =
-  { inventory, purchasing, production, quality };
+  { inventory, warehouse, analytics, purchasing, production, quality };
 
 export const MODULE_IDS: readonly string[] = moduleRegistry.all.map(
   (contract) => contract.id,

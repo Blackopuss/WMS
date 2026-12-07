@@ -1,5 +1,6 @@
 import "server-only";
 
+import { readModuleStates } from "@/platform/entitlements";
 import { newId } from "@/lib";
 import { recordAuditEvent, recordSecurityEvent } from "@/platform/audit";
 import { terminalUserOfRequest } from "@/platform/auth";
@@ -40,7 +41,8 @@ export type TeamActionReason =
   | "no_seats"
   | "invalid_scope"
   | "scope_exceeds"
-  | "target_outside_scope";
+  | "target_outside_scope"
+  | "zones_need_module";
 
 export type TeamActionResult =
   { ok: true } | { ok: false; reason: TeamActionReason; error: string };
@@ -56,6 +58,8 @@ const MESSAGES: Record<TeamActionReason, string> = {
     "Solo puedes dar acceso a los almacenes o zonas que tú tienes asignados.",
   target_outside_scope:
     "Solo puedes hacer cambios a personas que trabajan dentro de los almacenes o zonas que tú tienes asignados.",
+  zones_need_module:
+    "Limitar a zonas es parte de Almacén avanzado, que tu empresa no tiene activo. Puedes limitar a almacenes completos.",
 };
 
 export const fail = (reason: TeamActionReason) =>
@@ -366,6 +370,12 @@ export async function setMemberScope(
         },
       });
       if (scopeKey(previous) === scopeKey(rows)) return fail("unchanged");
+      if (
+        rows.some((row) => row.locationId !== null) &&
+        !(await readModuleStates(tx, organizationId)).modules.has("warehouse")
+      ) {
+        return fail("zones_need_module");
+      }
 
       await tx.membershipScope.deleteMany({
         where: { organizationId, membershipId: target.membershipId },

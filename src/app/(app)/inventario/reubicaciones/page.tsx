@@ -43,7 +43,7 @@ export default async function ReubicacionesPage() {
       Inventario
     </Link>
   );
-  if (!access.can("inventory.slotting.read")) {
+  if (!access.can("warehouse.slotting.read")) {
     return (
       <PageContainer>
         {back}

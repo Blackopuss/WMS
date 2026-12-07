@@ -748,8 +748,8 @@ describe("getWarehouseIndicators", () => {
         userId: stranger.userId,
       }),
     ).rejects.toBeInstanceOf(ForbiddenError);
-    expect(keptAtTerminal("inventory.kpi.read")).toBe(true);
-    expect(keptAtTerminal("inventory.worker_performance.read")).toBe(false);
+    expect(keptAtTerminal("analytics.inventory.read")).toBe(true);
+    expect(keptAtTerminal("analytics.performance.read")).toBe(false);
   }, 60_000);
 
   it("a period is days of the company's calendar, not of UTC", async () => {

@@ -145,17 +145,34 @@ export async function purchasingJourney(actor: Actor): Promise<void> {
 
 export async function productionJourney(
   actor: Actor,
-  options: { quality: boolean },
+  options: { quality: boolean; warehouse: boolean },
 ): Promise<void> {
   await setting(actor, "production.report.photo", "optional");
-  const area = await place(actor, "Línea", { type: "PRODUCTION" });
-  const shelf = await place(actor, "Rack");
+  const shelf = options.warehouse
+    ? await place(actor, "Rack")
+    : (await getDefaultLocation(actor))!.id;
   const crate = await product(actor, "Crate");
   const board = await product(actor, "Tabla");
   await recipe(actor, crate, [[board, "4"]]);
   await enter(actor, board, shelf, "100");
 
-  const orderId = await order(actor, crate, area, "5");
+  const orderId = await order(
+    actor,
+    crate,
+    options.warehouse
+      ? await place(actor, "Línea", { type: "PRODUCTION" })
+      : "",
+    "5",
+  );
+  const area = (await getProductionOrder(actor, orderId))!.areaLocationId;
+  if (!options.warehouse) {
+    expect(
+      await db.location.findMany({
+        where: { organizationId: actor.organizationId, type: "PRODUCTION" },
+        select: { id: true, name: true, parentId: true },
+      }),
+    ).toEqual([{ id: area, name: "Producción", parentId: null }]);
+  }
   done(await releaseProductionOrder(actor, orderId));
   const { reportId } = done(
     await reportProduction(actor, orderId, {
@@ -234,7 +251,10 @@ export async function journeysOf(
   if (modules.includes("inventory")) await inventoryJourney(actor);
   if (modules.includes("purchasing")) await purchasingJourney(actor);
   if (modules.includes("production")) {
-    await productionJourney(actor, { quality: modules.includes("quality") });
+    await productionJourney(actor, {
+      quality: modules.includes("quality"),
+      warehouse: modules.includes("warehouse"),
+    });
   }
   if (modules.includes("quality")) await qualityJourney(actor);
 }

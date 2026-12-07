@@ -2,17 +2,15 @@
 
 2026-12-05 · Rama `Reacomodo` · ADR 0109.
 
-**Estado: plan revisado por el fundador el 2026-12-05.** Aprobó D-1 a
-D-8, D-11 y D-12 (sección 13) y, al revisar el ADR 0110 ese mismo día,
-resolvió D-5b: los términos no cambian en MOD-C1. D-9 y D-10 esperan la
-salida de las consultas al servidor; D-13 (cancelar un traslado en
-borrador sin Almacén avanzado) salió de esa revisión y espera su
-decisión. El diseño de
+**Estado: implementación autorizada por el fundador (2026-12-07, rama
+`Reacomodo`).** Aprobó D-1 a D-8, D-11 y D-12 (sección 13) y, al revisar
+el ADR 0110 el 2026-12-05, resolvió D-5b: los términos no cambian en
+MOD-C1. Con la autorización de implementación aprobó D-13 y fijó las
+condiciones de la migración de derechos (D-10). El diseño de
 implementación está en el **ADR 0110** (`docs/adr/0110-implementacion-mod-c1.md`),
-que manda sobre este plan donde los dos difieran. **No se implementó nada
-de MOD-C1**: este documento no cambió código, esquema, derechos,
-suscripciones ni datos, y la implementación espera una autorización
-expresa posterior del fundador.
+que manda sobre este plan donde los dos difieran. La migración de derechos
+se escribe pero **no se ejecuta sobre datos de empresas** sin una
+autorización separada para esa ejecución.
 
 Cómo se hizo: se leyó el código vigente (commit `6e1bed8`) y se
 contrastó con la documentación de MOD-A. Donde el código y los
@@ -775,8 +773,9 @@ produjo, un área «Producción» que es una ubicación normal.
 Resueltas por el fundador el 2026-12-05: D-1, D-2, D-3, D-4, D-5 (solo el
 sitio), D-6, D-7, D-8, D-11 y D-12, cada una como su recomendación, con
 las precisiones de la columna «Resolución». D-5b quedó resuelta el mismo
-día, al revisar el ADR 0110. Pendientes: D-9, D-10 (ya con la salida de
-las consultas, 2026-12-06) y D-13.
+día, al revisar el ADR 0110. D-13 y las condiciones de D-10 quedaron
+fijadas con la autorización de implementación (2026-12-07). D-9 no tuvo
+respuesta explícita: se registra lo que dijo la consulta.
 
 | # | Resolución (2026-12-05) |
 | --- | --- |
@@ -789,11 +788,11 @@ las consultas, 2026-12-06) y D-13.
 | D-6 | Aprobada: Analítica vencida deja de verse (pantallas, consultas y exportaciones); sin borrar datos; vuelve al renovar |
 | D-7 | Aprobada: sección «Calidad» en el menú, condicionada a su módulo y su permiso |
 | D-8 | Aprobada: posponer; sin cambios de esquema ni de `CHECK` |
-| D-9 | **Pendiente de respuesta.** Consultas corridas el 2026-12-06: ninguna empresa tiene Calidad vigente con Producción no vigente (la única empresa los tiene hasta la misma fecha). Propuesta: cerrarla como «no aplica» |
-| D-10 | **Pendiente de respuesta.** La única empresa no usa nada avanzado; con la regla recibiría Almacén avanzado y Analítica hasta el 2026-12-11, sin suscripción, como su Inventario. La migración copia la vigencia de Inventario del día del despliegue, no la de hoy. Propuesta: confirmar la regla |
+| D-9 | **Sin respuesta explícita.** Las consultas del 2026-12-06 no encontraron empresas con Calidad vigente y Producción no vigente (la única empresa los tiene hasta la misma fecha). El fundador aclaró el 2026-12-07 que esa empresa de AWS es de prueba y que no se infiera uso de ella. Con los datos de la consulta, no hay empresas afectadas |
+| D-10 | **Condiciones fijadas el 2026-12-07** con la autorización: migración que solo inserta, idempotente, que copia la vigencia y la suscripción de Inventario, sin actualizar ni borrar, sin cambiar planes ni precios y que no se aplica sola a las empresas futuras. **Ejecutarla sobre datos persistentes requiere otra autorización**: antes se presentan el SQL exacto, las empresas afectadas y el resultado esperado |
 | D-11 | Aprobada: precios fuera de MOD-C1 |
 | D-12 | Aprobada: conservar `inventory.dashboard.read`; O-9 como observación independiente |
-| D-13 | **Pendiente** (salió al revisar el ADR 0110). Con D-3, cancelar un traslado en borrador pide `warehouse.facility_transfer.create`; sin Almacén avanzado no se puede cancelar, y `archiveFacility` rechaza los dos almacenes del traslado. Recomendación: comprobar la cancelación con `inventory.facility_transfer.resolve`, que se queda en Inventario y tienen exactamente los mismos roles (ADR 0110, sección 13) |
+| D-13 | **Aprobada el 2026-12-07** (alternativa A). Sin Almacén avanzado, cancelar un traslado en borrador se comprueba con `inventory.facility_transfer.resolve`: los mismos roles, solo esa operación sobre ese traslado, con su rastro, sin movimientos ni borrados y sin operaciones nuevas |
 
 Tabla original, como se presentó:
 

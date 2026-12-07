@@ -2,10 +2,16 @@ import "server-only";
 
 import { recordAuditEvent } from "@/platform/audit";
 import { assertModulePermission } from "@/platform/billing";
-import { locationsOutOfScope } from "@/platform/locations";
+import {
+  activeFacilityOf,
+  locationsOutOfScope,
+  productionAreaWhenNone,
+} from "@/platform/locations";
 import { LOCKING_TRANSACTION, forOrganization, lockRows } from "@/server";
 
 import type { ProductionActor } from "./recipes";
+
+export const SYSTEM_PRODUCTION_AREA = "system";
 
 /**
  * The production area a recipe proposes to its orders (WMS-28, ADR 0073):
@@ -45,7 +51,14 @@ export async function setRecipeArea(
       formError: "Esta receta ya no existe.",
     };
   }
-  const wanted = areaLocationId ? String(areaLocationId).slice(0, 36) : null;
+  const asked = areaLocationId ? String(areaLocationId).slice(0, 36) : null;
+  const wanted =
+    asked === SYSTEM_PRODUCTION_AREA
+      ? ((await productionAreaWhenNone(
+          organizationId,
+          (await activeFacilityOf(client, userId)).id,
+        )) ?? SYSTEM_PRODUCTION_AREA)
+      : asked;
   return client.$transaction(async (tx) => {
     await lockRows(tx, "recipe", [recipe.id]);
     // WMS-20: an area of a place the person does not reach stays as it is.

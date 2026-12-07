@@ -62,7 +62,7 @@ export default async function AlmacenesPage({
   // WMS-85: archived warehouses only for who may bring them back (and only
   // those whole in their scope; the service decides).
   const canReactivate =
-    moduleState === "active" && access.allows("inventory.facility.reactivate");
+    moduleState === "active" && access.allows("warehouse.facility.reactivate");
   const [facilities, active, archived] = await Promise.all([
     listFacilities(actor),
     getActiveFacility(actor),
@@ -78,7 +78,7 @@ export default async function AlmacenesPage({
           ? "Almacén reactivado."
           : null;
   const canCreate =
-    moduleState === "active" && access.allows("inventory.location.create");
+    moduleState === "active" && access.allows("warehouse.location.create");
 
   return (
     <PageContainer>

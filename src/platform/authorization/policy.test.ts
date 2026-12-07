@@ -145,7 +145,7 @@ describe("support (PIL-12)", () => {
         "platform.audit.read",
         "platform.terminal.read",
         "platform.billing.read",
-        "inventory.worker_performance.read",
+        "analytics.performance.read",
         "inventory.summary.read",
         "platform.automation.read",
       ] as const) {
@@ -211,7 +211,7 @@ describe("shared terminal (WMS-38)", () => {
     // Documents of one operation without costs: kept for the floor.
     const floor = { isOwner: false, roles: ["warehouse"], terminal: true };
     expect(can(floor, "inventory.shipment.export")).toBe(true);
-    expect(can(floor, "inventory.facility_transfer.export")).toBe(true);
+    expect(can(floor, "warehouse.facility_transfer.export")).toBe(true);
     // Reading costs: never. Recording the last cost shows nothing: kept.
     expect(can(everything, "inventory.cost.read")).toBe(false);
     expect(can(everything, "purchasing.cost.read")).toBe(false);
@@ -290,14 +290,14 @@ describe("shared terminal (WMS-38)", () => {
 
   it("never reactivates a warehouse from a shared terminal (WMS-85)", () => {
     const admin = member("administrator");
-    expect(can(admin, "inventory.facility.reactivate")).toBe(true);
+    expect(can(admin, "warehouse.facility.reactivate")).toBe(true);
     expect(
-      can({ ...admin, terminal: true }, "inventory.facility.reactivate"),
+      can({ ...admin, terminal: true }, "warehouse.facility.reactivate"),
     ).toBe(false);
     expect(
-      can({ ...owner(), terminal: true }, "inventory.facility.reactivate"),
+      can({ ...owner(), terminal: true }, "warehouse.facility.reactivate"),
     ).toBe(false);
-    expect(can(member("warehouse"), "inventory.facility.reactivate")).toBe(
+    expect(can(member("warehouse"), "warehouse.facility.reactivate")).toBe(
       false,
     );
   });

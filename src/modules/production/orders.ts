@@ -28,6 +28,7 @@ import {
   locationPath,
   locationScopeWhere,
   locationsOutOfScope,
+  productionAreaWhenNone,
 } from "@/platform/locations";
 import {
   ProcessStagesPending,
@@ -713,7 +714,17 @@ export async function createProductionOrder(
     userId,
     "production.order.create",
   );
-  const header = readHeader(input);
+  const facility = await activeFacilityOf(
+    forOrganization(organizationId),
+    userId,
+  );
+  const systemArea =
+    String(input.areaLocationId ?? "").trim() === ""
+      ? await productionAreaWhenNone(organizationId, facility.id)
+      : null;
+  const header = readHeader(
+    systemArea ? { ...input, areaLocationId: systemArea } : input,
+  );
   if (!header.ok) {
     return { ok: false, reason: "invalid", fieldErrors: header.fieldErrors };
   }
@@ -726,10 +737,6 @@ export async function createProductionOrder(
       fieldErrors: { assigneeIds: people.message },
     };
   }
-  const facility = await activeFacilityOf(
-    forOrganization(organizationId),
-    userId,
-  );
   return inOrder(organizationId, async (tx) => {
     await shareFacility(tx, facility.id);
     const made = await createOrderUnderLock(tx, actor, {

@@ -323,7 +323,7 @@ describe("setup guide: who sees what (WMS-43)", () => {
         expect(can(subject, "platform.team.invite")).toBe(true);
       }
       if (offered.includes("ubicaciones")) {
-        expect(can(subject, "inventory.location.create")).toBe(true);
+        expect(can(subject, "warehouse.location.create")).toBe(true);
       }
       // Inicio hides the guide once something moved; today every role with
       // warehouse or location steps also has the movement step.

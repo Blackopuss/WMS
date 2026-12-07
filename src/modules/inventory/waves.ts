@@ -4,7 +4,11 @@ import { z } from "zod";
 
 import { dec, newId } from "@/lib";
 import { recordAuditEvent } from "@/platform/audit";
-import { assertModulePermission } from "@/platform/billing";
+import {
+  assertModuleInUse,
+  assertModuleInUseWithin,
+  assertModulePermission,
+} from "@/platform/billing";
 import {
   LOCATION_PARENTS,
   activeFacilityOf,
@@ -53,6 +57,7 @@ import {
   waveTransitionProblem,
   type PickWaveStatus,
 } from "./wave-states";
+import { WAREHOUSE_MODULE } from "./warehouse-module";
 
 /**
  * Picking waves (WMS-25, ADR 0054). A supervisor groups outbound orders of
@@ -238,6 +243,7 @@ export async function createWave(
     userId,
     "inventory.outbound.release",
   );
+  await assertModuleInUse(organizationId, WAREHOUSE_MODULE);
   if (!(await wavesEnabled(actor))) {
     return { ok: false, reason: "not_allowed", formError: WAVES_OFF };
   }
@@ -350,6 +356,7 @@ async function createLocked(
     }
     orders.push(order);
   }
+  await assertModuleInUseWithin(tx, organizationId, WAREHOUSE_MODULE);
   const extra = await tx.outboundOrder.findMany({
     where: { id: { in: ids } },
     select: { id: true, dueOn: true },

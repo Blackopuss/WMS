@@ -4,7 +4,10 @@ import { z } from "zod";
 
 import { dec, newId, type Decimal } from "@/lib";
 import { recordAuditEvent } from "@/platform/audit";
-import { assertModulePermission } from "@/platform/billing";
+import {
+  assertModuleInUseWithin,
+  assertModulePermission,
+} from "@/platform/billing";
 import { parseQuantity } from "@/platform/catalog";
 import {
   LOCATION_PARENTS,
@@ -57,6 +60,7 @@ import {
 } from "./serials";
 import { lotColumns, type StockStatus } from "./stock-status";
 import { lineCost, openCostBook } from "./valuation";
+import { WAREHOUSE_MODULE } from "./warehouse-module";
 
 /**
  * Transfers between warehouses (WMS-19, ADR 0048). A draft lists what goes
@@ -331,7 +335,7 @@ export async function createFacilityTransfer(
   await assertModulePermission(
     organizationId,
     userId,
-    "inventory.facility_transfer.create",
+    "warehouse.facility_transfer.create",
   );
   const parsed = createSchema.safeParse({
     toFacilityId: String(input.toFacilityId ?? ""),
@@ -406,6 +410,7 @@ export async function createFacilityTransfer(
             "toFacilityId",
           );
         }
+        await assertModuleInUseWithin(tx, organizationId, WAREHOUSE_MODULE);
         const transit = await ensureTransitLocation(tx, organizationId, to.id);
         const last = await tx.facilityTransfer.findFirst({
           orderBy: { number: "desc" },
@@ -451,7 +456,7 @@ export async function findFacilityTransferByKey(
   await assertModulePermission(
     actor.organizationId,
     actor.userId,
-    "inventory.facility_transfer.read",
+    "warehouse.facility_transfer.read",
   );
   const key = String(idempotencyKey ?? "").trim();
   if (!IDEMPOTENCY_KEY.test(key)) return null;
@@ -519,7 +524,7 @@ export async function addFacilityTransferLine(
   await assertModulePermission(
     organizationId,
     userId,
-    "inventory.facility_transfer.create",
+    "warehouse.facility_transfer.create",
   );
   const transferId = id36(input.transferId);
   const productId = id36(input.productId);
@@ -648,6 +653,7 @@ export async function addFacilityTransferLine(
           "quantity",
         );
       }
+      await assertModuleInUseWithin(tx, organizationId, WAREHOUSE_MODULE);
       const last = await tx.facilityTransferLine.findFirst({
         where: { transferId: transfer.id },
         orderBy: { lineNumber: "desc" },
@@ -691,7 +697,7 @@ export async function removeFacilityTransferLine(
   await assertModulePermission(
     organizationId,
     userId,
-    "inventory.facility_transfer.create",
+    "warehouse.facility_transfer.create",
   );
   const client = forOrganization(organizationId);
   try {
@@ -731,7 +737,7 @@ export async function cancelFacilityTransfer(
   await assertModulePermission(
     organizationId,
     userId,
-    "inventory.facility_transfer.create",
+    "warehouse.facility_transfer.create",
   );
   const reason = String(input.reason ?? "")
     .trim()
@@ -836,7 +842,7 @@ export async function sendFacilityTransfer(
   await assertModulePermission(
     organizationId,
     userId,
-    "inventory.facility_transfer.send",
+    "warehouse.facility_transfer.send",
   );
   const key = keySchema.safeParse(String(input.idempotencyKey ?? ""));
   if (!key.success) {
@@ -1090,6 +1096,7 @@ export async function sendFacilityTransfer(
         organizationId,
         planned.map((line) => line.productId),
       );
+      await assertModuleInUseWithin(tx, organizationId, WAREHOUSE_MODULE);
       const movementId = newId();
       await tx.stockMovement.create({
         data: {
@@ -1788,7 +1795,7 @@ export async function receiveFacilityTransfer(
             // WMS-88: who sent it reached the origin.
             to: {
               userIds: [transfer.sentByUserId],
-              permissions: ["inventory.facility_transfer.read"],
+              permissions: ["warehouse.facility_transfer.read"],
               facilityId: transfer.fromFacilityId,
             },
             text: `El traslado ${numberText} se recibió en ${transfer.toFacility.name} con mercancía dañada.`,
@@ -2205,7 +2212,7 @@ export async function resolveFacilityTransfer(
             // WMS-88: who sent it reached the origin.
             to: {
               userIds: [transfer.sentByUserId],
-              permissions: ["inventory.facility_transfer.read"],
+              permissions: ["warehouse.facility_transfer.read"],
               facilityId: transfer.fromFacilityId,
             },
             text: `En ${transfer.toFacility.name} dieron por perdido parte del traslado ${numberText}: ${amount} de ${product.name}.`,
@@ -2246,7 +2253,7 @@ export async function listTransferDestinations(
   await assertModulePermission(
     actor.organizationId,
     actor.userId,
-    "inventory.facility_transfer.create",
+    "warehouse.facility_transfer.create",
   );
   const client = forOrganization(actor.organizationId);
   const origin = await activeFacilityOf(client, actor.userId);
@@ -2269,7 +2276,7 @@ export async function hasSeveralFacilities(
   await assertModulePermission(
     actor.organizationId,
     actor.userId,
-    "inventory.facility_transfer.read",
+    "warehouse.facility_transfer.read",
   );
   const count = await forOrganization(actor.organizationId).facility.count({
     where: { archivedAt: null },
@@ -2311,7 +2318,7 @@ export async function listFacilityTransfers(
   await assertModulePermission(
     actor.organizationId,
     actor.userId,
-    "inventory.facility_transfer.read",
+    "warehouse.facility_transfer.read",
   );
   const client = forOrganization(actor.organizationId);
   const facility = await activeFacilityOf(client, actor.userId);
@@ -2375,7 +2382,7 @@ export async function countTransfersToReceive(
   await assertModulePermission(
     actor.organizationId,
     actor.userId,
-    "inventory.facility_transfer.read",
+    "warehouse.facility_transfer.read",
   );
   const client = forOrganization(actor.organizationId);
   const facility = await activeFacilityOf(client, actor.userId);
@@ -2392,7 +2399,7 @@ export async function findFacilityTransferByNumber(
   await assertModulePermission(
     actor.organizationId,
     actor.userId,
-    "inventory.facility_transfer.read",
+    "warehouse.facility_transfer.read",
   );
   const client = forOrganization(actor.organizationId);
   const found = await client.facilityTransfer.findFirst({
@@ -2485,7 +2492,7 @@ export async function getFacilityTransfer(
   await assertModulePermission(
     actor.organizationId,
     actor.userId,
-    "inventory.facility_transfer.read",
+    "warehouse.facility_transfer.read",
   );
   const client = forOrganization(actor.organizationId);
   const transfer = await client.facilityTransfer.findFirst({

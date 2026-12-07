@@ -2,9 +2,12 @@ import "server-only";
 
 import { z } from "zod";
 
-import { dec, log, newId } from "@/lib";
+import { dec, isAppError, log, newId } from "@/lib";
 import { recordAuditEvent } from "@/platform/audit";
-import { assertModulePermission } from "@/platform/billing";
+import {
+  assertModuleInUseWithin,
+  assertModulePermission,
+} from "@/platform/billing";
 import {
   LOCATION_PARENTS,
   activeFacilityOf,
@@ -30,6 +33,7 @@ import {
 import { dayWindow, type DayWindow } from "./calendar-day";
 import type { InventoryActor } from "./movements";
 import { ABC_BASIS, ABC_CUTS, ABC_PERIOD } from "./settings";
+import { WAREHOUSE_MODULE } from "./warehouse-module";
 
 /**
  * Cycle counts (WMS-55, ADR 0050). A program of a warehouse says what it
@@ -280,7 +284,7 @@ export async function createCountProgram(
   await assertModulePermission(
     organizationId,
     userId,
-    "inventory.count_program.manage",
+    "warehouse.count_program.manage",
   );
   const parsed = parseProgram(input);
   if (!parsed.ok) return parsed;
@@ -298,6 +302,7 @@ export async function createCountProgram(
         facility.id,
         data.rootLocationId,
       );
+      await assertModuleInUseWithin(tx, organizationId, WAREHOUSE_MODULE);
       const programId = newId();
       await tx.countProgram.create({
         data: {
@@ -389,7 +394,7 @@ export async function updateCountProgram(
   await assertModulePermission(
     organizationId,
     userId,
-    "inventory.count_program.manage",
+    "warehouse.count_program.manage",
   );
   const parsed = parseProgram(input);
   if (!parsed.ok) return parsed;
@@ -403,6 +408,7 @@ export async function updateCountProgram(
         program.facilityId,
         data.rootLocationId,
       );
+      await assertModuleInUseWithin(tx, organizationId, WAREHOUSE_MODULE);
       await tx.countProgram.updateMany({
         where: { id: program.id },
         data: { ...data, rootLocationId },
@@ -442,7 +448,7 @@ export async function setCountProgramPaused(
   await assertModulePermission(
     organizationId,
     userId,
-    "inventory.count_program.manage",
+    "warehouse.count_program.manage",
   );
   try {
     return await forOrganization(organizationId).$transaction(async (tx) => {
@@ -763,6 +769,7 @@ async function generateFor(
       if (!program || program.pausedAt || program.facility.archivedAt) {
         return null;
       }
+      await assertModuleInUseWithin(tx, organizationId, WAREHOUSE_MODULE);
       const window = await dayWindow(tx, now);
       if (!window) throw new Error("Unreadable day for a count program");
       const programDay = dateOf(window.day);
@@ -845,6 +852,7 @@ export async function runCycleCountRound(
       // Two rounds at once can still meet at the unique key: the other
       // one created it, which is what was wanted.
       if (isCountClash(error)) continue;
+      if (isAppError(error) && error.kind === "forbidden") break;
       log.error("cycle_count_program_failed", error, {
         organizationId,
         programId: program.id,
@@ -870,7 +878,7 @@ export async function generateTodayCounts(
   await assertModulePermission(
     organizationId,
     userId,
-    "inventory.count_program.manage",
+    "warehouse.count_program.manage",
   );
   const client = forOrganization(organizationId);
   const program = await client.countProgram.findFirst({
@@ -1033,7 +1041,7 @@ export async function listCountPrograms(
   await assertModulePermission(
     actor.organizationId,
     actor.userId,
-    "inventory.count_program.read",
+    "warehouse.count_program.read",
   );
   const client = forOrganization(actor.organizationId);
   const [facility, window] = await Promise.all([
@@ -1078,7 +1086,7 @@ export async function getCountProgram(
   await assertModulePermission(
     actor.organizationId,
     actor.userId,
-    "inventory.count_program.read",
+    "warehouse.count_program.read",
   );
   const client = forOrganization(actor.organizationId);
   const [facility, window] = await Promise.all([

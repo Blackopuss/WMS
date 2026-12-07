@@ -190,7 +190,7 @@ línea, solo a quien las lee y alcanza el área).
 `production.recipe.read|manage`, `production.order.read|create|release|cancel|close`,
 `production.request.read|create|decide`, `production.report.create|reverse`,
 `production.scrap.create`, `production.shift.manage`,
-`production.output.verify`, `production.kpi.read` (WMS-33). Quién recibe cada uno: `docs/MATRIZ_ROLES_PERMISOS.md`
+`production.output.verify`, `analytics.production.read` (WMS-33). Quién recibe cada uno: `docs/MATRIZ_ROLES_PERMISOS.md`
 (sección «Producción») y ADR 0062. WMS-27 usa los de recetas; WMS-28,
 `production.order.read|create|release|cancel` (`close` lo usa WMS-31) y
 `production.report.create` solo para saber a quién se puede asignar;
@@ -255,7 +255,7 @@ Producción (no es sección del menú).
 ## Indicadores (WMS-33, ADR 0106)
 
 `getProductionIndicators(actor, { preset, from, to, facilityId, compare,
-now })` (`indicators.ts`, permiso `production.kpi.read`): solo lectura,
+now })` (`indicators.ts`, permiso `analytics.production.read`): solo lectura,
 todo derivado en la consulta. Periodo con las reglas puras de Inventario
 (`resolvePeriod`, `previousPeriod`, `windowOf`, `timeFigures`,
 `shareOf`, `shippedOnTime`), un almacén del alcance y las órdenes cuya

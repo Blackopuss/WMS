@@ -121,7 +121,7 @@ export default async function IndicadoresDeProduccionPage({
       Producción
     </Link>
   );
-  if (!access.can("production.kpi.read")) {
+  if (!access.can("analytics.production.read")) {
     return (
       <PageContainer>
         {back}
@@ -149,7 +149,7 @@ export default async function IndicadoresDeProduccionPage({
     },
   );
   const seesQuality =
-    access.can("quality.kpi.read") && access.moduleState("quality") !== "none";
+    access.can("analytics.quality.read") && access.moduleState("quality") !== "none";
   const head = kpi.headline;
   const notices: string[] = [];
   if (kpi.period.clipped) {

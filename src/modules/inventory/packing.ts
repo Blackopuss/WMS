@@ -4,7 +4,11 @@ import { z } from "zod";
 
 import { dec, newId, type Decimal } from "@/lib";
 import { recordAuditEvent } from "@/platform/audit";
-import { assertModulePermission } from "@/platform/billing";
+import {
+  assertModuleInUse,
+  assertModuleInUseWithin,
+  assertModulePermission,
+} from "@/platform/billing";
 import { parseQuantity } from "@/platform/catalog";
 import { activeFacilityOf, isFacilityInScope } from "@/platform/locations";
 import { readSetting } from "@/platform/settings";
@@ -38,6 +42,7 @@ import { releaseReservationPart } from "./reservations";
 import { normalizeSerial, serialsText } from "./serial-rules";
 import { serialsForTake } from "./serials";
 import { PACKING_MODE } from "./settings";
+import { WAREHOUSE_MODULE } from "./warehouse-module";
 
 /**
  * Verifying and packing an outbound order (WMS-15, ADR 0044). In the
@@ -441,6 +446,7 @@ export async function startPacking(
     actor.userId,
     "inventory.outbound.pack",
   );
+  await assertModuleInUse(actor.organizationId, WAREHOUSE_MODULE);
   return inPacking(actor, orderId, async (tx, order) => {
     if (order.status === "PACKING") {
       return {
@@ -452,6 +458,7 @@ export async function startPacking(
     }
     const problem = outboundTransitionProblem(order.status, "PACKING");
     if (problem) return stop("not_allowed", problem);
+    await assertModuleInUseWithin(tx, actor.organizationId, WAREHOUSE_MODULE);
     if ((await readSetting(tx, PACKING_MODE)) !== "on") {
       return stop(
         "not_allowed",

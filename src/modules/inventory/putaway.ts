@@ -1,7 +1,11 @@
 import "server-only";
 
 import { dec, newId, type Decimal } from "@/lib";
-import { assertModulePermission } from "@/platform/billing";
+import {
+  assertModuleInUse,
+  assertModuleInUseWithin,
+  assertModulePermission,
+} from "@/platform/billing";
 import {
   LOCATION_PARENTS,
   compareLocationNames,
@@ -43,6 +47,7 @@ import {
   isWaitingPlace,
   waitingPlaces,
 } from "./unplaced";
+import { WAREHOUSE_MODULE } from "./warehouse-module";
 
 /**
  * Put-away (WMS-52, ADR 0042). What waits in a place «de paso» («General»,
@@ -580,6 +585,7 @@ export async function createPendingPutawayTasks(
 ): Promise<PendingPutawayResult> {
   const { organizationId, userId } = actor;
   await assertModulePermission(organizationId, userId, "inventory.task.create");
+  await assertModuleInUse(organizationId, WAREHOUSE_MODULE);
   const client = forOrganization(organizationId);
   if ((await readSetting(client, PUTAWAY_MODE)) !== "tasks") {
     return {
@@ -619,6 +625,7 @@ export async function createPendingPutawayTasks(
             // Products → locations, like every movement.
             await lockRows(tx, "product", batch);
             await lockRows(tx, "location", placeIds);
+            await assertModuleInUseWithin(tx, organizationId, WAREHOUSE_MODULE);
             const [balances, open] = await Promise.all([
               tx.stockBalance.findMany({
                 where: {

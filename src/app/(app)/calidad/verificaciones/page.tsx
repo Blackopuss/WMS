@@ -68,7 +68,7 @@ export default async function VerificacionesPage({
     <PageContainer>
       {back}
       <PageHeader title="Verificaciones" />
-      {access.can("quality.kpi.read") && quality !== "none" && (
+      {access.can("analytics.quality.read") && quality !== "none" && (
         <div className="-mt-2 flex flex-wrap gap-x-6 text-sm">
           <Link
             href="/calidad/indicadores"

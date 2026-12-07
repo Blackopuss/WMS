@@ -72,29 +72,36 @@ export function ProductionOrderForm({
           />
         )}
       </FormField>
-      <FormField
-        id="areaLocationId"
-        label="Área de producción"
-        error={errors.areaLocationId}
-      >
-        {(control) => (
-          <NativeSelect
-            {...control}
-            name="areaLocationId"
-            defaultValue={state.values.areaLocationId}
-            key={key("areaLocationId")}
-          >
-            <option key="none" value="">
-              Elige un área
-            </option>
-            {areas.map((area) => (
-              <option key={area.id} value={area.id}>
-                {area.path}
+      {areas.length === 0 ? (
+        <p className="text-sm">
+          <span className="font-medium">Área de producción:</span> «Producción»,
+          que se agrega al almacén al crear la orden.
+        </p>
+      ) : (
+        <FormField
+          id="areaLocationId"
+          label="Área de producción"
+          error={errors.areaLocationId}
+        >
+          {(control) => (
+            <NativeSelect
+              {...control}
+              name="areaLocationId"
+              defaultValue={state.values.areaLocationId}
+              key={key("areaLocationId")}
+            >
+              <option key="none" value="">
+                Elige un área
               </option>
-            ))}
-          </NativeSelect>
-        )}
-      </FormField>
+              {areas.map((area) => (
+                <option key={area.id} value={area.id}>
+                  {area.path}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+        </FormField>
+      )}
       <FormField id="dueOn" label="Para cuándo (opcional)" error={errors.dueOn}>
         {(control) => (
           <Input

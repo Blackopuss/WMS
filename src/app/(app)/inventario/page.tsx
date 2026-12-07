@@ -352,8 +352,8 @@ export default async function InventarioPage({
       />
       {!showArchived &&
         (access.can("inventory.movement.read") ||
-          access.can("inventory.kpi.read") ||
-          access.can("inventory.slotting.read") ||
+          access.can("analytics.inventory.read") ||
+          access.can("warehouse.slotting.read") ||
           showContainers ||
           showReplenishment ||
           showRequests) && (
@@ -367,7 +367,7 @@ export default async function InventarioPage({
                 Rastrear lote, serie o pedido
               </Link>
             )}
-            {access.can("inventory.kpi.read") && (
+            {access.can("analytics.inventory.read") && (
               <Link
                 href="/inventario/indicadores"
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -376,7 +376,7 @@ export default async function InventarioPage({
                 Indicadores
               </Link>
             )}
-            {access.can("inventory.slotting.read") && (
+            {access.can("warehouse.slotting.read") && (
               <Link
                 href="/inventario/reubicaciones"
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"

@@ -138,6 +138,20 @@ export async function assertModuleInUse(
   }
 }
 
+export async function assertModuleReadable(
+  organizationId: string,
+  moduleId: string,
+): Promise<void> {
+  const entitlements = await getEntitlements(organizationId);
+  const state = entitlements.moduleState(moduleId);
+  if (
+    state === "none" ||
+    (state === "read_only" && closesWhenLapsed(moduleId))
+  ) {
+    throw moduleUnavailable(moduleId, state, { module: moduleId });
+  }
+}
+
 export async function assertModuleInUseWithin(
   tx: ModuleReader,
   organizationId: string,

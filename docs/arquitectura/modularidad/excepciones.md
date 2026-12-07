@@ -31,10 +31,10 @@ Qué vigila la prueba y qué no:
   fundador dejó fuera al autorizarla (2026-12-05: MOD-B es solo
   dependencias y estado efectivo, sin refactorizaciones generales). Queda
   para la subetapa MOD-B2, sin abrir.
-- E-44 (Calidad lee reportes de producción) hoy está cubierta por
-  `dependsOn: production`. MOD-A preveía pasarla a la lista en MOD-C1; el
-  fundador decidió el 2026-12-05 (D-2) que no entra a la lista: MOD-C1 la
-  resuelve con el puerto del origen producido (ADR 0110, sección 4).
+- E-44 (Calidad lee reportes de producción) estaba cubierta por
+  `dependsOn: production`. El fundador decidió el 2026-12-05 (D-2) que no
+  entrara a la lista: MOD-C1 la resolvió con el puerto del origen producido
+  (ADR 0110, sección 4).
 
 Cómo se midió: un script contó importaciones entre áreas y otro buscó
 llamadas de Prisma y `lockRows` por modelo, comparadas con el área de cada
@@ -104,7 +104,7 @@ Regla: un módulo lee tablas de otro solo si lo declaró (`dependsOn` o
 | E-41 | Inventario | `purchase_receipt`, `purchase_order` | `labels.ts`, `traceability.ts` | Compras aporta sus etiquetas y su rastro | C2 |
 | E-42 | Inventario | `quality_inspection` | `customer-returns.ts`, `production-batch.ts` | Deja de ser cruce: la verificación pasa a Inventario | C2 |
 | E-43 | Producción | `quality_inspection`, `quality_inspection_result` | `close.ts`, `recipes.ts`, `reports.ts` | Leer por la interfaz de Inventario | C2 |
-| E-44 | Calidad | `production_report`, `production_report_line` | `inspections.ts` | Producción aporta el origen «producido» por un puerto definido en Inventario (ADR 0110) | C1 (adelantada por D-2) |
+| E-44 | ~~Calidad lee `production_report`, `production_report_line`~~ **Resuelta en MOD-C1** | `inspections.ts` e `indicators.ts` ya no importan Producción ni leen sus tablas: usan el puerto `ProducedOrigin` (interfaz en `inventory/produced-origin.ts`, implementación en `production/produced-origin.ts`, entregada por el registro). Lo fija `architecture.int.test.ts` («Calidad reaches Producción only through its port») y el registro de consultas de `tests/quality/produced-origin.int.test.ts` | Puerto (ADR 0110, sección 4) | C1 (hecho) |
 | E-45 | Calidad | `purchase_receipt_line` | `inspections.ts` | Compras aporta el origen «recibido» | C2 |
 | E-46 | Compras, Producción, Calidad | Saldos, movimientos, lotes, series, mínimos, reservas, retenciones | Varios | Declaradas por `dependsOn: inventory`; a mediano plazo se leen por la interfaz de Inventario | — |
 
@@ -114,10 +114,10 @@ Regla: un módulo lee tablas de otro solo si lo declaró (`dependsOn` o
 | --- | --- | --- | --- | --- |
 | E-50 | ~~El estado de un módulo no mira sus dependencias~~ **Resuelta en MOD-B (2026-12-05)** | `entitlements.ts` calcula ahora el estado efectivo con el grafo que declara el registro (`module-relations.ts`); un proceso sin grafo declarado no evalúa derechos | Estado efectivo | B (hecho) |
 | E-51 | El dueño de un permiso se decide dos veces | `guard.ts` por prefijo y `registry.ts` por contrato. Desde MOD-B, `platform/api/capabilities.ts` (`capabilityIsContracted`) usa la misma regla de prefijo para saber de qué módulo es una capacidad | Una sola función | B2 |
-| E-52 | Calidad `dependsOn: production` | `quality/contract.ts`; 7 nombres importados de Producción | `dependsOn: inventory` e integración | C1 |
+| E-52 | ~~Calidad `dependsOn: production`~~ **Resuelta en MOD-C1** | `quality/contract.ts` declara `dependsOn: ["inventory"]` e `integratesWith: ["production", "purchasing", "warehouse"]`; `contracts.int.test.ts` y `lifecycle.int.test.ts` lo fijan | `dependsOn: inventory` e integración | C1 (hecho) |
 | E-53 | Código de un módulo sirve a empresas que no lo contrataron | `quality/inspections.ts` atiende a Producción sin Calidad con `production.output.verify` | Verificación básica en Inventario | C2 |
-| E-54 | Producción exige una ubicación de jerarquía | `areaOf` en `production/orders.ts` pide uso «Producción»; «General» no cambia de uso | Área de producción de sistema | C1 |
-| E-55 | Una ubicación de sistema depende de niveles | «Preparación» nace con `levelId`; toda empresa nace con tres niveles | Las de sistema nuevas, sin nivel | C1 |
+| E-54 | ~~Producción exige una ubicación de jerarquía~~ **Resuelta en MOD-C1** | `ensureProductionArea` (`platform/locations/production-area.ts`) crea, en su propia transacción, el área «Producción» cuando el almacén no tiene ninguna; la usan crear una orden, el reproceso, la solicitud y «Dónde se produce». Probado en las combinaciones sin Almacén avanzado | Área de producción de sistema | C1 (hecho) |
+| E-55 | Una ubicación de sistema depende de niveles | «Preparación» nace con `levelId`; toda empresa nace con tres niveles. El área de producción de sistema de MOD-C1 también usa el nivel más amplio (D-8: así no cambia el esquema ni el `CHECK`) | Las de sistema nuevas, sin nivel | Sigue abierta; ya no es de C1 (D-8) |
 | E-56 | La interfaz de Inventario mezcla pantallas y motor | `inventory/index.ts` exporta 698 nombres | Dos entradas y regla de ESLint | C2 |
 | E-57 | La regla que prohíbe el cliente sin empresa cubre solo módulos y seis áreas del núcleo | `eslint.config.mjs`, bloque `tenantData`; faltan `approvals`, `processes`, `notifications`, `settings`, `entitlements`, que hoy no lo usan | Hecho en MOD-D1 sin tocar ESLint: la prueba fija las 14 áreas del núcleo que hoy usan el cliente sin empresa y falla si aparece otra | D1 |
 | E-58 | Quitar un módulo tarda hasta 15 s en el otro proceso | `ENTITLEMENT_CACHE_MS`; la invalidación es por proceso. Los vencimientos por fecha no dependen de la caché: se evalúan en cada lectura. Comprobado con dos procesos reales en `tests/modularity/processes.int.test.ts` (MOD-B) | Se documenta; no se corrige | Permanente mientras no haya un canal entre procesos |

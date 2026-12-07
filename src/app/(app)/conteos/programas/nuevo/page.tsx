@@ -29,7 +29,7 @@ export default async function NuevoProgramaPage() {
     </Link>
   );
   if (
-    !access.allows("inventory.count_program.manage") ||
+    !access.allows("warehouse.count_program.manage") ||
     !access.can("inventory.location.read")
   ) {
     return (

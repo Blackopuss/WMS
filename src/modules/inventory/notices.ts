@@ -43,7 +43,7 @@ export const CUSTOMER_RETURN_NOTICE: NotificationType = {
 
 export const TRANSFER_INCOMING_NOTICE: NotificationType = {
   key: "inventory.transfer_incoming",
-  module: "inventory",
+  module: "warehouse",
   label: "Viene un traslado en camino",
   description: "Cuando otro almacén envía un traslado al tuyo.",
   defaultEnabled: true,
@@ -51,7 +51,7 @@ export const TRANSFER_INCOMING_NOTICE: NotificationType = {
 
 export const TRANSFER_DIFFERENCES_NOTICE: NotificationType = {
   key: "inventory.transfer_differences",
-  module: "inventory",
+  module: "warehouse",
   label: "Tu traslado llegó con diferencias",
   description:
     "Cuando lo que enviaste se recibe dañado o el destino lo da por perdido.",

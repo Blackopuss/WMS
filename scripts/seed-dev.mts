@@ -139,6 +139,8 @@ const demo = await db.organization.findFirstOrThrow({
 });
 for (const grant of [
   { kind: "MODULE" as const, key: "inventory", value: null },
+  { kind: "MODULE" as const, key: "warehouse", value: null },
+  { kind: "MODULE" as const, key: "analytics", value: null },
   { kind: "MODULE" as const, key: "purchasing", value: null },
   // Producción and Calidad (WMS-78C), so their screens are reachable too.
   { kind: "MODULE" as const, key: "production", value: null },

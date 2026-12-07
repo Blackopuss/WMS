@@ -63,7 +63,14 @@ const gateOf = (moduleId: string) =>
 describe("tables: who reads, locks and writes what", () => {
   it("the scanner knows the modules of the registry", () => {
     expect(moduleIds.sort()).toEqual(
-      ["inventory", "production", "purchasing", "quality"].sort(),
+      [
+        "inventory",
+        "warehouse",
+        "analytics",
+        "production",
+        "purchasing",
+        "quality",
+      ].sort(),
     );
   });
 

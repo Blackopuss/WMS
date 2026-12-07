@@ -109,7 +109,7 @@ export default async function SinAcomodarPage({
             title="Este almacén todavía no tiene ubicaciones"
             description="Mientras solo exista «General», todo se guarda ahí y no hay nada que acomodar."
             action={
-              access.allows("inventory.location.create") ? (
+              access.allows("warehouse.location.create") ? (
                 <Button asChild variant="outline">
                   <Link href="/ubicaciones">Ir a Ubicaciones</Link>
                 </Button>

@@ -43,13 +43,13 @@ export const scheduledRounds: readonly ScheduledRound[] = [
   // WMS-24 (ADR 0051): fills picking locations below their minimum.
   {
     name: "inventory.replenishment",
-    module: "inventory",
+    module: "warehouse",
     run: runReplenishmentRound,
   },
   // WMS-55 (ADR 0050): the counts of the day of each cycle count program.
   {
     name: "inventory.cycle_counts",
-    module: "inventory",
+    module: "warehouse",
     run: (organizationId) => runCycleCountRound(organizationId),
   },
   // WMS-39 (ADR 0057): read notices older than 90 days.

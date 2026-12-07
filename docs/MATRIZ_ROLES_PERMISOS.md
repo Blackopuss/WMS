@@ -118,10 +118,8 @@ Los permisos comerciales del titular autorizan su consentimiento o solicitud, no
 | `inventory.presentation.create` | Crear presentación por producto con factor directo válido; INV-07. | Sí | Sí | Sí | No | No | Sí | No | No | No | No | No | No |
 | `inventory.presentation.update` | Cambiar presentación/factor mediante nueva versión, sin reescribir el pasado; INV-08. | Sí | Sí | Sí | No | No | Sí | No | No | No | No | No | No |
 | `inventory.location.read` | Consultar instalación, General y jerarquía de ubicaciones; INV-13/14/26. | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí |
-| `inventory.location.create` | Crear zonas, pasillos y estantes de la instalación; INV-14. | Sí | Sí | Sí | No | No | Sí | No | No | No | No | No | No |
 | `inventory.location.update` | Editar nombres y jerarquía sin ciclos ni relaciones ajenas; INV-14. | Sí | Sí | Sí | No | No | Sí | No | No | No | No | No | No |
 | `inventory.location.archive` | Archivar ubicación sin stock ni pendientes, conservando referencias; sección 3, INV-14. | Sí | Sí | Sí | No | No | Sí | No | No | No | No | No | No |
-| `inventory.facility.reactivate` | Reactivar un almacén archivado con las ubicaciones que se archivaron con él, dentro del límite del plan; no en una terminal con PIN; WMS-85, ADR 0088. | Sí | Sí | No | No | No | No | No | No | No | No | No | No |
 | `inventory.stock.read` | Consultar existencias totales y por ubicación, con equivalencias; INV-15/26. | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí |
 | `inventory.movement.read` | Ver historial y filtros por fecha, producto, usuario y tipo; INV-27. | Sí | Sí | Sí | Sí | Sí | Sí | Sí | No | Sí | No | No | No |
 | `inventory.minimum.read` | Consultar mínimos y productos con existencias bajas, y las reglas de reposición de las ubicaciones de surtido; INV-30, WMS-23. | Sí | Sí | Sí | Sí | Sí | Sí | Sí | No | Sí | No | Sí | No |
@@ -147,12 +145,6 @@ Consultar equivalencias (INV-09) no concede permiso para confirmar el movimiento
 | `inventory.count.create` | Abrir conteo con alcance y referencia temporal; INV-31. | Sí | Sí | Sí | No | No | Sí | No | No | No | No | No | No |
 | `inventory.count.update` | Capturar/corregir cantidades del conteo abierto y previsualizar diferencias; INV-31/32. | Sí | Sí | Sí | No | No | Sí | Sí | No | No | No | No | No |
 | `inventory.count.apply` | Aplicar ajustes del conteo con motivo, movimientos posteriores e idempotencia; exige también `inventory.adjustment.create`; INV-33; pregunta 1. | Sí | Sí | Sí | No | No | Sí | No | No | No | No | No | No |
-| `inventory.count_program.read` | Consultar los programas de conteo cíclico del almacén y qué conteos generaron; WMS-55 (ADR 0050). | Sí | Sí | Sí | No | No | Sí | No | No | Sí | No | No | No |
-| `inventory.count_program.manage` | Crear, cambiar, pausar y reanudar programas de conteo cíclico (qué cubren, cada cuánto, cuántas ubicaciones por día, ABC) y generar ya los conteos de hoy; WMS-55. | Sí | Sí | Sí | No | No | Sí | No | No | No | No | No | No |
-| `inventory.count_accuracy.read` | Exactitud de inventario: de lo contado y aplicado en la semana o el mes, qué parte coincidió con el sistema, comparada con el periodo anterior (el valor de las diferencias, solo con `inventory.cost.read`); WMS-55. | Sí | Sí | No | No | No | Sí | No | No | Sí | No | No | No |
-| `inventory.kpi.read` | Indicadores de almacén: rotación, mayor movimiento, sin movimiento, exactitud, pedidos completos y a tiempo, tiempos de surtido y de recepción y rendimiento por zona, del almacén elegido y dentro del alcance (valor solo con `inventory.cost.read`); WMS-32, ADR 0082. | Sí | Sí | No | No | No | Sí | No | No | Sí | No | No | No |
-| `inventory.worker_performance.read` | Rendimiento por persona en los indicadores (tareas entregadas, lo que tardaron, movimientos registrados) y filtro por persona; dato sensible: el piso no lo ve y no se conserva en una sesión de PIN; WMS-32, ADR 0082. | Sí | Sí | No | No | No | Sí | No | No | Sí | No | No | No |
-| `inventory.slotting.read` | Ver sugerencias de reubicación (acercar a surtido lo que sale seguido, sacar de surtido lo que no se mueve, juntar lo repartido) del almacén activo y dentro del alcance; convertir una en tarea pide además `inventory.task.create`; WMS-65, ADR 0086. | Sí | Sí | Sí | No | Sí | Sí | No | No | Sí | No | No | No |
 | `inventory.task.read` | Consultar tareas de traslado, su estado y quién las tiene; WMS-06. | Sí | Sí | Sí | No | Sí | Sí | Sí | Sí | Sí | Sí | No | No |
 | `inventory.task.create` | Crear tareas de traslado (producto, origen, destino, cantidad, prioridad) y asignarlas a una persona; WMS-06. | Sí | Sí | Sí | No | No | Sí | No | No | No | No | No | No |
 | `inventory.task.execute` | Tomar una tarea, confirmar que se recogió y que se entregó (la entrega escribe la reubicación) y reportar un problema; WMS-06. No permite reubicar libremente. | Sí | Sí | Sí | No | No | Sí | Sí | Sí | No | Sí | No | No |
@@ -172,10 +164,6 @@ Consultar equivalencias (INV-09) no concede permiso para confirmar el movimiento
 | `inventory.shipment.export` | Descargar el PDF de un embarque (hoja de embarque, sin precios), sujeto a poder ver el embarque; WMS-16. | Sí | Sí | Sí | No | Sí | Sí | Sí | No | Sí | No | No | No |
 | `inventory.customer_return.read` | Consultar devoluciones de clientes: qué regresó, de qué pedido, quién lo devolvió, qué sigue en inspección y qué se decidió; WMS-17 (ADR 0046). | Sí | Sí | Sí | No | Sí | Sí | Sí | No | Sí | No | No | No |
 | `inventory.customer_return.create` | Registrar una devolución de cliente (con un pedido despachado o, si la empresa lo permite, sin pedido): entra en inspección, nunca disponible, y no se reversa. Decidir qué pasa con lo devuelto usa `inventory.status.release` (disponible) o `inventory.status.change` (dañado, rechazado o a restauración, WMS-75); WMS-17. | Sí | Sí | Sí | No | No | Sí | Sí | No | No | No | No | No |
-| `inventory.facility_transfer.read` | Consultar traslados entre almacenes del almacén donde se trabaja (enviados desde ahí y por recibir ahí): qué lleva, qué llegó y qué se resolvió; quien solo alcanza un lado no ve las ubicaciones del otro; WMS-19 (ADR 0048). | Sí | Sí | Sí | No | Sí | Sí | Sí | No | Sí | No | No | No |
-| `inventory.facility_transfer.export` | Descargar el PDF de un traslado entre almacenes (hoja de traslado, sin costos: qué lleva, lo recibido y espacio para firmas), sujeto a poder ver el traslado; quien solo alcanza un lado no ve las ubicaciones del otro; WMS-19B (ADR 0048). | Sí | Sí | Sí | No | Sí | Sí | Sí | No | Sí | No | No | No |
-| `inventory.facility_transfer.create` | Crear un traslado en borrador hacia otro almacén de la empresa, agregar y quitar productos (con su ubicación de origen, lote y series) y cancelarlo con motivo mientras es borrador; no mueve existencias; WMS-19. | Sí | Sí | Sí | No | No | Sí | No | No | No | No | No | No |
-| `inventory.facility_transfer.send` | Enviar un traslado: saca del origen lo que lleva y lo deja en tránsito en el destino (no disponible en ningún almacén) en un solo movimiento; no se reversa; WMS-19. | Sí | Sí | Sí | No | No | Sí | No | No | No | No | No | No |
 | `inventory.facility_transfer.receive` | Recibir en el almacén de destino lo que llegó de un traslado (bien o dañado), en una ubicación del destino; nunca más de lo enviado; WMS-19. | Sí | Sí | Sí | No | No | Sí | Sí | No | No | No | No | No |
 | `inventory.facility_transfer.resolve` | Resolver con motivo lo que no llegó de un traslado: «se perdió» (baja desde tránsito, en el destino) o «regresó al origen» (vuelve disponible, en el origen); WMS-19. | Sí | Sí | Sí | No | No | Sí | No | No | No | No | No | No |
 | `inventory.incident.read` | Consultar las incidencias del almacén donde se trabaja (abiertas, en atención y cerradas), su ficha y sus notas, dentro del alcance por almacén y zona; WMS-39 (ADR 0057). | Sí | Sí | Sí | No | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí |
@@ -187,7 +175,7 @@ Consultar equivalencias (INV-09) no concede permiso para confirmar el movimiento
 | `inventory.import.read` | Consultar archivo, errores, progreso, resultado parcial y fecha de actualización de una importación autorizada; IMP-02/05/08/10. | Sí | Sí | Sí | No | No | Sí | No | No | Sí | No | No | No |
 | `inventory.import.confirm` | Confirmar importación y reservas; exige además cada permiso de la operación importada; IMP-07/08/09/10. | Sí | Sí | Sí | No | No | Sí | No | No | No | No | No | No |
 | `inventory.import.cancel` | Cancelar trabajo y liberar solo reservas no consumidas, sin revertir lo ya aplicado; IMP-08B. | Sí | Sí | Sí | No | No | Sí | No | No | No | No | No | No |
-| `inventory.export.create` | Generar/descargar exportación segura de catálogo, existencias e historial legibles por el actor; IMP-11, sección 4; pregunta 5. Los indicadores de almacén (WMS-34, ADR 0085) piden además `inventory.kpi.read`. | Sí | Sí | Sí | Sí | Sí | Sí | No | No | Sí | No | No | No |
+| `inventory.export.create` | Generar/descargar exportación segura de catálogo, existencias e historial legibles por el actor; IMP-11, sección 4; pregunta 5. Los indicadores de almacén (WMS-34, ADR 0085) piden además `analytics.inventory.read`. | Sí | Sí | Sí | Sí | Sí | Sí | No | No | Sí | No | No | No |
 
 Importar no permite eludir controles manuales: productos nuevos requieren `inventory.product.create`; actualizaciones, `inventory.product.update`; reactivaciones, `inventory.product.reactivate`; presentaciones nuevas o modificadas, su permiso correspondiente; saldos iniciales, `inventory.opening.create`; salidas diarias, `inventory.exit.create`. Validar todo antes de confirmar y otra vez al ejecutar lo pertinente. Archivo, ejecución, lectura y cancelación de un job permanecen dentro de la empresa y de las operaciones autorizadas al actor.
 
@@ -256,7 +244,6 @@ Permisos del módulo Producción; ninguno da nada sin el módulo contratado (MOD
 | `production.scrap.create` | Reportar merma extra de material, fuera del costo del producto; WMS-29. | Sí | Sí | No | No | No | No | No | No | No | Sí | Sí | No |
 | `production.shift.manage` | Configurar los turnos de producción por almacén; WMS-29. | Sí | Sí | No | No | No | No | No | No | No | No | Sí | No |
 | `production.output.verify` | Verificar lo producido cuando la empresa no tiene Calidad (P5): el Encargado de producción y el jefe de almacén (Administración, Almacén y Supervisor de almacén, P3); con Calidad lo hace el Inspector; WMS-30B (ADR 0091). | Sí | Sí | Sí | No | No | Sí | No | No | No | No | Sí | No |
-| `production.kpi.read` | Indicadores de producción: órdenes cerradas completas y a tiempo, tiempos desde la liberación, buenas y malas por producto, merma de material, material contra receta y por área, del almacén elegido y de las áreas del alcance (costo de lo producido solo con `inventory.cost.read`); WMS-33, ADR 0106. | Sí | Sí | No | No | Sí | No | No | No | Sí | No | Sí | No |
 
 Almacén y Supervisor de almacén **deciden** solicitudes de producción (P7c) y leen recetas y órdenes para hacerlo, pero no reciben ningún permiso que cambie órdenes: aceptar crea la orden por el servicio de WMS-28B, que guarda quién aprobó y quién ejecutó (P7d); cancelar y cerrar siguen siendo del Encargado de producción y de Administración. Sin Calidad, verifican lo producido con `production.output.verify` (P3, P5; WMS-30B, ADR 0091); con Calidad lo verifica el Inspector y ellos liberan a mano con «Cambiar estado» solo lo que no está retenido.
 
@@ -272,8 +259,35 @@ Calidad no se contrata sin Producción (D9). El rol IC no da nada sin Calidad.
 | `quality.lot.release` | Iniciar y decidir la verificación de lo que está en cuarentena; WMS-30B. | Sí | Sí | No | No | No | No | No | No | No | No | No | Sí |
 | `quality.plan.read` | Consultar planes de inspección y defectos; WMS-30A. | Sí | Sí | No | No | Sí | No | No | No | Sí | No | No | Sí |
 | `quality.plan.manage` | Crear y cambiar planes de inspección y defectos; WMS-30A. | Sí | Sí | No | No | No | No | No | No | No | No | No | No |
-| `quality.kpi.read` | Indicadores de calidad: verificaciones decididas, aprobadas a la primera por origen y producto, defectos, tiempos de verificación y abiertas, del almacén elegido y de las ubicaciones del alcance; WMS-33, ADR 0106. | Sí | Sí | No | No | Sí | No | No | No | Sí | No | No | Sí |
 
+
+### Almacén avanzado (MOD-C1, ADR 0110)
+
+Los permisos de este bloque operan solo con el módulo Almacén avanzado en uso; los roles que los reciben no cambiaron (decisión D-3 del fundador).
+
+| Permiso | Alcance y referencia | T | A | AL | CO | CN | SU | AS | MO | GE | OP | EP | IC |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `warehouse.location.create` | Crear zonas, pasillos y estantes de la instalación; INV-14. | Sí | Sí | Sí | No | No | Sí | No | No | No | No | No | No |
+| `warehouse.facility.reactivate` | Reactivar un almacén archivado con las ubicaciones que se archivaron con él, dentro del límite del plan; no en una terminal con PIN; WMS-85, ADR 0088. | Sí | Sí | No | No | No | No | No | No | No | No | No | No |
+| `warehouse.count_program.read` | Consultar los programas de conteo cíclico del almacén y qué conteos generaron; WMS-55 (ADR 0050). | Sí | Sí | Sí | No | No | Sí | No | No | Sí | No | No | No |
+| `warehouse.count_program.manage` | Crear, cambiar, pausar y reanudar programas de conteo cíclico (qué cubren, cada cuánto, cuántas ubicaciones por día, ABC) y generar ya los conteos de hoy; WMS-55. | Sí | Sí | Sí | No | No | Sí | No | No | No | No | No | No |
+| `warehouse.slotting.read` | Ver sugerencias de reubicación (acercar a surtido lo que sale seguido, sacar de surtido lo que no se mueve, juntar lo repartido) del almacén activo y dentro del alcance; convertir una en tarea pide además `inventory.task.create`; WMS-65, ADR 0086. | Sí | Sí | Sí | No | Sí | Sí | No | No | Sí | No | No | No |
+| `warehouse.facility_transfer.read` | Consultar traslados entre almacenes del almacén donde se trabaja (enviados desde ahí y por recibir ahí): qué lleva, qué llegó y qué se resolvió; quien solo alcanza un lado no ve las ubicaciones del otro; WMS-19 (ADR 0048). | Sí | Sí | Sí | No | Sí | Sí | Sí | No | Sí | No | No | No |
+| `warehouse.facility_transfer.export` | Descargar el PDF de un traslado entre almacenes (hoja de traslado, sin costos: qué lleva, lo recibido y espacio para firmas), sujeto a poder ver el traslado; quien solo alcanza un lado no ve las ubicaciones del otro; WMS-19B (ADR 0048). | Sí | Sí | Sí | No | Sí | Sí | Sí | No | Sí | No | No | No |
+| `warehouse.facility_transfer.create` | Crear un traslado en borrador hacia otro almacén de la empresa, agregar y quitar productos (con su ubicación de origen, lote y series) y cancelarlo con motivo mientras es borrador; no mueve existencias; WMS-19. | Sí | Sí | Sí | No | No | Sí | No | No | No | No | No | No |
+| `warehouse.facility_transfer.send` | Enviar un traslado: saca del origen lo que lleva y lo deja en tránsito en el destino (no disponible en ningún almacén) en un solo movimiento; no se reversa; WMS-19. | Sí | Sí | Sí | No | No | Sí | No | No | No | No | No | No |
+
+### Analítica (MOD-C1, ADR 0110)
+
+Los permisos de este bloque se usan solo con el módulo Analítica en uso; con su derecho vencido las pantallas se ocultan y la exportación se rechaza (decisión D-6).
+
+| Permiso | Alcance y referencia | T | A | AL | CO | CN | SU | AS | MO | GE | OP | EP | IC |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `analytics.count_accuracy.read` | Exactitud de inventario: de lo contado y aplicado en la semana o el mes, qué parte coincidió con el sistema, comparada con el periodo anterior (el valor de las diferencias, solo con `inventory.cost.read`); WMS-55. | Sí | Sí | No | No | No | Sí | No | No | Sí | No | No | No |
+| `analytics.inventory.read` | Indicadores de almacén: rotación, mayor movimiento, sin movimiento, exactitud, pedidos completos y a tiempo, tiempos de surtido y de recepción y rendimiento por zona, del almacén elegido y dentro del alcance (valor solo con `inventory.cost.read`); WMS-32, ADR 0082. | Sí | Sí | No | No | No | Sí | No | No | Sí | No | No | No |
+| `analytics.performance.read` | Rendimiento por persona en los indicadores (tareas entregadas, lo que tardaron, movimientos registrados) y filtro por persona; dato sensible: el piso no lo ve y no se conserva en una sesión de PIN; WMS-32, ADR 0082. | Sí | Sí | No | No | No | Sí | No | No | Sí | No | No | No |
+| `analytics.production.read` | Indicadores de producción: órdenes cerradas completas y a tiempo, tiempos desde la liberación, buenas y malas por producto, merma de material, material contra receta y por área, del almacén elegido y de las áreas del alcance (costo de lo producido solo con `inventory.cost.read`); WMS-33, ADR 0106. | Sí | Sí | No | No | Sí | No | No | No | Sí | No | Sí | No |
+| `analytics.quality.read` | Indicadores de calidad: verificaciones decididas, aprobadas a la primera por origen y producto, defectos, tiempos de verificación y abiertas, del almacén elegido y de las ubicaciones del alcance; WMS-33, ADR 0106. | Sí | Sí | No | No | Sí | No | No | No | Sí | No | No | Sí |
 
 ## Cobertura de pasos sin permiso interactivo propio
 

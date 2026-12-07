@@ -128,7 +128,7 @@ export type WarehouseIndicators = {
   /** Warehouses the person can choose (active, in scope). */
   facilities: { id: string; name: string }[];
   product: { id: string; name: string; sku: string } | null;
-  /** Only with `inventory.worker_performance.read`. */
+  /** Only with `analytics.performance.read`. */
   person?: { userId: string; name: string | null } | null;
   orders: {
     shipped: number;
@@ -146,7 +146,7 @@ export type WarehouseIndicators = {
   receiving: KpiTimes & { withTasks: boolean };
   /** Tasks delivered in the period whose origin is in the place (WMS-34). */
   tasksDelivered: number;
-  /** Only with `inventory.count_accuracy.read`. */
+  /** Only with `analytics.count_accuracy.read`. */
   accuracy?: AccuracyFigures;
   /** The headline figures of the period before (WMS-34, ADR 0085). */
   previous?: KpiHeadline & { period: KpiPeriod };
@@ -159,7 +159,7 @@ export type WarehouseIndicators = {
   };
   /** `truncated`: more products with stock than were read. */
   idle: { days: number; count: number; rows: KpiIdleRow[]; truncated: boolean };
-  /** Only with `inventory.worker_performance.read`. */
+  /** Only with `analytics.performance.read`. */
   people?: KpiPersonRow[];
   zones: KpiZoneRow[];
   /** Rows of delivered tasks read for times were capped. */
@@ -190,7 +190,7 @@ export type KpiHeadline = {
   picking: WarehouseIndicators["picking"];
   receiving: WarehouseIndicators["receiving"];
   tasksDelivered: number;
-  /** Only with `inventory.count_accuracy.read`. */
+  /** Only with `analytics.count_accuracy.read`. */
   accuracy?: AccuracyFigures;
   exits: {
     lines: number;
@@ -475,7 +475,7 @@ export async function getWarehouseIndicators(
   await assertModulePermission(
     actor.organizationId,
     actor.userId,
-    "inventory.kpi.read",
+    "analytics.inventory.read",
   );
   const client = forOrganization(actor.organizationId);
   // The company's zone is read once; every day below is worked out from it.
@@ -502,11 +502,11 @@ export async function getWarehouseIndicators(
     readSetting(client, KPI_IDLE_DAYS),
     readSetting(client, PUTAWAY_MODE),
   ]);
-  // The other reads are of the same module as `inventory.kpi.read`, which
+  // The other reads are of the same module as `analytics.inventory.read`, which
   // just passed with its entitlement: the role decides, read once.
   const costs = can(subject, "inventory.cost.read");
-  const seesPeople = can(subject, "inventory.worker_performance.read");
-  const seesAccuracy = can(subject, "inventory.count_accuracy.read");
+  const seesPeople = can(subject, "analytics.performance.read");
+  const seesAccuracy = can(subject, "analytics.count_accuracy.read");
   const today = dayOf(options.now ?? new Date(), timeZone);
 
   // Warehouses the person reaches; one asked for outside them is ignored.
@@ -1128,7 +1128,7 @@ export async function getIndicatorsByFacility(
   await assertModulePermission(
     actor.organizationId,
     actor.userId,
-    "inventory.kpi.read",
+    "analytics.inventory.read",
   );
   const client = forOrganization(actor.organizationId);
   const [timeZone, scope, scoped, subject, allFacilities, putawayMode] =
@@ -1145,7 +1145,7 @@ export async function getIndicatorsByFacility(
       readSetting(client, PUTAWAY_MODE),
     ]);
   const costs = can(subject, "inventory.cost.read");
-  const seesAccuracy = can(subject, "inventory.count_accuracy.read");
+  const seesAccuracy = can(subject, "analytics.count_accuracy.read");
   const today = dayOf(options.now ?? new Date(), timeZone);
   const period = resolvePeriod(today, {
     preset: options.preset,

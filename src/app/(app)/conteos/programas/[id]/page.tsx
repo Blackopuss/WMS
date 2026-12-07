@@ -40,7 +40,7 @@ export default async function ProgramaPage({
       Programas de conteo
     </Link>
   );
-  if (!access.can("inventory.count_program.read")) {
+  if (!access.can("warehouse.count_program.read")) {
     return (
       <PageContainer>
         {back}
@@ -67,7 +67,7 @@ export default async function ProgramaPage({
   if (!program) notFound();
   const canManage =
     moduleState === "active" &&
-    access.allows("inventory.count_program.manage") &&
+    access.allows("warehouse.count_program.manage") &&
     access.can("inventory.location.read");
   const locations = canManage ? await listStockLocations(actor) : [];
   const { plan } = program;

@@ -1,10 +1,4 @@
-import {
-  ChevronLeft,
-  ChevronRight,
-  Factory,
-  MapPin,
-  Search,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Factory, Search } from "lucide-react";
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
@@ -97,42 +91,27 @@ export default async function NuevaOrdenPage({
         <p className="-mt-2 text-sm text-muted-foreground">
           {chosen.sku} · receta {chosen.versionText}
         </p>
-        {areas.length === 0 ? (
-          <EmptyState
-            icon={MapPin}
-            title="No hay áreas de producción"
-            description="Una orden se hace en una ubicación de uso «Producción» de este almacén. Cambia el uso de una ubicación en Ubicaciones."
-            action={
-              access.can("inventory.location.read") ? (
-                <Button asChild variant="outline">
-                  <Link href="/ubicaciones">Ir a Ubicaciones</Link>
-                </Button>
-              ) : undefined
-            }
-          />
-        ) : (
-          <ProductionOrderForm
-            target={{ productId: chosen.id }}
-            unitName={getUnit(chosen.unitCode).plural}
-            areas={areas}
-            people={people}
-            initial={{
-              quantity: "",
-              areaLocationId:
-                chosen.areaLocationId &&
-                areas.some((area) => area.id === chosen.areaLocationId)
-                  ? chosen.areaLocationId
-                  : areas.length === 1
-                    ? areas[0]!.id
-                    : "",
-              dueOn: "",
-              priority: "NORMAL",
-              note: "",
-              assigneeIds: [],
-            }}
-            submitLabel="Crear orden"
-          />
-        )}
+        <ProductionOrderForm
+          target={{ productId: chosen.id }}
+          unitName={getUnit(chosen.unitCode).plural}
+          areas={areas}
+          people={people}
+          initial={{
+            quantity: "",
+            areaLocationId:
+              chosen.areaLocationId &&
+              areas.some((area) => area.id === chosen.areaLocationId)
+                ? chosen.areaLocationId
+                : areas.length === 1
+                  ? areas[0]!.id
+                  : "",
+            dueOn: "",
+            priority: "NORMAL",
+            note: "",
+            assigneeIds: [],
+          }}
+          submitLabel="Crear orden"
+        />
       </PageContainer>
     );
   }

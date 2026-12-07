@@ -9,7 +9,11 @@ import {
   writeCustomValues,
   type CustomFieldInput,
 } from "@/platform/custom-fields";
-import { assertModulePermission } from "@/platform/billing";
+import {
+  assertModuleInUse,
+  assertModuleInUseWithin,
+  assertModulePermission,
+} from "@/platform/billing";
 import {
   LOCKING_TRANSACTION,
   forOrganization,
@@ -109,6 +113,8 @@ export type LocationResult =
       customErrors?: Record<string, string>;
     };
 
+const WAREHOUSE_MODULE = "warehouse";
+
 type Failure = Extract<LocationResult, { ok: false }>;
 
 /** Carries an expected failure out of the transaction so it rolls back. */
@@ -148,6 +154,8 @@ type Tx = Pick<
   | "productCategory"
   | "customField"
   | "customFieldValue"
+  | "entitlement"
+  | "subscription"
 >;
 
 type Level = { id: string; depth: number; name: string };
@@ -809,7 +817,7 @@ export async function createLocation(
   await assertModulePermission(
     organizationId,
     userId,
-    "inventory.location.create",
+    "warehouse.location.create",
   );
   // At the root, the warehouse the person works in (WMS-18); inside
   // another location, the warehouse of that one.
@@ -850,6 +858,7 @@ export async function createLocation(
           `Llegaste al máximo de ${MAX_LOCATIONS.toLocaleString("es-MX")} ubicaciones.`,
         );
       }
+      await assertModuleInUseWithin(tx, organizationId, WAREHOUSE_MODULE);
       const id = newId();
       await tx.location.create({
         data: {
@@ -1025,6 +1034,9 @@ export async function editLocation(
         location.id,
       );
     }
+    if (!location.isDefault) {
+      await assertModuleInUseWithin(tx, organizationId, WAREHOUSE_MODULE);
+    }
     await tx.location.updateMany({
       where: { id: location.id },
       data: { name, code, type },
@@ -1089,6 +1101,7 @@ export async function setLocationLimits(
     userId,
     "inventory.location.update",
   );
+  await assertModuleInUse(organizationId, WAREHOUSE_MODULE);
   return changeTree(organizationId, async (tx) => {
     const location = await findLocation(tx, locationId);
     await assertLocationsInScope(tx, userId, [location.id]);
@@ -1098,6 +1111,7 @@ export async function setLocationLimits(
     }
     const before = await limitsOf(tx, location.id);
     if (sameLimits(before, after)) reject("unchanged", "No cambiaste nada.");
+    await assertModuleInUseWithin(tx, organizationId, WAREHOUSE_MODULE);
     await writeLimits(tx, organizationId, location.id, before, after);
     await recordAuditEvent(tx, {
       organizationId,
@@ -1152,6 +1166,7 @@ export async function moveLocation(
     userId,
     "inventory.location.update",
   );
+  await assertModuleInUse(organizationId, WAREHOUSE_MODULE);
   return changeTree(organizationId, async (tx) => {
     const location = await findLocation(tx, locationId);
     await assertLocationsInScope(tx, userId, [location.id]);
@@ -1206,6 +1221,7 @@ export async function moveLocation(
       );
     }
     const before = await pathOf(tx, location);
+    await assertModuleInUseWithin(tx, organizationId, WAREHOUSE_MODULE);
     await tx.location.updateMany({
       where: { id: location.id },
       data: { parentId: parent?.id ?? null },
@@ -1395,6 +1411,7 @@ export async function restoreLocation(
     userId,
     "inventory.location.archive",
   );
+  await assertModuleInUse(organizationId, WAREHOUSE_MODULE);
   return changeTree(organizationId, async (tx) => {
     const location = await findLocation(tx, locationId);
     await assertLocationsInScope(tx, userId, [location.id]);
@@ -1422,6 +1439,7 @@ export async function restoreLocation(
         );
       }
     }
+    await assertModuleInUseWithin(tx, organizationId, WAREHOUSE_MODULE);
     await tx.location.updateMany({
       where: { id: location.id },
       data: { archivedAt: null },
@@ -1631,6 +1649,7 @@ export async function saveLocationLevels(
     userId,
     "inventory.location.update",
   );
+  await assertModuleInUse(organizationId, WAREHOUSE_MODULE);
   const active = await getActiveFacility(actor);
   return changeTree(
     organizationId,
@@ -1712,6 +1731,7 @@ export async function saveLocationLevels(
             names[index] === current[index]?.name,
         );
       if (same) reject("unchanged", "No cambiaste nada.", "levels");
+      await assertModuleInUseWithin(tx, organizationId, WAREHOUSE_MODULE);
 
       if (removed.length > 0) {
         await tx.locationLevel.deleteMany({

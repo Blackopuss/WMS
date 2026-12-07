@@ -325,7 +325,7 @@ export async function MovementScreen({
             title="Solo tienes una ubicación"
             description="Para reubicar necesitas al menos dos. Crea zonas, pasillos o estantes en Ubicaciones."
             action={
-              access.allows("inventory.location.create") ? (
+              access.allows("warehouse.location.create") ? (
                 <Button asChild variant="outline">
                   <Link href="/ubicaciones">Ir a Ubicaciones</Link>
                 </Button>

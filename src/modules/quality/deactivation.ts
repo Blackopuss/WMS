@@ -34,8 +34,8 @@ export async function qualityOpenWork(
   if (open > 0) {
     notes.push(
       open === 1
-        ? "1 verificación está abierta: lo que retiene seguirá retenido hasta que Calidad vuelva y la decida, o hasta que la cancele quien verifica lo producido (con Producción en uso)."
-        : `${open} verificaciones están abiertas: lo que retienen seguirá retenido hasta que Calidad vuelva y las decida, o hasta que las cancele quien verifica lo producido (con Producción en uso).`,
+        ? "1 verificación está abierta: lo que retiene seguirá retenido hasta que Calidad vuelva y la decida. Si es de lo producido y Producción sigue en uso, también la puede cancelar quien verifica lo producido."
+        : `${open} verificaciones están abiertas: lo que retienen seguirá retenido hasta que Calidad vuelva y las decida. Las de lo producido, con Producción en uso, también las puede cancelar quien verifica lo producido.`,
     );
   }
   return notes;

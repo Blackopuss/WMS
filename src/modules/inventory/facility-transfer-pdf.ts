@@ -342,7 +342,7 @@ export async function buildFacilityTransferPdf(
   await assertModulePermission(
     organizationId,
     userId,
-    "inventory.facility_transfer.export",
+    "warehouse.facility_transfer.export",
   );
   const transfer = await getFacilityTransfer(actor, transferId);
   if (!transfer) return null;

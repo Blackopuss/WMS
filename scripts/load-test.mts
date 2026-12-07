@@ -137,6 +137,8 @@ async function seed(size: number): Promise<Company> {
   });
   for (const grant of [
     { kind: "MODULE" as const, key: "inventory", value: null },
+    { kind: "MODULE" as const, key: "warehouse", value: null },
+    { kind: "MODULE" as const, key: "analytics", value: null },
     { kind: "LIMIT" as const, key: "active_products", value: size },
     { kind: "LIMIT" as const, key: "users", value: 5 },
   ]) {

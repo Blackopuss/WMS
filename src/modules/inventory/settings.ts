@@ -78,7 +78,7 @@ export const ENTRY_REPEAT_WINDOW = {
  */
 export const CAPACITY_MODE = {
   key: "inventory.capacity.mode",
-  module: "inventory",
+  module: "warehouse",
   area: "Ubicaciones",
   label: "Al pasar la capacidad de una ubicación",
   options: [
@@ -160,7 +160,7 @@ export const EXPIRY_NOTICE = {
  */
 export const PUTAWAY_MODE = {
   key: "inventory.putaway.mode",
-  module: "inventory",
+  module: "warehouse",
   area: "Acomodo",
   label: "Cómo se acomoda lo que llega",
   options: [
@@ -185,7 +185,7 @@ export const PUTAWAY_MODE = {
  */
 export const PUTAWAY_PREFERENCE = {
   key: "inventory.putaway.preference",
-  module: "inventory",
+  module: "warehouse",
   area: "Acomodo",
   label: "Qué lugar se recomienda",
   options: [
@@ -211,7 +211,7 @@ export const PUTAWAY_PREFERENCE = {
  */
 export const CONTAINERS_MODE = {
   key: "inventory.containers.mode",
-  module: "inventory",
+  module: "warehouse",
   area: "Tarimas",
   label: "Tarimas y cajas",
   options: [
@@ -237,7 +237,7 @@ export const CONTAINERS_MODE = {
  */
 export const PACKING_MODE = {
   key: "inventory.packing.mode",
-  module: "inventory",
+  module: "warehouse",
   area: "Empaque",
   label: "Verificar y empacar pedidos",
   options: [
@@ -449,7 +449,7 @@ export const LABEL_CODES_SETTING = {
  */
 export const REPLENISHMENT_MODE = {
   key: "inventory.replenishment.mode",
-  module: "inventory",
+  module: "warehouse",
   area: "Reposición",
   label: "Reposición de surtido",
   options: [
@@ -474,7 +474,7 @@ export const REPLENISHMENT_MODE = {
  */
 export const ABC_BASIS = {
   key: "inventory.abc.basis",
-  module: "inventory",
+  module: "warehouse",
   area: "Conteos",
   label: "Qué hace a un producto clase A",
   options: [
@@ -495,7 +495,7 @@ export const ABC_BASIS = {
 /** WMS-55: where the classes A, B and C split, of what was measured. */
 export const ABC_CUTS = {
   key: "inventory.abc.cuts",
-  module: "inventory",
+  module: "warehouse",
   area: "Conteos",
   label: "Cómo se reparten las clases A, B y C",
   options: [
@@ -521,7 +521,7 @@ export const ABC_CUTS = {
 /** WMS-55: how far back the ABC classification looks. */
 export const ABC_PERIOD = {
   key: "inventory.abc.period",
-  module: "inventory",
+  module: "warehouse",
   area: "Conteos",
   label: "Periodo para la clasificación ABC",
   options: [
@@ -613,7 +613,7 @@ export const MAKE_TO_ORDER_MODE = {
 
 export const CROSS_DOCK_MODE = {
   key: "inventory.crossdock.mode",
-  module: "inventory",
+  module: "warehouse",
   area: "Acomodo",
   label: "Lo que llega para un pedido que espera",
   options: [
@@ -674,7 +674,7 @@ export const ADJUSTMENT_APPROVAL_THRESHOLD = {
  */
 export const PICKING_MODE = {
   key: "inventory.picking.mode",
-  module: "inventory",
+  module: "warehouse",
   area: "Surtido",
   label: "Cómo se organiza el surtido",
   options: [
@@ -838,7 +838,7 @@ export const KPI_IDLE_DAYS = {
  */
 export const SLOTTING_FAST_CLASSES = {
   key: "inventory.slotting.fast_classes",
-  module: "inventory",
+  module: "warehouse",
   area: "Sugerencias de reubicación",
   label: "Qué productos se sugiere acercar a surtido",
   options: [
@@ -859,7 +859,7 @@ export const SLOTTING_FAST_CLASSES = {
 /** WMS-65: suggest joining the same lot spread over storage places. */
 export const SLOTTING_CONSOLIDATE = {
   key: "inventory.slotting.consolidate",
-  module: "inventory",
+  module: "warehouse",
   area: "Sugerencias de reubicación",
   label: "Sugerir juntar lo repartido",
   options: [
@@ -876,7 +876,7 @@ export const SLOTTING_CONSOLIDATE = {
 /** WMS-65: how many suggestions are shown at once. */
 export const SLOTTING_LIMIT = {
   key: "inventory.slotting.limit",
-  module: "inventory",
+  module: "warehouse",
   area: "Sugerencias de reubicación",
   label: "Cuántas sugerencias mostrar a la vez",
   options: [

@@ -50,7 +50,7 @@ export default async function TrasladosPage({
       Movimientos
     </Link>
   );
-  if (!access.can("inventory.facility_transfer.read")) {
+  if (!access.can("warehouse.facility_transfer.read")) {
     return (
       <PageContainer>
         {back}
@@ -107,7 +107,7 @@ export default async function TrasladosPage({
   const newButton =
     moduleState === "active" &&
     several &&
-    access.allows("inventory.facility_transfer.create") ? (
+    access.allows("warehouse.facility_transfer.create") ? (
       <Button asChild>
         <Link href="/movimientos/traslados/nuevo">
           <Plus aria-hidden="true" data-icon="inline-start" />

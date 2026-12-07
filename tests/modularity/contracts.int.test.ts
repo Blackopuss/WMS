@@ -28,6 +28,30 @@ const CORE_PREFIXES = [
   "support",
 ];
 
+const KEPT_KEYS_OF_MOD_C1: Readonly<Record<string, string>> = {
+  "inventory.capacity.mode": "warehouse",
+  "inventory.putaway.mode": "warehouse",
+  "inventory.putaway.preference": "warehouse",
+  "inventory.containers.mode": "warehouse",
+  "inventory.packing.mode": "warehouse",
+  "inventory.picking.mode": "warehouse",
+  "inventory.crossdock.mode": "warehouse",
+  "inventory.replenishment.mode": "warehouse",
+  "inventory.slotting.fast_classes": "warehouse",
+  "inventory.slotting.consolidate": "warehouse",
+  "inventory.slotting.limit": "warehouse",
+  "inventory.abc.basis": "warehouse",
+  "inventory.abc.cuts": "warehouse",
+  "inventory.abc.period": "warehouse",
+  "inventory.transfer_incoming": "warehouse",
+  "inventory.transfer_differences": "warehouse",
+  "inventory.replenishment": "warehouse",
+  "inventory.cycle_counts": "warehouse",
+  "inventory.facility_transfer": "warehouse",
+};
+
+const ownerOf = (key: string) => KEPT_KEYS_OF_MOD_C1[key] ?? prefixOf(key);
+
 function wrongOwners(
   rows: readonly { key: string; module: string | null }[],
 ): string[] {
@@ -35,7 +59,7 @@ function wrongOwners(
     .filter((row) =>
       row.module === null
         ? moduleIds.includes(prefixOf(row.key))
-        : !moduleIds.includes(row.module) || prefixOf(row.key) !== row.module,
+        : !moduleIds.includes(row.module) || ownerOf(row.key) !== row.module,
     )
     .map((row) => row.key);
 }
@@ -60,6 +84,20 @@ describe("every contribution to the core belongs to one registered module", () =
       owned.length +
         PERMISSIONS.filter((p) => p.startsWith("platform.")).length,
     ).toBe(PERMISSIONS.length);
+  });
+
+  it("every key kept in MOD-C1 (ADR 0110, 3.3 and 3.5) is declared by its new module and by no other", () => {
+    const declared = new Map<string, string | null | undefined>();
+    for (const row of [...operationSettings, ...notificationTypes]) {
+      declared.set(row.key, row.module);
+    }
+    for (const round of scheduledRounds) declared.set(round.name, round.module);
+    for (const source of searchSources) {
+      declared.set(source.kind, moduleOfPermission(source.permission));
+    }
+    for (const [key, module] of Object.entries(KEPT_KEYS_OF_MOD_C1)) {
+      expect(declared.get(key), key).toBe(module);
+    }
   });
 
   it("operation settings", () => {
@@ -99,7 +137,7 @@ describe("every contribution to the core belongs to one registered module", () =
     const wrong = searchSources
       .filter(
         (source) =>
-          moduleOfPermission(source.permission) !== prefixOf(source.kind),
+          moduleOfPermission(source.permission) !== ownerOf(source.kind),
       )
       .map((source) => source.kind);
     expect(wrong).toEqual([]);
@@ -117,7 +155,7 @@ describe("every contribution to the core belongs to one registered module", () =
         expect(CORE_PREFIXES, round.name).toContain(prefix);
       } else {
         expect(moduleIds, round.name).toContain(round.module);
-        expect(prefix, round.name).toBe(round.module);
+        expect(ownerOf(round.name), round.name).toBe(round.module);
       }
     }
     const loose = Object.keys(jobHandlers)
@@ -147,19 +185,29 @@ describe("the relations between modules are the documented ones and no more", ()
       integratesWith: ["production"],
       conflictsWith: [],
     },
+    warehouse: {
+      dependsOn: ["inventory"],
+      integratesWith: ["purchasing", "production", "quality"],
+      conflictsWith: [],
+    },
+    analytics: {
+      dependsOn: ["inventory"],
+      integratesWith: [],
+      conflictsWith: [],
+    },
     purchasing: {
       dependsOn: ["inventory"],
-      integratesWith: ["quality"],
+      integratesWith: ["quality", "warehouse"],
       conflictsWith: [],
     },
     production: {
       dependsOn: ["inventory"],
-      integratesWith: ["quality"],
+      integratesWith: ["quality", "warehouse"],
       conflictsWith: [],
     },
     quality: {
-      dependsOn: ["production"],
-      integratesWith: ["purchasing"],
+      dependsOn: ["inventory"],
+      integratesWith: ["production", "purchasing", "warehouse"],
       conflictsWith: [],
     },
   };

@@ -1134,7 +1134,7 @@ export async function listSlottingSuggestions(
   await assertModulePermission(
     actor.organizationId,
     actor.userId,
-    "inventory.slotting.read",
+    "warehouse.slotting.read",
   );
   const client = forOrganization(actor.organizationId);
   const facility = await activeFacilityOf(client, actor.userId);
@@ -1198,7 +1198,7 @@ export async function acceptSlottingSuggestion(
   await assertModulePermission(
     organizationId,
     userId,
-    "inventory.slotting.read",
+    "warehouse.slotting.read",
   );
   await assertModulePermission(organizationId, userId, "inventory.task.create");
   const lotId = input.lotId || null;

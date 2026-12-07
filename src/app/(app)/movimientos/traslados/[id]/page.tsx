@@ -91,7 +91,7 @@ export default async function TrasladoPage({
       Traslados entre almacenes
     </Link>
   );
-  if (!access.can("inventory.facility_transfer.read")) {
+  if (!access.can("warehouse.facility_transfer.read")) {
     return (
       <PageContainer>
         {back}
@@ -134,13 +134,13 @@ export default async function TrasladoPage({
     active &&
     view.status === "DRAFT" &&
     view.atOrigin &&
-    access.allows("inventory.facility_transfer.create");
+    access.allows("warehouse.facility_transfer.create");
   const sends =
     active &&
     view.status === "DRAFT" &&
     view.atOrigin &&
     view.lines.length > 0 &&
-    access.allows("inventory.facility_transfer.send");
+    access.allows("warehouse.facility_transfer.send");
   const receives =
     active &&
     view.status === "SENT" &&
@@ -162,7 +162,7 @@ export default async function TrasladoPage({
       <PageHeader title={`Traslado ${view.numberText}`} />
       <div className="-mt-2 flex flex-wrap items-center gap-x-6 gap-y-1">
         <Badge variant={STATUS_VARIANT[view.status]}>{view.statusLabel}</Badge>
-        {access.can("inventory.facility_transfer.export") && (
+        {access.can("warehouse.facility_transfer.export") && (
           <a
             href={`/api/movimientos/traslados/${idPath(view.id)}/pdf`}
             className={linkClass}

@@ -110,7 +110,7 @@ describe("Consulta no escribe (NEG-01, NEG-02)", () => {
     const allowed = new Set<Permission>([
       "inventory.export.create",
       "inventory.shipment.export",
-      "inventory.facility_transfer.export",
+      "warehouse.facility_transfer.export",
     ]);
     for (const permission of writes("inventory.")) {
       if (!allowed.has(permission)) await denied(org, viewer, permission);

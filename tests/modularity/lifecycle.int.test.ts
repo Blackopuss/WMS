@@ -20,6 +20,7 @@ import {
 import { createProduct } from "@/platform/catalog";
 import { createSupplier } from "@/platform/contacts";
 import {
+  declareModuleDependencies,
   getEntitlements,
   invalidateEntitlements,
   setEntitlementClock,
@@ -33,6 +34,7 @@ import {
   staffUser,
   type Actor,
 } from "../setup/modules";
+import { legacyGraph, underLegacyGraph } from "../setup/legacy-graph";
 import { expectBalanced } from "./journeys";
 
 afterEach(() => invalidateEntitlements());
@@ -141,21 +143,20 @@ describe("taking a module away and giving it back", () => {
     });
   });
 
-  it("a module cannot be activated without what it depends on, nor a dependency removed under it", async () => {
+  it("since MOD-C1 every module activates with Inventario alone, Producción leaves with Calidad active, and Inventario never leaves under them", async () => {
     const actor = await companyWith(["inventory"]);
     const staff = await staffUser();
     const change = { organizationId: actor.organizationId, actorUserId: staff };
     for (const contract of moduleRegistry.all) {
-      const needs = moduleRegistry.dependenciesOf(contract.id);
-      if (needs.every((dependency) => dependency.id === "inventory")) continue;
+      if (contract.required) continue;
       expect(
-        await activateModule(moduleRegistry, {
-          ...change,
-          moduleId: contract.id,
-        }),
+        moduleRegistry.dependenciesOf(contract.id).map((each) => each.id),
         contract.id,
-      ).toMatchObject({ ok: false, reason: "missing_dependencies" });
+      ).toEqual(["inventory"]);
     }
+    done(
+      await activateModule(moduleRegistry, { ...change, moduleId: "quality" }),
+    );
     done(
       await activateModule(moduleRegistry, {
         ...change,
@@ -163,20 +164,54 @@ describe("taking a module away and giving it back", () => {
       }),
     );
     done(
-      await activateModule(moduleRegistry, { ...change, moduleId: "quality" }),
-    );
-    expect(
       await deactivateModule(moduleRegistry, {
         ...change,
         moduleId: "production",
       }),
-    ).toMatchObject({ ok: false, reason: "has_dependents" });
+    );
+    expect(await stateOf(actor.organizationId, "quality")).toBe("active");
     expect(
       await deactivateModule(moduleRegistry, {
         ...change,
         moduleId: "inventory",
       }),
     ).toMatchObject({ ok: false });
+  });
+
+  it("a module cannot be activated without what it depends on, nor a dependency removed under it (test graph of MOD-B)", async () => {
+    const registry = legacyGraph();
+    const restore = declareModuleDependencies(registry);
+    try {
+      const actor = await companyWith(["inventory"]);
+      const staff = await staffUser();
+      const change = {
+        organizationId: actor.organizationId,
+        actorUserId: staff,
+      };
+      for (const contract of registry.all) {
+        const needs = registry.dependenciesOf(contract.id);
+        if (needs.every((dependency) => dependency.id === "inventory")) {
+          continue;
+        }
+        expect(
+          await activateModule(registry, { ...change, moduleId: contract.id }),
+          contract.id,
+        ).toMatchObject({ ok: false, reason: "missing_dependencies" });
+      }
+      done(
+        await activateModule(registry, { ...change, moduleId: "production" }),
+      );
+      done(await activateModule(registry, { ...change, moduleId: "quality" }));
+      expect(
+        await deactivateModule(registry, { ...change, moduleId: "production" }),
+      ).toMatchObject({ ok: false, reason: "has_dependents" });
+      expect(
+        await deactivateModule(registry, { ...change, moduleId: "inventory" }),
+      ).toMatchObject({ ok: false });
+    } finally {
+      restore();
+      invalidateEntitlements();
+    }
   });
 });
 
@@ -188,7 +223,7 @@ describe("rights the code does not know", () => {
         id: newId(),
         organizationId: actor.organizationId,
         kind: "MODULE",
-        key: "warehouse",
+        key: "fleet",
         validFrom: new Date(Date.now() - 60_000),
       },
     });
@@ -201,7 +236,7 @@ describe("rights the code does not know", () => {
       moduleRegistry,
       actor.organizationId,
     );
-    expect(JSON.stringify(overview)).not.toContain("warehouse");
+    expect(JSON.stringify(overview)).not.toContain("fleet");
     expect((await listPurchaseOrders(actor)).total).toBe(0);
     done(await grantModules(actor.organizationId, ["inventory", "purchasing"]));
     invalidateEntitlements();
@@ -209,7 +244,8 @@ describe("rights the code does not know", () => {
   });
 });
 
-describe("a dependency that ended (D-01, corrected in MOD-B)", () => {
+describe("a dependency that ended (D-01, corrected in MOD-B; test graph of MOD-B)", () => {
+  underLegacyGraph();
   let organizationId = "";
   const later = () => Date.now() + 3 * 24 * 60 * 60 * 1000;
 
