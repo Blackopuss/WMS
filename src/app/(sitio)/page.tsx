@@ -183,7 +183,7 @@ export default function LandingPage() {
     {
       icon: ClipboardCheck,
       name: "Calidad",
-      text: "Inspección y defectos. Va junto con Producción.",
+      text: "Inspección y defectos.",
       price: `${formatMoney(from.quality)} al mes`,
     },
   ];

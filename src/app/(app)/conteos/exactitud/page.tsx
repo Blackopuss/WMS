@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import {
   NoAccessState,
+  LapsedModuleState,
   NoModuleState,
   PageContainer,
   PageHeader,
@@ -62,6 +63,19 @@ export default async function ExactitudPage({
       <PageContainer>
         {back}
         <NoModuleState module="Inventario" />
+      </PageContainer>
+    );
+  }
+  const analytics = access.moduleState("analytics");
+  if (analytics !== "active") {
+    return (
+      <PageContainer>
+        {back}
+        {analytics === "none" ? (
+          <NoModuleState module="Analítica" />
+        ) : (
+          <LapsedModuleState module="Analítica" />
+        )}
       </PageContainer>
     );
   }

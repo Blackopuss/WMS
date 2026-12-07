@@ -150,6 +150,13 @@ export default async function TrasladoPage({
     active &&
     view.status === "SENT" &&
     access.allows("inventory.facility_transfer.resolve");
+  const cancels =
+    active &&
+    view.status === "DRAFT" &&
+    view.atOrigin &&
+    (access.allows("warehouse.facility_transfer.create") ||
+      (!access.hasModule("warehouse") &&
+        access.allows("inventory.facility_transfer.resolve")));
   const pendingLines = view.lines.filter((line) => line.left !== "0");
   const places = receives
     ? await listTransferReceivePlaces(actor, view.id)
@@ -394,7 +401,7 @@ export default async function TrasladoPage({
         </section>
       )}
 
-      {editsDraft && (
+      {cancels && (
         <details className="max-w-3xl text-sm">
           <summary className="min-h-11 cursor-pointer content-center font-medium text-muted-foreground">
             Cancelar este traslado

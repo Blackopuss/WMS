@@ -9,6 +9,7 @@ import {
   assertModulePermission,
 } from "@/platform/billing";
 import { parseQuantity } from "@/platform/catalog";
+import { getEntitlements } from "@/platform/entitlements";
 import {
   LOCATION_PARENTS,
   activeFacilityOf,
@@ -734,10 +735,15 @@ export async function cancelFacilityTransfer(
   input: { transferId: string; reason: string },
 ): Promise<FacilityTransferResult> {
   const { organizationId, userId } = actor;
+  const warehouseInUse = (await getEntitlements(organizationId)).hasModule(
+    WAREHOUSE_MODULE,
+  );
   await assertModulePermission(
     organizationId,
     userId,
-    "warehouse.facility_transfer.create",
+    warehouseInUse
+      ? "warehouse.facility_transfer.create"
+      : "inventory.facility_transfer.resolve",
   );
   const reason = String(input.reason ?? "")
     .trim()

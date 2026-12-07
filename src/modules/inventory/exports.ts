@@ -4,7 +4,10 @@ import { Decimal, dec } from "@/lib";
 
 import { recordAuditEvent } from "@/platform/audit";
 import type { Permission } from "@/platform/authorization";
-import { assertModulePermission } from "@/platform/billing";
+import {
+  assertModulePermission,
+  assertModuleReadable,
+} from "@/platform/billing";
 import { getUnit } from "@/platform/catalog";
 import {
   fileValue,
@@ -519,6 +522,9 @@ export async function buildExport(
   );
   // Exporting gives no more than the screen does.
   await assertModulePermission(organizationId, userId, kind.reads);
+  if (input.kind === "indicadores") {
+    await assertModuleReadable(organizationId, "analytics", { fresh: true });
+  }
 
   const client = forOrganization(organizationId);
   let rows: Cell[][];

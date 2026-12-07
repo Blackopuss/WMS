@@ -1,7 +1,11 @@
 import "server-only";
 
 import { dec } from "@/lib";
-import { assertModulePermission } from "@/platform/billing";
+import {
+  assertModulePermission,
+  assertModuleReadable,
+} from "@/platform/billing";
+import { getEntitlements } from "@/platform/entitlements";
 import { can, loadScope, loadSubject } from "@/platform/authorization";
 import {
   activeFacilityOf,
@@ -219,6 +223,7 @@ type HeadlineContext = {
   productId: string | null;
   personId: string | null;
   putawayMode: string;
+  advanced: boolean;
 };
 
 /**
@@ -339,12 +344,14 @@ async function periodHeadline(
         },
       },
     }),
-    client.warehouseTask.findMany({
-      where: { ...taskWhere, kind: "PUTAWAY" },
-      orderBy: { id: "asc" },
-      take: KPI_TASK_ROWS_MAX + 1,
-      select: { createdAt: true, deliveredAt: true },
-    }),
+    context.advanced
+      ? client.warehouseTask.findMany({
+          where: { ...taskWhere, kind: "PUTAWAY" },
+          orderBy: { id: "asc" },
+          take: KPI_TASK_ROWS_MAX + 1,
+          select: { createdAt: true, deliveredAt: true },
+        })
+      : Promise.resolve([]),
     client.warehouseTask.count({ where: taskWhere }),
   ]);
 
@@ -430,7 +437,9 @@ async function periodHeadline(
       truncated: pickedCount > pickedOrders.length,
     },
     receiving: {
-      withTasks: context.putawayMode === "tasks" || putawayTimes.length > 0,
+      withTasks:
+        context.advanced &&
+        (context.putawayMode === "tasks" || putawayTimes.length > 0),
       ...timeFigures(putawayTimes),
       truncated: putawayRows.length > KPI_TASK_ROWS_MAX,
     },
@@ -504,6 +513,9 @@ export async function getWarehouseIndicators(
   ]);
   // The other reads are of the same module as `analytics.inventory.read`, which
   // just passed with its entitlement: the role decides, read once.
+  const advanced =
+    (await getEntitlements(actor.organizationId)).moduleState("warehouse") !==
+    "none";
   const costs = can(subject, "inventory.cost.read");
   const seesPeople = can(subject, "analytics.performance.read");
   const seesAccuracy = can(subject, "analytics.count_accuracy.read");
@@ -593,6 +605,7 @@ export async function getWarehouseIndicators(
     productId: product?.id ?? null,
     personId,
     putawayMode,
+    advanced,
   };
   const previous = previousPeriod(period);
   // Its own days: with «Este mes» it ends before the current one starts
@@ -1012,7 +1025,7 @@ export async function getWarehouseIndicators(
       rows: idleRows,
       truncated: idleTruncated,
     },
-    zones: [...zones.values()].sort(
+    zones: (advanced ? [...zones.values()] : []).sort(
       (a, b) =>
         b.tasks + b.movementLines - (a.tasks + a.movementLines) ||
         a.name.localeCompare(b.name, "es") ||
@@ -1130,6 +1143,7 @@ export async function getIndicatorsByFacility(
     actor.userId,
     "analytics.inventory.read",
   );
+  await assertModuleReadable(actor.organizationId, "warehouse");
   const client = forOrganization(actor.organizationId);
   const [timeZone, scope, scoped, subject, allFacilities, putawayMode] =
     await Promise.all([
@@ -1178,6 +1192,7 @@ export async function getIndicatorsByFacility(
         productId: null,
         personId: null,
         putawayMode,
+        advanced: true,
       }),
     ),
   );

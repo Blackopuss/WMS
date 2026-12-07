@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  BadgeCheck,
   ClipboardList,
   ClipboardCheck,
   Factory,
@@ -18,7 +19,7 @@ export type NavItem = {
   label: string;
   icon: LucideIcon;
   /** Module that must be contracted to show the item (MOD-05); null = always. */
-  module: "inventory" | "purchasing" | "production" | null;
+  module: "inventory" | "purchasing" | "production" | "quality" | null;
   /**
    * Permission needed to see the item and open its screen (USR-09), from
    * the catalog in platform/authorization; null = every member.
@@ -85,6 +86,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: Factory,
     module: "production",
     permission: "production.order.read",
+    mobile: false,
+  },
+  {
+    href: "/calidad",
+    label: "Calidad",
+    icon: BadgeCheck,
+    module: "quality",
+    permission: "quality.inspection.read",
     mobile: false,
   },
   {

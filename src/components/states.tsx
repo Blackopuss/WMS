@@ -165,6 +165,24 @@ export function NoModuleState({ module }: { module: string }) {
   );
 }
 
+export function LapsedModuleState({ module }: { module: string }) {
+  return (
+    <div className="flex flex-col items-center rounded-xl border bg-card px-6 py-14 text-center">
+      <span className="grid size-12 place-items-center rounded-full bg-muted text-muted-foreground">
+        <Lock aria-hidden="true" className="size-6" />
+      </span>
+      <h1 className="mt-4 text-lg font-semibold">
+        El derecho de {module} venció
+      </h1>
+      <p className="mt-1 max-w-sm text-muted-foreground">
+        Los indicadores vuelven a estar disponibles al renovarlo. Tu información
+        sigue guardada; solo el titular puede renovar el plan en Configuración ›
+        Mi plan.
+      </p>
+    </div>
+  );
+}
+
 /** Notice above a screen whose module can only be consulted and exported (MOD-11). */
 export function ReadOnlyNotice({ module }: { module: string }) {
   return (

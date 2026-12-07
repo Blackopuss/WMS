@@ -89,7 +89,9 @@ export default async function ConteosPage({
     return query ? `/conteos?${query}` : "/conteos";
   };
   const showPrograms = access.can("warehouse.count_program.read");
-  const showAccuracy = access.can("analytics.count_accuracy.read");
+  const showAccuracy =
+    access.can("analytics.count_accuracy.read") &&
+    access.moduleState("analytics") !== "none";
   const productsOf = (n: number) =>
     n === 0
       ? "Sin productos contados"

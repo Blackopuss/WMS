@@ -1,10 +1,12 @@
 # 0110 · Implementación de MOD-C1: separación lógica de módulos
 
-- Estado: **propuesto**. Las decisiones D-1 a D-8, D-11 y D-12 las aprobó
-  el fundador el 2026-12-05; ese mismo día revisó este ADR y resolvió D-5b
-  (los términos no cambian en MOD-C1, sección 8). La implementación espera
-  su autorización expresa, las consultas al servidor que resuelven D-9 y
-  D-10 y su respuesta a D-13 (sección 13), que salió de esta revisión.
+- Estado: **implementado en la rama `Reacomodo`, por aprobar** (2026-12-07).
+  Las decisiones D-1 a D-8, D-11 y D-12 las aprobó el fundador el
+  2026-12-05; ese mismo día revisó este ADR y resolvió D-5b (los términos
+  no cambian en MOD-C1, sección 8). El 2026-12-07 autorizó la
+  implementación, aprobó D-13 y fijó las condiciones de D-10. La migración
+  de derechos está escrita y **no se ejecutó** sobre datos de empresas: su
+  ejecución pide una autorización aparte (sección 14).
 - Fecha: 2026-12-05
 - Relacionados: ADR 0109 (arquitectura modular), ADR 0008 (modelo
   comercial), ADR 0024 (despliegue), ADR 0026 (aceptación de documentos),
@@ -651,3 +653,49 @@ regla «congelar» pide que se pueda terminar.
 - La sección 3.6 se escribió leyendo el código: el nivel de aislamiento de
   cada transacción, los candados de `deactivateModule` y la memoria de
   `getEntitlements`. Ninguna de sus pruebas existe todavía.
+
+## 14. Implementación (2026-12-07)
+
+Lo que quedó en el código y en qué se aparta del diseño de arriba. Donde
+difieren, manda esta sección.
+
+**Desvíos del diseño:**
+
+1. **Migración de derechos como script, no como migración de Prisma.**
+   Una migración de Prisma corre sola en `db:deploy` y en cada despliegue;
+   la autorización pide presentar el SQL y las empresas antes de ejecutar.
+   Se escribió `npm run mod-c1:derechos` (`scripts/mod-c1-entitlements.mts`,
+   con la lógica genérica en `src/platform/billing/granted-with.ts`): por
+   omisión solo muestra las empresas, los derechos que se agregarían y el
+   SQL exacto de cada fila (`INSERT … SELECT … FROM DUAL WHERE NOT EXISTS`);
+   escribe solo con `--aplicar`. Solo inserta, copia vigencia y suscripción
+   del derecho de Inventario, no toca planes, precios ni suscripciones, no
+   se aplica a empresas futuras y repetirlo no duplica.
+2. **Consecuencia de orden:** desplegar este código antes de ejecutar el
+   script deja a las empresas existentes sin Almacén avanzado ni Analítica
+   (solo hay una, de prueba, en el servidor de AWS). El orden de la sección
+   9 (migración antes del código) se cumple ejecutando el script, con su
+   autorización, antes del despliegue o inmediatamente después.
+3. `assertModuleReadable` (guard) se agregó para los indicadores de
+   Producción y Calidad, que piden su módulo operativo además de
+   `analytics.*` (sección 6): rechaza con el módulo ausente o, si cierra al
+   vencer, vencido.
+4. Puerto de Calidad: `pendingOf` devuelve las líneas sin procesar y
+   Calidad hace la cuenta; con Producción disponible y sin puerto, Calidad
+   falla cerrado (sin orígenes «producido», sin error).
+   `QUALITY_APPROVAL_TYPES` pasó a `qualityApprovalTypes(puerto)`.
+5. `setMemberScope` responde el motivo `zones_need_module` (con su
+   mensaje) en vez de lanzar, como las demás reglas de equipo.
+   `switchFacility` a un almacén que no es el principal sin Almacén
+   avanzado responde `formError`.
+6. El ajuste efectivo memoriza el estado de módulos por transacción: hasta
+   dos consultas más por transacción. Tres pruebas de costo subieron su
+   tope por eso (indicadores 66 → 68 y 52 → 54; búsqueda de un pedido
+   40 → 41).
+7. Las pantallas de indicadores enlazan con el permiso **y** con Analítica
+   contratada (`moduleState("analytics") !== "none"`): vencida, el enlace
+   sigue y la pantalla muestra «El derecho de Analítica venció»
+   (`LapsedModuleState`); sin contratar, el enlace no aparece.
+8. El mecanismo de dependencia entre módulos de negocio sigue probado con
+   un grafo de prueba (`tests/setup/legacy-graph.ts`, Calidad sobre
+   Producción); las pruebas con el grafo real afirman la regla nueva.

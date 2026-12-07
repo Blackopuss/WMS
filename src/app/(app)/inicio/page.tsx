@@ -587,7 +587,9 @@ export default async function InicioPage({
             movements: showMovements,
             tasks: showTasks,
             orders: access.can("inventory.outbound.read"),
-            indicators: access.can("analytics.inventory.read"),
+            indicators:
+              access.can("analytics.inventory.read") &&
+              access.moduleState("analytics") !== "none",
           }}
         />
       )}

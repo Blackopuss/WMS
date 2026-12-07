@@ -24,7 +24,6 @@ const ADD_ONS: {
   id: AddOnId;
   name: string;
   summary: string;
-  requires?: AddOnId;
 }[] = [
   {
     id: "purchasing",
@@ -39,29 +38,9 @@ const ADD_ONS: {
   {
     id: "quality",
     name: "Calidad",
-    summary: "Planes de inspección y defectos. Requiere Producción",
-    requires: "production",
+    summary: "Planes de inspección y defectos",
   },
 ];
-
-/**
- * Checking a module also checks what it requires; unchecking one also
- * unchecks what depends on it (Calidad needs Producción).
- */
-function toggle(
-  now: Record<AddOnId, boolean>,
-  id: AddOnId,
-  checked: boolean,
-): Record<AddOnId, boolean> {
-  const next = { ...now, [id]: checked };
-  for (const addOn of ADD_ONS) {
-    if (checked && addOn.id === id && addOn.requires) {
-      next[addOn.requires] = true;
-    }
-    if (!checked && addOn.requires === id) next[addOn.id] = false;
-  }
-  return next;
-}
 
 /**
  * Pick how many products you manage and which modules you want; the
@@ -162,7 +141,7 @@ export function PriceCalculator({ tiers }: { tiers: PriceTier[] }) {
                   checked={chosen[module.id]}
                   onChange={(event) => {
                     const checked = event.target.checked;
-                    setChosen((now) => toggle(now, module.id, checked));
+                    setChosen((now) => ({ ...now, [module.id]: checked }));
                   }}
                   className="size-5 accent-[var(--primary)]"
                 />

@@ -18,6 +18,7 @@ import {
 } from "@/components/kpi-blocks";
 import {
   NoAccessState,
+  LapsedModuleState,
   NoModuleState,
   PageContainer,
   PageHeader,
@@ -125,6 +126,19 @@ export default async function IndicadoresDeCalidadPage({
       <PageContainer>
         {back}
         <NoModuleState module="Calidad" />
+      </PageContainer>
+    );
+  }
+  const analytics = access.moduleState("analytics");
+  if (analytics !== "active") {
+    return (
+      <PageContainer>
+        {back}
+        {analytics === "none" ? (
+          <NoModuleState module="Analítica" />
+        ) : (
+          <LapsedModuleState module="Analítica" />
+        )}
       </PageContainer>
     );
   }

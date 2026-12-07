@@ -104,6 +104,11 @@ describe("menu by role", () => {
 
   it("combined roles see the union", () => {
     expect(menuOf(member("warehouse", "buyer"))).toEqual(
+      NAV_ITEMS.filter((item) => item.module !== "quality").map(
+        (item) => item.label,
+      ),
+    );
+    expect(menuOf(member("warehouse", "buyer", "quality_inspector"))).toEqual(
       NAV_ITEMS.map((item) => item.label),
     );
     expect(ROLES.length).toBe(11);
@@ -134,6 +139,7 @@ describe("menu by role", () => {
       expect(withoutStages, role).toEqual([
         "Inicio",
         "Producción",
+        ...(role === "quality_inspector" ? ["Calidad"] : []),
         "Inventario",
         "Incidencias",
         "Configuración",
@@ -143,6 +149,7 @@ describe("menu by role", () => {
         "Inicio",
         "Tareas",
         "Producción",
+        ...(role === "quality_inspector" ? ["Calidad"] : []),
         "Inventario",
         "Incidencias",
         "Configuración",

@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import {
   NoAccessState,
+  LapsedModuleState,
   NoModuleState,
   PageContainer,
   PageHeader,
@@ -90,6 +91,19 @@ export default async function IndicadoresPage({
       </PageContainer>
     );
   }
+  const analytics = access.moduleState("analytics");
+  if (analytics !== "active") {
+    return (
+      <PageContainer>
+        {back}
+        {analytics === "none" ? (
+          <NoModuleState module="Analítica" />
+        ) : (
+          <LapsedModuleState module="Analítica" />
+        )}
+      </PageContainer>
+    );
+  }
   const params = await searchParams;
   const asked = {
     periodo: text(params.periodo),
@@ -136,7 +150,8 @@ export default async function IndicadoresPage({
   };
 
   // WMS-34: the warehouses side by side, for who reaches more than one.
-  if (asked.vista === "almacenes") {
+  const advanced = access.moduleState("warehouse") !== "none";
+  if (asked.vista === "almacenes" && advanced) {
     const byFacility = await getIndicatorsByFacility(actor, {
       preset: asked.periodo,
       from: asked.desde,
@@ -285,7 +300,7 @@ export default async function IndicadoresPage({
         {kpi.facility.name} · del {dayText(kpi.period.from)} al{" "}
         {dayText(kpi.period.to)}
       </p>
-      {kpi.facilities.length > 1 && (
+      {advanced && kpi.facilities.length > 1 && (
         <nav
           aria-label="Vista"
           className="-mt-2 flex flex-wrap gap-x-6 text-sm"
@@ -699,45 +714,49 @@ export default async function IndicadoresPage({
         </section>
       )}
 
-      <section aria-labelledby="kpi-zonas" className="space-y-3">
-        <h2 id="kpi-zonas" className="text-lg font-semibold">
-          Rendimiento por zona
-        </h2>
-        {kpi.zones.length === 0 ? (
-          <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
-            Sin tareas ni movimientos en este periodo.
-          </p>
-        ) : (
-          <ScrollTable label="Rendimiento por zona">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Zona</TableHead>
-                <TableHead className="text-right">Tareas entregadas</TableHead>
-                <TableHead className="text-right">Tiempo por tarea</TableHead>
-                <TableHead className="text-right">
-                  Renglones de movimientos
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {kpi.zones.map((row) => (
-                <TableRow key={row.zoneId}>
-                  <TableCell className="min-w-40">{row.name}</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {count(row.tasks)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {durationText(row.medianTaskMs)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {count(row.movementLines)}
-                  </TableCell>
+      {advanced && (
+        <section aria-labelledby="kpi-zonas" className="space-y-3">
+          <h2 id="kpi-zonas" className="text-lg font-semibold">
+            Rendimiento por zona
+          </h2>
+          {kpi.zones.length === 0 ? (
+            <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
+              Sin tareas ni movimientos en este periodo.
+            </p>
+          ) : (
+            <ScrollTable label="Rendimiento por zona">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Zona</TableHead>
+                  <TableHead className="text-right">
+                    Tareas entregadas
+                  </TableHead>
+                  <TableHead className="text-right">Tiempo por tarea</TableHead>
+                  <TableHead className="text-right">
+                    Renglones de movimientos
+                  </TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </ScrollTable>
-        )}
-      </section>
+              </TableHeader>
+              <TableBody>
+                {kpi.zones.map((row) => (
+                  <TableRow key={row.zoneId}>
+                    <TableCell className="min-w-40">{row.name}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {count(row.tasks)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {durationText(row.medianTaskMs)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {count(row.movementLines)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </ScrollTable>
+          )}
+        </section>
+      )}
       {downloads(kept)}
     </PageContainer>
   );

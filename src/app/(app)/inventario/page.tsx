@@ -367,15 +367,16 @@ export default async function InventarioPage({
                 Rastrear lote, serie o pedido
               </Link>
             )}
-            {access.can("analytics.inventory.read") && (
-              <Link
-                href="/inventario/indicadores"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                <ChartColumn aria-hidden="true" className="size-4" />
-                Indicadores
-              </Link>
-            )}
+            {access.can("analytics.inventory.read") &&
+              access.moduleState("analytics") !== "none" && (
+                <Link
+                  href="/inventario/indicadores"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <ChartColumn aria-hidden="true" className="size-4" />
+                  Indicadores
+                </Link>
+              )}
             {access.can("warehouse.slotting.read") && (
               <Link
                 href="/inventario/reubicaciones"

@@ -35,7 +35,7 @@ const FAQ = [
   {
     question: "¿Puedo contratar Calidad sin Producción?",
     answer:
-      "No. Calidad revisa lo que produces, así que se contrata junto con Producción. Producción sí se puede contratar sola.",
+      "Sí. Calidad necesita solo Inventario: revisa lo que recibes y lo que te devuelven, y con Producción también lo que produces. Producción también se puede contratar sola.",
   },
   {
     question: "¿Puedo quitar un módulo después?",
@@ -148,7 +148,7 @@ export default function PricingPage() {
           <FlatPrice
             name="Calidad"
             amount={FLAT.quality}
-            text="Planes de inspección por producto y catálogo de defectos. Se contrata junto con Producción."
+            text="Planes de inspección por producto y catálogo de defectos. Se suma a cualquier nivel."
           />
         </ul>
       </Section>

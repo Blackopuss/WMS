@@ -18,6 +18,7 @@ import {
 } from "@/components/kpi-blocks";
 import {
   NoAccessState,
+  LapsedModuleState,
   NoModuleState,
   PageContainer,
   PageHeader,
@@ -138,6 +139,19 @@ export default async function IndicadoresDeProduccionPage({
       </PageContainer>
     );
   }
+  const analytics = access.moduleState("analytics");
+  if (analytics !== "active") {
+    return (
+      <PageContainer>
+        {back}
+        {analytics === "none" ? (
+          <NoModuleState module="Analítica" />
+        ) : (
+          <LapsedModuleState module="Analítica" />
+        )}
+      </PageContainer>
+    );
+  }
   const params = await searchParams;
   const kpi = await getProductionIndicators(
     { organizationId: access.organization.id, userId: access.user.id },
@@ -149,7 +163,8 @@ export default async function IndicadoresDeProduccionPage({
     },
   );
   const seesQuality =
-    access.can("analytics.quality.read") && access.moduleState("quality") !== "none";
+    access.can("analytics.quality.read") &&
+    access.moduleState("quality") !== "none";
   const head = kpi.headline;
   const notices: string[] = [];
   if (kpi.period.clipped) {

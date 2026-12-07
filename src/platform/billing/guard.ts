@@ -15,6 +15,7 @@ import {
 import {
   closesWhenLapsed,
   getEntitlements,
+  getFreshEntitlements,
   readModuleStates,
   type Entitlements,
   type ModuleReader,
@@ -141,8 +142,11 @@ export async function assertModuleInUse(
 export async function assertModuleReadable(
   organizationId: string,
   moduleId: string,
+  options: { fresh?: boolean } = {},
 ): Promise<void> {
-  const entitlements = await getEntitlements(organizationId);
+  const entitlements = options.fresh
+    ? await getFreshEntitlements(organizationId)
+    : await getEntitlements(organizationId);
   const state = entitlements.moduleState(moduleId);
   if (
     state === "none" ||

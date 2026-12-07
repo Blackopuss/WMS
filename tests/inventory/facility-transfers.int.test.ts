@@ -33,7 +33,8 @@ import {
 } from "@/modules/inventory";
 import { moduleRegistry, operationSettings } from "@/modules/registry";
 import { setMemberScope, type Role } from "@/platform/authorization";
-import { provisionCompany } from "@/platform/billing";
+import { deactivateModule, provisionCompany } from "@/platform/billing";
+import { invalidateEntitlements } from "@/platform/entitlements";
 import { createProduct } from "@/platform/catalog";
 import {
   archiveFacility,
@@ -1377,5 +1378,103 @@ describe("notices (WMS-39)", () => {
       expect.stringContaining("dieron por perdido parte del traslado"),
     ]);
     await switchFacility(w.owner, w.facilityA);
+  });
+});
+
+describe("a draft is cancelled without Almacén avanzado (MOD-C1, D-13)", () => {
+  async function withDraft() {
+    const w = await world();
+    const item = await product(w.owner);
+    await enter(w.owner, item, w.shelfA, "4");
+    const transferId = await draft(w.owner, w.facilityB, [
+      { productId: item, source: w.shelfA, quantity: "2" },
+    ]);
+    return { w, item, transferId };
+  }
+
+  const movementsOf = (organizationId: string) =>
+    db.stockMovement.count({ where: { organizationId } });
+
+  it("lapsed, who may resolve cancels the draft with its trail; nothing moves and nothing new starts", async () => {
+    const { w, item, transferId } = await withDraft();
+    const second = await draft(w.owner, w.facilityB, [
+      { productId: item, source: w.shelfA, quantity: "1" },
+    ]);
+    const keeper = await member(w.owner.organizationId, "warehouse");
+    const floor = await member(w.owner.organizationId, "operator");
+    const before = await movementsOf(w.owner.organizationId);
+    await db.entitlement.updateMany({
+      where: {
+        organizationId: w.owner.organizationId,
+        kind: "MODULE",
+        key: "warehouse",
+      },
+      data: {
+        validFrom: new Date(Date.now() - 2 * 86_400_000),
+        validUntil: new Date(Date.now() - 86_400_000),
+      },
+    });
+    invalidateEntitlements(w.owner.organizationId);
+    await expect(
+      cancelFacilityTransfer(floor, { transferId, reason: "Ya no va" }),
+    ).rejects.toMatchObject({ kind: "forbidden" });
+    expect(
+      await cancelFacilityTransfer(keeper, { transferId, reason: "Ya no va" }),
+    ).toMatchObject({ ok: true });
+    const cancelled = await db.facilityTransfer.findUniqueOrThrow({
+      where: { id: transferId },
+      select: { status: true, cancelReason: true },
+    });
+    expect(cancelled).toMatchObject({
+      status: "CANCELLED",
+      cancelReason: "Ya no va",
+    });
+    expect(await linesOf(transferId)).toHaveLength(1);
+    expect(await movementsOf(w.owner.organizationId)).toBe(before);
+    const trail = await db.auditEvent.findMany({
+      where: {
+        organizationId: w.owner.organizationId,
+        action: "inventory.facility_transfer_cancelled",
+      },
+      select: { actorUserId: true },
+    });
+    expect(trail.map((event) => event.actorUserId)).toEqual([keeper.userId]);
+    await expect(
+      createFacilityTransfer(w.owner, {
+        toFacilityId: w.facilityB,
+        idempotencyKey: key(),
+      }),
+    ).rejects.toMatchObject({ kind: "forbidden" });
+    await expect(
+      sendFacilityTransfer(w.owner, {
+        transferId: second,
+        idempotencyKey: key(),
+      }),
+    ).rejects.toMatchObject({ kind: "forbidden" });
+    expect(
+      await cancelFacilityTransfer(w.owner, {
+        transferId: second,
+        reason: "Tampoco",
+      }),
+    ).toMatchObject({ ok: true });
+    expect(await reconcileStock(w.owner.organizationId)).toEqual([]);
+  });
+
+  it("removed, the draft is still cancelled with inventory.facility_transfer.resolve", async () => {
+    const { w, transferId } = await withDraft();
+    expect(
+      await deactivateModule(moduleRegistry, {
+        organizationId: w.owner.organizationId,
+        moduleId: "warehouse",
+        actorUserId: null,
+      }),
+    ).toMatchObject({ ok: true });
+    invalidateEntitlements(w.owner.organizationId);
+    expect(
+      await cancelFacilityTransfer(w.owner, {
+        transferId,
+        reason: "Sin módulo",
+      }),
+    ).toMatchObject({ ok: true });
   });
 });

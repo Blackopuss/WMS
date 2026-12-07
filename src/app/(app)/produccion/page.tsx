@@ -99,7 +99,9 @@ export default async function ProduccionPage({
       </Button>
     ) : undefined;
   const seesQualityKpi =
-    access.can("analytics.quality.read") && access.moduleState("quality") !== "none";
+    access.can("analytics.quality.read") &&
+    access.moduleState("quality") !== "none" &&
+    access.moduleState("analytics") !== "none";
   const filters = [
     { value: "open", label: "Abiertas" },
     ...PRODUCTION_ORDER_STATUSES.map((status) => ({
@@ -130,11 +132,12 @@ export default async function ProduccionPage({
               Nueva orden de reproceso
             </Link>
           )}
-          {access.can("analytics.production.read") && (
-            <Link href="/produccion/indicadores" className={linkClass}>
-              Indicadores de producción
-            </Link>
-          )}
+          {access.can("analytics.production.read") &&
+            access.moduleState("analytics") !== "none" && (
+              <Link href="/produccion/indicadores" className={linkClass}>
+                Indicadores de producción
+              </Link>
+            )}
           {seesQualityKpi && (
             <Link href="/calidad/indicadores" className={linkClass}>
               Indicadores de calidad
