@@ -699,3 +699,78 @@ difieren, manda esta sección.
 8. El mecanismo de dependencia entre módulos de negocio sigue probado con
    un grafo de prueba (`tests/setup/legacy-graph.ts`, Calidad sobre
    Producción); las pruebas con el grafo real afirman la regla nueva.
+9. El formulario del plan de inspección ofrece «lo producido» solo con
+   Producción y «lo recibido» solo con Compras, o si el borrador ya lo
+   tenía marcado (`offeredInspectionOrigins`, regla pura en
+   `plan-rules.ts`). El servicio sigue aceptando los tres orígenes.
+10. La sección «Calidad» del menú abre `/calidad`, que comprueba
+    `quality.inspection.read` y el módulo y lleva a Verificaciones. La
+    pantalla de Verificaciones no cambió (sigue sirviendo a quien verifica
+    lo producido sin Calidad).
+11. D-13: con Almacén avanzado vencido, la ficha del traslado ofrece
+    «Cancelar este traslado» a quien tiene
+    `inventory.facility_transfer.resolve`. Con el módulo quitado del todo,
+    las pantallas de traslados no abren (leer es `warehouse.*`): el
+    borrador se cancela por el servicio, no desde la pantalla. Anotado
+    como hallazgo para una etapa posterior.
+12. `getIndicatorsByFacility` exige Almacén avanzado (en uso o en solo
+    lectura); `getWarehouseIndicators` sin él no calcula zonas ni el tiempo
+    de acomodo.
+
+**Pruebas nuevas:** `tests/modularity/warehouse-key.int.test.ts` (19
+puntos rechazan dentro de su transacción con la memoria del proceso vieja
+y trabajan con el módulo vigente; congelar: con el derecho vencido se
+recibe un traslado, se entrega un acomodo y se aplica un conteo generado,
+y no empieza nada nuevo), `analytics.int.test.ts`,
+`entitlement-migration.int.test.ts`, `tests/quality/without-production`,
+`tests/production/system-area` (cuatro órdenes a la vez crean una sola
+área), empaque congelado y despacho con el modo guardado en
+`packing.int.test.ts`, D-13 en `facility-transfers.int.test.ts`, la versión
+de los términos en `documents.test.ts` y el sitio en
+`src/app/(sitio)/quality-dependency.test.ts`.
+
+
+**Revisión independiente (2026-12-07):** veredicto «unir», sin hallazgos
+críticos ni mayores. Se corrigieron dos menores:
+
+13. Invitar limitando a zonas sin Almacén avanzado se rechaza con el mismo
+    mensaje que `setMemberScope` (`createInvitation`, dentro de su
+    transacción); limitar a almacenes completos sigue. Prueba en
+    `warehouse-key.int.test.ts`.
+14. La ronda de conteos cíclicos solo deja de recorrer los programas de una
+    empresa cuando el rechazo es de módulo (`module_not_contracted`,
+    `module_read_only`, `module_lapsed`); cualquier otro rechazo se registra
+    y sigue con el siguiente programa, como antes. La ronda de reposición
+    ya atrapaba cualquier rechazo antes de MOD-C1 y no se tocó.
+
+**Quedan anotados, sin corregir en MOD-C1:**
+
+- El área de producción de sistema se crea (en su propia transacción)
+  antes de validar el resto de la solicitud o de la orden
+  (`submitProductionRequest`, `createProductionOrder`, `createReworkOrder`):
+  si la validación falla, el área «Producción» queda creada. Es inofensiva
+  (es la misma que se crearía en el siguiente intento) pero permanente.
+  Etapa posterior: crearla después de validar.
+- Una empresa sin ninguna fila de derecho de Almacén avanzado (nunca lo
+  tuvo) no abre las pantallas de traslados, y el aviso de trabajo abierto
+  de Almacén avanzado promete que lo empezado «se podrá recibir o
+  resolver»: con el módulo quitado del todo eso se hace por el servicio,
+  no desde la pantalla (relacionado con el punto 11). Etapa MOD-C2.
+- `npm run mod-c1:derechos --aplicar` no deja un evento en
+  `platform_audit_event`. Si el fundador lo pide, se agrega antes de su
+  ejecución.
+- Con Producción en «none», «Otro» puede tomar existencias producidas que
+  esperan etapas de su lote (ya no hay documento `production.batch` que lo
+  impida). Riesgo bajo: sin Producción no se producen lotes nuevos.
+- Sin Almacén avanzado no se puede renombrar el área de producción de
+  sistema (editar ubicaciones es de ese módulo).
+- `readSetting` del ajuste efectivo exige el grafo de módulos declarado;
+  un script nuevo que lea ajustes importa antes `@/modules/registry`.
+- **Orden de despliegue:** si se despliega este código antes de correr la
+  migración de derechos, las empresas existentes quedan sin Almacén
+  avanzado y sus modos guardados (acomodo por tareas, tarimas, empaque,
+  olas, reposición, conteos) se leen con su valor por omisión hasta que
+  corra. La migración debe ejecutarse en la misma ventana que el
+  despliegue, con autorización del fundador para esa ejecución.
+- Al renombrar permisos se reescribieron cinco comentarios que ya existían
+  (solo el nombre del permiso).

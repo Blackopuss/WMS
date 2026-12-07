@@ -12,6 +12,7 @@ import {
   tooManyAttemptsMessage,
 } from "@/platform/auth";
 import { invitationEmail, sendEmail } from "@/platform/email";
+import { readModuleStates } from "@/platform/entitlements";
 import { db, forOrganization } from "@/server";
 
 import { loadSubject } from "./access";
@@ -158,6 +159,14 @@ async function deliver(
  * already is in the team. Someone who is limited never invites without a
  * limit: with no warehouses chosen, the invitation takes their own scope.
  */
+const SCOPE_PROBLEM_MESSAGES = {
+  scope_exceeds:
+    "Solo puedes dar acceso a los almacenes o zonas que tú tienes asignados.",
+  invalid_scope: "Elige almacenes y zonas que existan y estén activos.",
+  zones_need_module:
+    "Limitar a zonas es parte de Almacén avanzado, que tu empresa no tiene activo. Puedes limitar a almacenes completos.",
+} as const;
+
 export async function createInvitation(
   organizationId: string,
   actorUserId: string,
@@ -199,7 +208,7 @@ export async function createInvitation(
 
   let issued:
     | Awaited<ReturnType<typeof issue>>
-    | { scopeProblem: "invalid_scope" | "scope_exceeds" };
+    | { scopeProblem: "invalid_scope" | "scope_exceeds" | "zones_need_module" };
   try {
     issued = await db.$transaction(async (tx) => {
       const scope = await resolveScopeRows(
@@ -210,6 +219,12 @@ export async function createInvitation(
         { inheritWhenLimited: true },
       );
       if (!scope.ok) return { scopeProblem: scope.reason };
+      if (
+        scope.rows.some((row) => row.locationId !== null) &&
+        !(await readModuleStates(tx, organizationId)).modules.has("warehouse")
+      ) {
+        return { scopeProblem: "zones_need_module" as const };
+      }
       return issue(tx, {
         organizationId,
         actorUserId,
@@ -224,10 +239,7 @@ export async function createInvitation(
   }
   if ("scopeProblem" in issued) {
     return invalid({
-      scope:
-        issued.scopeProblem === "scope_exceeds"
-          ? "Solo puedes dar acceso a los almacenes o zonas que tú tienes asignados."
-          : "Elige almacenes y zonas que existan y estén activos.",
+      scope: SCOPE_PROBLEM_MESSAGES[issued.scopeProblem],
     });
   }
   await deliver(organizationId, actorUserId, email.data, roles, issued.token);

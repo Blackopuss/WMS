@@ -52,7 +52,13 @@ describe("installed modules", () => {
         .filter((m) => m.availability === "available")
         .map((m) => m.id)
         .sort(),
-    ).toEqual(["analytics", "production", "purchasing", "quality", "warehouse"]);
+    ).toEqual([
+      "analytics",
+      "production",
+      "purchasing",
+      "quality",
+      "warehouse",
+    ]);
   });
 
   it("every business permission of the catalog belongs to exactly one module", () => {

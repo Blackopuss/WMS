@@ -1,12 +1,12 @@
 # Manual del Inspector de calidad
 
-El Inspector de calidad revisa y decide sobre lo producido o recibido. Solo existe con el módulo **Calidad** contratado (que depende de Producción). Antes lee [lo común](comun.md).
+El Inspector de calidad revisa y decide sobre lo producido o recibido. Solo existe con el módulo **Calidad** contratado (desde MOD-C1 depende solo de Inventario: sin Producción no hay «lo producido» que verificar, y sin Compras tampoco «lo recibido»). Antes lee [lo común](comun.md).
 
 ## Cómo entras
 Correo y contraseña, o PIN en una terminal compartida (el Inspector está entre los roles que pueden usar PIN por omisión). No ve costos.
 
 ## Lo que ves en el menú
-Inicio, Tareas (para las etapas de proceso), Producción (solo lectura), Inventario, Incidencias y Configuración.
+Inicio, Tareas (para las etapas de proceso), Producción (solo lectura, si tu empresa la tiene), **Calidad** (abre **Verificaciones**), Inventario, Incidencias y Configuración.
 
 ## Qué existe hoy y qué todavía no
 
@@ -61,4 +61,4 @@ Producir, crear órdenes, corregir existencias, cambiar planes o ver costos: [En
 ## Si algo falla
 **Reportar un problema** ([común](comun.md), sección 8).
 
-Vigente al 2026-12-01 (indicadores de calidad: WMS-33; WMS-31)
+Vigente al 2026-12-07 (sección Calidad del menú y Calidad sin Producción: MOD-C1; indicadores de calidad, que piden Analítica: WMS-33; WMS-31)

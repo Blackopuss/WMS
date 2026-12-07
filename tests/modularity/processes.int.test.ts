@@ -118,11 +118,11 @@ describe("rights seen from two server processes", () => {
     expect(base.ok).toBe(true);
 
     const ask = { op: "state", organizationId: actor.organizationId };
-    for (const module of ["quality", "warehouse"]) {
-      expect(await other.ask({ ...ask, module })).toMatchObject({
+    for (const moduleId of ["quality", "warehouse"]) {
+      expect(await other.ask({ ...ask, module: moduleId })).toMatchObject({
         state: "active",
       });
-      expect(await stateHere(actor.organizationId, module)).toBe("active");
+      expect(await stateHere(actor.organizationId, moduleId)).toBe("active");
     }
 
     await wait(productionEnds.getTime() - Date.now() + 300);
@@ -137,11 +137,14 @@ describe("rights seen from two server processes", () => {
 
     await wait(inventoryEnds.getTime() - Date.now() + 300);
 
-    for (const module of ["inventory", "warehouse", "quality"]) {
-      expect(await other.ask({ ...ask, module }), module).toMatchObject({
+    for (const moduleId of ["inventory", "warehouse", "quality"]) {
+      expect(
+        await other.ask({ ...ask, module: moduleId }),
+        moduleId,
+      ).toMatchObject({
         state: "read_only",
       });
-      expect(await stateHere(actor.organizationId, module), module).toBe(
+      expect(await stateHere(actor.organizationId, moduleId), moduleId).toBe(
         "read_only",
       );
     }

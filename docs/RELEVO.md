@@ -1,37 +1,37 @@
 # Relevo entre sesiones
 
-Actualizado: 2026-12-06 (reorganización modular en la rama `Reacomodo`: MOD-C1 diseñada y sin implementar; ver la primera sección). Para quien abre un chat nuevo sobre este repositorio:
+Actualizado: 2026-12-07 (reorganización modular en la rama `Reacomodo`: MOD-C1 implementada, por aprobar; la migración de derechos no se ejecutó; ver la primera sección). Para quien abre un chat nuevo sobre este repositorio:
 dónde quedó el trabajo, cómo levantar el entorno y cómo se viene trabajando. El
 detalle vive en los documentos que se enlazan; aquí solo va lo que hace falta
 para arrancar sin releer la conversación anterior.
 
-## Reorganización modular en `Reacomodo` (2026-12-06)
+## Reorganización modular en `Reacomodo` (2026-12-07)
 
-**Rama de trabajo de esta etapa: `Reacomodo`** (no `pruebas`). Último commit
-con código: `6e1bed8` (CI en verde); lo posterior solo toca documentos.
+**Rama de trabajo de esta etapa: `Reacomodo`** (no `pruebas`).
 
 Dónde quedó:
 
 - **Cerradas y aprobadas:** MOD-A (ADR 0109), MOD-D1 (pruebas de
   modularidad), MOD-B (dependencias y estado efectivo) y D-03 (alta
   simultánea de empresas en READ COMMITTED). CI con `timeout-minutes: 40`.
-- **MOD-C1 (separación comercial de Almacén avanzado y Analítica; Calidad
-  depende solo de Inventario): diseñada, sin implementar.** Plan en
-  `docs/arquitectura/modularidad/plan-mod-c1.md` y diseño en
-  `docs/adr/0110-implementacion-mod-c1.md`, que manda sobre el plan.
-  Aprobadas D-1 a D-8, D-11, D-12 y D-5b (los términos no cambian en
-  MOD-C1).
-- **Esperan respuesta del fundador:**
-  - **D-9** (empresas con Calidad vigente y Producción no vigente):
-    propuesta «no aplica».
-  - **D-10** (regla de la migración de derechos): propuesta confirmar
-    «copiar la vigencia de Inventario del día del despliegue».
-  - **D-13** (cancelar un traslado en borrador sin Almacén avanzado):
-    propuesta comprobarlo con `inventory.facility_transfer.resolve`.
-- **Consultas del servidor: ya corridas** por el fundador el 2026-12-06
-  (resultado en `consulta-empresas.md`): una sola empresa, sin uso, con sus
-  cuatro módulos vigentes hasta el 2026-12-11; la segunda consulta, vacía.
-  Si hay que repetirlas, los comandos son: entrar con
+- **MOD-C1 implementada el 2026-12-07, por aprobar.** Autorizada ese día
+  por el fundador, que aprobó D-13 y fijó las condiciones de D-10. Qué se
+  hizo y en qué se aparta del diseño: sección 14 del ADR 0110. Entrada del
+  día en `MEMORY.md`.
+- **Migración de derechos: escrita y sin ejecutar.** `npm run
+  mod-c1:derechos` muestra las empresas, los derechos que agregaría y el
+  SQL exacto; solo escribe con `--aplicar`. Ejecutarla sobre datos de
+  empresas pide una autorización aparte del fundador, después de
+  presentarle el SQL, las empresas afectadas y el resultado esperado. Si el
+  código se despliega antes, la empresa de prueba de AWS queda sin Almacén
+  avanzado ni Analítica hasta ejecutarla.
+- **Revisión independiente de MOD-C1:** «unir», sin críticos ni mayores.
+  Dos menores corregidos (invitar con zonas sin Almacén avanzado, ronda de
+  conteos) y el resto anotado en la sección 14 del ADR 0110 (área de
+  sistema creada antes de validar, auditoría del script de derechos, orden
+  de despliegue).
+- **Consultas del servidor:** corridas por el fundador el 2026-12-06
+  (`consulta-empresas.md`). Para repetirlas: entrar con
   `ssh -i ~/.ssh/MIvps.pem ubuntu@18.224.247.13` (llave en la computadora
   del fundador), bajar el documento con `curl` desde
   `raw.githubusercontent.com/Blackopuss/WMS/Reacomodo/…`, separar las dos
@@ -40,31 +40,26 @@ Dónde quedó:
   con `MYSQL_PWD` leído con `sudo` de `/srv/almacen/shared/.env.local`. Nunca
   pedir ni guardar credenciales.
 
-Lo que no se hace sin autorización expresa del fundador: implementar
-MOD-C1, escribir o ejecutar la migración de derechos, abrir MOD-C2, MOD-B2
-o MOD-D2, tocar precios, planes, derechos, suscripciones, términos o el
+Lo que no se hace sin autorización expresa del fundador: ejecutar la
+migración de derechos, abrir MOD-C2, MOD-B2 o MOD-D2, tocar precios,
+planes, derechos, suscripciones, términos (siguen en `2026-11-30`) o el
 esquema, y cambiar CI más allá del límite de tiempo. Ninguna prueba se
 elimina ni se debilita y no se agregan excepciones de arquitectura.
 
 Qué leer, en orden: `AGENTS.md` (párrafos de modularidad),
-`docs/arquitectura/modularidad/README.md`, `plan-mod-c1.md`, el ADR 0110,
-`consulta-empresas.md` y las últimas entradas de `MEMORY.md`.
+`docs/arquitectura/modularidad/README.md`, el ADR 0110 (sección 14),
+`plan-mod-c1.md` y las últimas entradas de `MEMORY.md`.
 
-Siguiente paso: pedir al fundador su respuesta a D-9, D-10 y D-13; anotarla
-en el plan, el ADR, `MEMORY.md` y `AGENTS.md`; y esperar su autorización
-expresa para implementar MOD-C1 (en el orden de la sección 10 del plan,
-un commit por paso, con `check` y `build` en local, revisor independiente
-en permisos, existencias y candados, y sin comentarios ni atribución a IA
-en los commits).
+Siguiente paso: esperar la revisión del fundador de MOD-C1 y, si lo pide,
+presentarle la ejecución de la migración de derechos para su autorización.
 
 Mensaje sugerido para el chat nuevo:
 
 > Trabaja en la rama `Reacomodo` de `Blackopuss/WMS`. Lee la sección
-> «Reorganización modular en `Reacomodo`» de `docs/RELEVO.md`, `AGENTS.md`,
-> `docs/arquitectura/modularidad/plan-mod-c1.md` y el ADR 0110 antes de
-> nada. MOD-C1 está diseñada y sin implementar; esperan mis respuestas a
-> D-9, D-10 y D-13. No implementes nada sin mi autorización expresa. Sin
-> emojis.
+> «Reorganización modular en `Reacomodo`» de `docs/RELEVO.md`, `AGENTS.md`
+> y la sección 14 del ADR 0110 antes de nada. MOD-C1 está implementada y
+> espera mi aprobación; la migración de derechos no se ejecuta sin mi
+> autorización. Sin emojis.
 
 ## Conversación comercial del 2026-12-01 (noche, solo documentos)
 

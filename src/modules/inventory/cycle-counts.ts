@@ -832,6 +832,17 @@ const isCountClash = (error: unknown) =>
  * company generates its counts of today. A program that fails is logged
  * and does not stop the others; running it again is harmless.
  */
+const MODULE_REFUSALS = new Set([
+  "module_not_contracted",
+  "module_read_only",
+  "module_lapsed",
+]);
+
+const isModuleRefusal = (error: unknown) =>
+  isAppError(error) &&
+  error.kind === "forbidden" &&
+  MODULE_REFUSALS.has(error.code);
+
 export async function runCycleCountRound(
   organizationId: string,
   options: { now?: Date } = {},
@@ -852,7 +863,7 @@ export async function runCycleCountRound(
       // Two rounds at once can still meet at the unique key: the other
       // one created it, which is what was wanted.
       if (isCountClash(error)) continue;
-      if (isAppError(error) && error.kind === "forbidden") break;
+      if (isModuleRefusal(error)) break;
       log.error("cycle_count_program_failed", error, {
         organizationId,
         programId: program.id,

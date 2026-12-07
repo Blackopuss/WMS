@@ -3,9 +3,11 @@
 MOD-A · 2026-12-05 · ADR 0109. Orden aprobado por el fundador:
 **MOD-A → MOD-D1 → MOD-B → D-03 → MOD-C1 → MOD-C2 → MOD-D2**, con MOD-B2
 sin fecha. Cada etapa termina con su informe y espera aprobación. MOD-A,
-MOD-D1, MOD-B y D-03 están aprobadas (D-03, el 2026-12-05). MOD-C1 tiene
-su plan técnico en `plan-mod-c1.md` y **no se implementa sin que el
-fundador lo autorice**. MOD-B2, MOD-C2 y MOD-D2 no están abiertas.
+MOD-D1, MOD-B y D-03 están aprobadas (D-03, el 2026-12-05). MOD-C1 se
+implementó el 2026-12-07 en `Reacomodo` con la autorización del fundador
+(ADR 0110, sección 14) y **espera su aprobación**; la migración de derechos
+está escrita y no se ejecutó (pide autorización aparte). MOD-B2, MOD-C2 y
+MOD-D2 no están abiertas.
 
 Reglas de todas las etapas (fundador, 2026-12-01 y 2026-12-05):
 
@@ -126,6 +128,12 @@ después de MOD-C1.
 | Reversión | Revertir el código. No hay cambio de datos |
 
 ### MOD-C1 · Separación comercial
+
+Implementada el 2026-12-07, por aprobar. Lo hecho y sus desvíos, en la
+sección 14 del ADR 0110. La migración de derechos es el script
+`npm run mod-c1:derechos` (solo muestra; escribe con `--aplicar`) y **no se
+ejecutó** sobre datos de empresas. La actualización de los términos queda
+para una revisión comercial y legal posterior (D-5b).
 
 | | |
 | --- | --- |

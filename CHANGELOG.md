@@ -6,6 +6,18 @@ su commit en `pruebas` y su ADR cuando tiene. El detalle de cada paso está en
 anteriores); la arquitectura, en `docs/arquitectura/`. Se agrega una línea al
 cerrar cada paso.
 
+## 2026-12-07
+
+- **MOD-C1** Separación comercial implementada en `Reacomodo`, por
+  aprobar (ADR 0110, sección 14): Almacén avanzado y Analítica como
+  módulos aparte, Calidad depende solo de Inventario, 14 permisos
+  renombrados sin cambiar roles, segunda llave en 19 puntos con ajuste
+  efectivo, puerto del origen «producido», Analítica vencida sin
+  indicadores ni archivo, sección «Calidad» del menú, D-13, área de
+  producción de sistema y sitio público corregido. Migración de derechos
+  como script (`npm run mod-c1:derechos`), no ejecutada. Términos sin
+  cambio (`2026-11-30`).
+
 ## 2026-12-05
 
 - **CI** El límite del trabajo «Revisión y pruebas» sube de 30 a 40

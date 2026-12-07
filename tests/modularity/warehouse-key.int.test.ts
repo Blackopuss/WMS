@@ -23,7 +23,9 @@ import {
   startPacking,
   updateCountProgram,
 } from "@/modules/inventory";
-import { setMemberScope } from "@/platform/authorization";
+import { createInvitation, setMemberScope } from "@/platform/authorization";
+import { deactivateModule } from "@/platform/billing";
+import { moduleRegistry } from "@/modules/registry";
 import { createProduct } from "@/platform/catalog";
 import {
   getEntitlements,
@@ -512,4 +514,168 @@ describe("the second key of Almacén avanzado at each creation point (MOD-C1, AD
     );
     expect(await reconcileStock(w.owner.organizationId)).toEqual([]);
   }, 180_000);
+});
+
+describe("the second key against a removal while the operation waits (MOD-C1, ADR 0110, 10.3)", () => {
+  async function whileHoldingProduct(
+    w: World,
+    call: () => Promise<unknown>,
+    end: "now" | "during",
+  ) {
+    const ends =
+      end === "now" ? new Date(Date.now() + 400) : new Date(Date.now() + 1_500);
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const holder = db.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM product WHERE id IN (${w.product}, ${w.spare}) FOR UPDATE`;
+        await held;
+      },
+      { timeout: 30_000 },
+    );
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(
+      (await getEntitlements(w.owner.organizationId)).hasModule("warehouse"),
+    ).toBe(true);
+    const before = await footprint(w.owner.organizationId);
+    const outcome = refused(call);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await db.entitlement.updateMany({
+      where: {
+        organizationId: w.owner.organizationId,
+        kind: "MODULE",
+        key: "warehouse",
+      },
+      data: { validFrom: new Date(Date.now() - 60_000), validUntil: ends },
+    });
+    await new Promise((resolve) =>
+      setTimeout(resolve, Math.max(0, ends.getTime() - Date.now()) + 200),
+    );
+    release();
+    await holder;
+    expect(await outcome).toBe(true);
+    expect(await footprint(w.owner.organizationId)).toEqual(before);
+  }
+
+  for (const end of ["now", "during"] as const) {
+    it(`sending a transfer, saving a replenishment rule and packing refuse after waiting for the product (${end})`, async () => {
+      for (const name of [
+        "sendFacilityTransfer",
+        "saveReplenishmentRule",
+        "packStock",
+      ]) {
+        const w = await setUp();
+        await whileHoldingProduct(w, points(w)[name]!, end);
+      }
+    }, 120_000);
+  }
+
+  it("limiting someone to zones and removing Almacén avanzado at once end in one of the two orders", async () => {
+    for (let round = 0; round < 4; round += 1) {
+      const w = await setUp();
+      const [scope, removed] = await Promise.all([
+        setMemberScope(w.owner.organizationId, w.owner.userId, {
+          userId: w.worker,
+          facilities: [{ facilityId: w.main, zoneIds: [w.zone] }],
+        }),
+        deactivateModule(moduleRegistry, {
+          organizationId: w.owner.organizationId,
+          moduleId: "warehouse",
+          actorUserId: null,
+        }),
+      ]);
+      expect(removed).toMatchObject({ ok: true });
+      const rows = await db.membershipScope.count({
+        where: {
+          organizationId: w.owner.organizationId,
+          locationId: { not: null },
+        },
+      });
+      if (scope.ok) {
+        expect(rows).toBeGreaterThan(0);
+      } else {
+        expect(scope).toMatchObject({ reason: "zones_need_module" });
+        expect(rows).toBe(0);
+      }
+      invalidateEntitlements(w.owner.organizationId);
+    }
+  }, 120_000);
+
+  it("creation points racing a removal never deadlock: each one is done or refused for the module", async () => {
+    for (let round = 0; round < 3; round += 1) {
+      const w = await setUp();
+      const racing = [
+        "createLocation",
+        "createFacilityTransfer",
+        "addFacilityTransferLine",
+        "saveReplenishmentRule",
+        "createCountProgram",
+        "updateCountProgram",
+        "setLocationLimits",
+        "packStock",
+      ];
+      const outcomes = await Promise.allSettled([
+        deactivateModule(moduleRegistry, {
+          organizationId: w.owner.organizationId,
+          moduleId: "warehouse",
+          actorUserId: null,
+        }),
+        ...racing.map((name) => points(w)[name]!()),
+      ]);
+      for (const [at, outcome] of outcomes.entries()) {
+        if (outcome.status === "rejected") {
+          const code = (outcome.reason as { code?: string }).code ?? "";
+          expect(
+            MODULE_CODES,
+            `${racing[at - 1]}: ${String(outcome.reason)}`,
+          ).toContain(code);
+        }
+      }
+      expect(outcomes[0]).toMatchObject({
+        status: "fulfilled",
+        value: { ok: true },
+      });
+      invalidateEntitlements(w.owner.organizationId);
+      expect(await reconcileStock(w.owner.organizationId)).toEqual([]);
+    }
+  }, 180_000);
+});
+
+describe("inviting limited to zones without Almacén avanzado (MOD-C1, ADR 0110, 3.6)", () => {
+  it("refuses zones and allows whole warehouses", async () => {
+    const w = await setUp();
+    expect(
+      await deactivateModule(moduleRegistry, {
+        organizationId: w.owner.organizationId,
+        moduleId: "warehouse",
+        actorUserId: null,
+      }),
+    ).toMatchObject({ ok: true });
+    invalidateEntitlements(w.owner.organizationId);
+    const zones = await createInvitation(
+      w.owner.organizationId,
+      w.owner.userId,
+      {
+        email: `zonas.${newId()}@example.test`,
+        roles: ["warehouse"],
+        facilities: [{ facilityId: w.main, zoneIds: [w.zone] }],
+      },
+    );
+    expect(zones).toMatchObject({
+      ok: false,
+      fieldErrors: { scope: expect.stringContaining("Almacén avanzado") },
+    });
+    expect(
+      await db.invitation.count({
+        where: { organizationId: w.owner.organizationId },
+      }),
+    ).toBe(0);
+    expect(
+      await createInvitation(w.owner.organizationId, w.owner.userId, {
+        email: `almacen.${newId()}@example.test`,
+        roles: ["warehouse"],
+        facilities: [{ facilityId: w.main }],
+      }),
+    ).toMatchObject({ ok: true });
+  }, 60_000);
 });

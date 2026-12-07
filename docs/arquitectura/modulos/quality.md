@@ -1,9 +1,12 @@
 # Módulo Calidad (`quality`)
 
 Carpeta `src/modules/quality`. Contrato `qualityModule` (`contract.ts`):
-opcional, depende de `production` (el fundador decidió que Calidad no se
-contrata sin Producción, D9: no se activa sin ella y Producción no se quita
-con Calidad activa), usa `catalog`, dueño de los permisos `quality.*`, sin
+opcional, depende solo de `inventory` desde MOD-C1 (ADR 0110; antes
+dependía de `production`, D9) e integra con `production`, `purchasing` y
+`warehouse`. No importa Producción ni lee sus tablas: lo producido le
+llega por el puerto `ProducedOrigin` (definido en Inventario, implementado
+por Producción y entregado por el registro; sin puerto, falla cerrado).
+Usa `catalog`, dueño de los permisos `quality.*`, sin
 límites propios. **Disponible** desde WMS-30A (ADR 0067); precio, nombre
 comercial y textos del sitio siguen pendientes del fundador.
 
@@ -83,8 +86,10 @@ Calidad no da nada.
   `/calidad/verificar` (desde «Por inspeccionar», el reporte de producción
   o la devolución), `/calidad/verificaciones` y
   `/calidad/verificaciones/[id]`; de WMS-33, `/calidad/indicadores`
-  (enlaces en Producción y en «Verificaciones»). Nada en el menú principal: la bandeja es
-  «Por inspeccionar», con su aviso en Inicio e Inventario.
+  (enlaces en Producción y en «Verificaciones»; piden Analítica). Desde
+  MOD-C1 hay sección «Calidad» en el menú (`/calidad`, lleva a
+  Verificaciones); la bandeja sigue siendo «Por inspeccionar», con su aviso
+  en Inicio e Inventario.
 - Fotos: propósitos `quality_inspection_photo` y
   `production_verification_photo` (atadas a su verificación).
 - Aviso: `production.output_verified` (de Producción) a quien reportó.
