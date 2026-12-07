@@ -8,12 +8,7 @@ import {
   reportProduction,
   type ProductionActor,
 } from "@/modules/production";
-import {
-  createDefect,
-  decideInspection,
-  getQualityIndicators,
-  startInspection,
-} from "@/modules/quality";
+import { createDefect } from "@/modules/quality";
 import { invalidateEntitlements } from "@/platform/entitlements";
 import { db } from "@/server";
 
@@ -26,6 +21,11 @@ import {
   recipe,
   setting,
 } from "../setup/production";
+import {
+  decideInspection,
+  getQualityIndicators,
+  startInspection,
+} from "../setup/quality";
 
 afterEach(() => invalidateEntitlements());
 afterAll(() => db.$disconnect());

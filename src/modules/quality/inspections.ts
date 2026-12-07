@@ -19,23 +19,18 @@ import {
   releaseHold,
   serialKey,
   lockOrdersForProduced,
+  NO_PRODUCED_ORIGIN,
+  PRODUCTION_BATCH_PROCESS,
+  PRODUCTION_BATCH_VERIFICATION_OPERATION,
   sendProducedToWait,
   sendToWaitingOrders,
   settleProductionStored,
   writeStatusChange,
   type InventoryActor,
+  type ProducedOrigin,
   type PutawayArrival,
   type StockStatus,
 } from "@/modules/inventory";
-import {
-  OUTPUT_VERIFIED_NOTICE,
-  PRODUCTION_BATCH_PROCESS,
-  PRODUCTION_BATCH_VERIFICATION_OPERATION,
-  formatProductionNumber,
-  formatReportNumber,
-  lineWaitOfReport,
-  reachesProductionReport,
-} from "@/modules/production";
 import {
   ApprovalExpired,
   approvalRequired,
@@ -70,7 +65,6 @@ import {
   locationScopeWhere,
   locationsOutOfScope,
 } from "@/platform/locations";
-import { notify } from "@/platform/notifications";
 import {
   ProcessStagesPending,
   assertStagesDone,
@@ -151,6 +145,8 @@ const id36 = (value: unknown) => {
 
 const HOLD_SOURCE = "quality_inspection";
 const NOT_FOUND = "Esta verificación no existe.";
+const PRODUCED_UNREACHABLE =
+  "Lo producido no se puede decidir desde aquí en este momento.";
 const SLOT_NOT_FOUND =
   "No encontramos esas existencias en tus almacenes. Vuelve a «Por inspeccionar».";
 const KEY_REUSED =
@@ -445,23 +441,17 @@ async function coveredOf(
 async function attributablePending(
   client: Client | Tx,
   slot: SlotRow,
+  produced: Produced,
 ): Promise<Decimal> {
   if (slot.status !== "INSPECTION") return dec(0);
+  if (produced === null) return (await slotQuantities(client, slot)).there;
   const lotKey = slot.lot?.id ?? null;
   const [outputs, receipts] = await Promise.all([
-    client.productionReportLine.findMany({
-      where: {
-        kind: "OUTPUT",
-        productId: slot.product.id,
-        report: { reversedAt: null },
-        movementLine: {
-          locationId: slot.location.id,
-          status: "INSPECTION",
-          lotId: lotKey,
-        },
-      },
-      select: { id: true, quantity: true },
-    }),
+    produced
+      .pendingOf(client, producedSlotOf(slot))
+      .then((lines) =>
+        lines.map((line) => ({ id: line.lineId, quantity: line.quantity })),
+      ),
     client.purchaseReceiptLine.findMany({
       where: {
         productId: slot.product.id,
@@ -498,7 +488,7 @@ async function attributablePending(
   }
   let pending = dec(0);
   for (const [lineId, quantity] of [
-    ...outputs.map((line) => [line.id, line.quantity.toString()] as const),
+    ...outputs.map((line) => [line.id, line.quantity] as const),
     ...receipts.map((line) => [line.id, line.baseQuantity.toString()] as const),
   ]) {
     const left = dec(quantity).minus(byLine.get(lineId) ?? dec(0));
@@ -551,10 +541,32 @@ const pageAfter = (after: string | null) =>
   after ? { cursor: { id: after }, skip: 1 } : {};
 
 /** Where what is in a slot may come from (derived, nothing stored). */
+type Produced = ProducedOrigin | null;
+
+async function producedPort(
+  organizationId: string,
+  produced: ProducedOrigin | undefined,
+): Promise<Produced> {
+  if (produced && produced !== NO_PRODUCED_ORIGIN) return produced;
+  const entitlements = await getEntitlements(organizationId);
+  return entitlements.moduleState("production") === "none"
+    ? NO_PRODUCED_ORIGIN
+    : null;
+}
+
+function producedSlotOf(slot: SlotRow) {
+  return {
+    productId: slot.product.id,
+    locationId: slot.location.id,
+    lotId: slot.lot?.id ?? null,
+  };
+}
+
 async function originsOf(
   client: Client | Tx,
   slot: SlotRow,
   mode: Mode,
+  produced: Produced,
 ): Promise<OriginCandidate[]> {
   const unit = slot.product.unitCode;
   const lotKey = slot.lot?.id ?? null;
@@ -564,38 +576,14 @@ async function originsOf(
       where: { openKey: lineId },
       select: { id: true, number: true },
     });
-  if (slot.status === "INSPECTION") {
+  if (slot.status === "INSPECTION" && produced !== null) {
     const outputs = await collectOrigins(
       (after) =>
-        client.productionReportLine.findMany({
-          where: {
-            kind: "OUTPUT",
-            productId: slot.product.id,
-            report: { reversedAt: null },
-            movementLine: {
-              locationId: slot.location.id,
-              status: "INSPECTION",
-              lotId: lotKey,
-            },
-          },
-          orderBy: { id: "asc" },
-          take: ORIGINS_SHOWN,
-          ...pageAfter(after),
-          select: {
-            id: true,
-            quantity: true,
-            report: {
-              select: {
-                id: true,
-                number: true,
-                createdByUserId: true,
-                order: { select: { number: true, areaLocationId: true } },
-              },
-            },
-          },
-        }),
+        produced
+          .listOf(client, producedSlotOf(slot), { after, take: ORIGINS_SHOWN })
+          .then((lines) => lines.map((line) => ({ ...line, id: line.lineId }))),
       async (line) => {
-        const pending = dec(line.quantity.toString()).minus(
+        const pending = dec(line.quantity).minus(
           await coveredOf(client, { productionReportLineId: line.id }),
         );
         const opened = await open(line.id);
@@ -603,14 +591,14 @@ async function originsOf(
         return {
           origin: "PRODUCTION",
           lineId: line.id,
-          label: `${formatProductionNumber(line.report.order.number)} · ${formatReportNumber(line.report.number)}`,
+          label: line.label,
           pending: pending.toString(),
           pendingLabel: formatStock(pending.toString(), unit),
           openId: opened?.id ?? null,
           openNumber: opened ? formatInspectionNumber(opened.number) : null,
-          reportId: line.report.id,
-          reportCreatedBy: line.report.createdByUserId,
-          areaLocationId: line.report.order.areaLocationId,
+          reportId: line.reportId,
+          reportCreatedBy: line.reportedBy,
+          areaLocationId: line.areaLocationId,
         };
       },
     );
@@ -697,7 +685,7 @@ async function originsOf(
   }
   // M2: «Otro» reaches only what no origin of its own waits for.
   const { free } = await slotQuantities(client, slot);
-  const loose = free.minus(await attributablePending(client, slot));
+  const loose = free.minus(await attributablePending(client, slot, produced));
   const otherMax = loose.greaterThan(0) ? loose : dec(0);
   out.push({
     origin: "OTHER",
@@ -721,6 +709,7 @@ async function originsOf(
 export async function getInspectionStart(
   actor: Actor,
   input: SlotInput,
+  produced?: ProducedOrigin,
 ): Promise<InspectionStart | null> {
   const mode = await accessFor(actor, "create");
   if (
@@ -732,6 +721,7 @@ export async function getInspectionStart(
   const client = forOrganization(actor.organizationId);
   const slot = await readSlot(client, actor.userId, input);
   if (!slot) return null;
+  const port = await producedPort(actor.organizationId, produced);
   const { there, free } = await slotQuantities(client, slot);
   return {
     productId: slot.product.id,
@@ -748,7 +738,7 @@ export async function getInspectionStart(
     quantityLabel: formatStock(there.toString(), slot.product.unitCode),
     free: free.toString(),
     freeLabel: formatStock(free.toString(), slot.product.unitCode),
-    origins: (await originsOf(client, slot, mode)).map((each) => ({
+    origins: (await originsOf(client, slot, mode, port)).map((each) => ({
       origin: each.origin,
       lineId: each.lineId,
       label: each.label,
@@ -785,9 +775,11 @@ export type StartInspectionResult =
 export async function startInspection(
   actor: Actor,
   input: StartInspectionInput,
+  produced?: ProducedOrigin,
 ): Promise<StartInspectionResult> {
   const { organizationId, userId } = actor;
   const mode = await accessFor(actor, "create");
+  const port = await producedPort(organizationId, produced);
   const origin = String(input.origin ?? "") as InspectionOriginKind;
   if (!(INSPECTION_ORIGIN_KINDS as readonly string[]).includes(origin)) {
     return {
@@ -887,7 +879,7 @@ export async function startInspection(
           return stop("not_allowed", "Esa ubicación está archivada.");
         }
         const { free } = await slotQuantities(tx, slot);
-        const candidates = await originsOf(tx, slot, mode);
+        const candidates = await originsOf(tx, slot, mode, port);
         const chosen = candidates.find(
           (each) =>
             each.origin === origin &&
@@ -916,7 +908,7 @@ export async function startInspection(
           if (!parsed.ok) return stop("invalid", parsed.error, "quantity");
           expected = parsed.quantity;
           // M2: «Otro» never takes what waits for its own origin.
-          const waiting = await attributablePending(tx, slot);
+          const waiting = await attributablePending(tx, slot, port);
           const loose = free.minus(waiting);
           if (expected.greaterThan(loose)) {
             return stop(
@@ -1238,6 +1230,7 @@ async function cancelPermissionOf(
 export async function getInspection(
   actor: Actor,
   inspectionId: string,
+  produced?: ProducedOrigin,
 ): Promise<InspectionView | null> {
   const mode = await accessFor(actor, "read");
   const client = forOrganization(actor.organizationId);
@@ -1276,31 +1269,16 @@ export async function getInspection(
   let originDetail = "";
   let report: InspectionView["report"] = null;
   if (origin === "PRODUCTION" && row.productionReportLineId) {
-    const line = await client.productionReportLine.findFirst({
-      where: { id: row.productionReportLineId },
-      select: {
-        report: {
-          select: {
-            id: true,
-            number: true,
-            createdByUserId: true,
-            order: { select: { number: true } },
-          },
-        },
-      },
-    });
+    const line = await (
+      (await producedPort(actor.organizationId, produced)) ?? NO_PRODUCED_ORIGIN
+    ).describe(client, actor, row.productionReportLineId);
     if (line) {
-      originDetail = `${formatProductionNumber(line.report.order.number)} · ${formatReportNumber(line.report.number)}`;
-      const photos = await evidencePhotoLinks(
-        actor,
-        { kind: "production_report", id: line.report.id },
-        { production_report: reachesProductionReport },
-      ).catch(() => [] as EvidencePhotoLink[]);
+      originDetail = line.label;
       report = {
-        id: line.report.id,
-        href: `/produccion/reportes/${line.report.id}`,
-        createdBy: line.report.createdByUserId,
-        photos,
+        id: line.reportId,
+        href: line.href,
+        createdBy: line.reportedBy,
+        photos: line.photos,
       };
     }
   } else if (origin === "RECEIPT" && row.purchaseReceiptLineId) {
@@ -1621,6 +1599,7 @@ type ParsedMissing = {
 export async function decideInspection(
   actor: Actor,
   input: DecideInspectionInput,
+  produced?: ProducedOrigin,
 ): Promise<DecideInspectionResult> {
   const mode = await accessFor(actor, "decide");
   // m4: releasing what is in quarantine is its own permission, at the
@@ -1638,7 +1617,7 @@ export async function decideInspection(
       "quality.lot.release",
     );
   }
-  return decideCore(actor, input, mode, null);
+  return decideCore(actor, input, mode, null, produced);
 }
 
 /** A decision authorized by someone else (`quality.loss`), inside its transaction. */
@@ -1658,6 +1637,7 @@ async function decideCore(
   input: DecideInspectionInput,
   mode: Mode,
   authorized: Authorized | null,
+  given: ProducedOrigin | undefined,
 ): Promise<DecideInspectionResult> {
   const { organizationId, userId } = actor;
   const key = String(input.idempotencyKey ?? "").trim();
@@ -1673,11 +1653,20 @@ async function decideCore(
     select: SLOT_PRODUCT,
   });
   if (!product) return { ok: false, reason: "not_found", formError: NOT_FOUND };
+  const port = await producedPort(organizationId, given);
+  if (known.origin === "PRODUCTION" && port === null) {
+    return {
+      ok: false,
+      reason: "not_allowed",
+      formError: PRODUCED_UNREACHABLE,
+    };
+  }
+  const produced = port ?? NO_PRODUCED_ORIGIN;
   // WMS-79 (ADR 0094): the outbound line the lot was made for, if any (the
   // link never changes, so it is read before the locks).
   const lineWaitId =
     known.origin === "PRODUCTION" && known.productionReportId
-      ? await lineWaitOfReport(client, known.productionReportId)
+      ? await produced.lineWaitOf(client, known.productionReportId)
       : null;
   // Who does not read outbound orders (or reach their warehouse) is told
   // «a un pedido», never its number (review of WMS-79).
@@ -2488,30 +2477,17 @@ async function decideCore(
     );
     const summary = `${numberText}: ${parts.join("; ")}.`;
     if (origin === "PRODUCTION" && row.productionReportId) {
-      const report = await tx.productionReport.findFirst({
-        where: { id: row.productionReportId },
-        select: {
-          createdByUserId: true,
-          order: { select: { areaLocationId: true } },
-        },
+      await produced.verified(tx, {
+        organizationId,
+        actorUserId: userId,
+        reportId: row.productionReportId,
+        text: `Se verificó lo que reportaste de ${product.name} (${numberText}): aprobadas ${formatStock(totals.approved.toString(), unit)} de ${formatStock(row.expectedQuantity.toString(), unit)}.`.slice(
+          0,
+          300,
+        ),
+        href: `/calidad/verificaciones/${row.id}`,
+        key: `quality_inspection:${row.id}:decided`,
       });
-      if (report) {
-        await notify(tx, OUTPUT_VERIFIED_NOTICE, {
-          organizationId,
-          actorUserId: userId,
-          text: `Se verificó lo que reportaste de ${product.name} (${numberText}): aprobadas ${formatStock(totals.approved.toString(), unit)} de ${formatStock(row.expectedQuantity.toString(), unit)}.`.slice(
-            0,
-            300,
-          ),
-          href: `/calidad/verificaciones/${row.id}`,
-          key: `quality_inspection:${row.id}:decided`,
-          to: {
-            userIds: [report.createdByUserId],
-            permissions: ["production.order.read"],
-            locationId: report.order.areaLocationId,
-          },
-        });
-      }
     }
     await recordAuditEvent(tx, {
       organizationId,
@@ -2895,6 +2871,7 @@ export type ReportVerification = {
 export async function reportVerifications(
   actor: Actor,
   reportId: string,
+  produced?: ProducedOrigin,
 ): Promise<ReportVerification[] | null> {
   try {
     await accessFor(actor, "read");
@@ -2902,17 +2879,11 @@ export async function reportVerifications(
     return null;
   }
   const client = forOrganization(actor.organizationId);
-  const lines = await client.productionReportLine.findMany({
-    where: { reportId: id36(reportId), kind: "OUTPUT" },
-    orderBy: { id: "asc" },
-    select: {
-      id: true,
-      quantity: true,
-      productId: true,
-      report: { select: { reversedAt: true } },
-      movementLine: { select: { locationId: true, lotId: true } },
-    },
-  });
+  const port = await producedPort(actor.organizationId, produced);
+  const lines = await (port ?? NO_PRODUCED_ORIGIN).outputsOf(
+    client,
+    id36(reportId),
+  );
   const products = new Map(
     (
       await client.product.findMany({
@@ -2928,16 +2899,13 @@ export async function reportVerifications(
     const product = products.get(line.productId);
     if (!product) continue;
     if (
-      (
-        await locationsOutOfScope(client, actor.userId, [
-          line.movementLine.locationId,
-        ])
-      ).length > 0
+      (await locationsOutOfScope(client, actor.userId, [line.locationId]))
+        .length > 0
     ) {
       continue;
     }
     const inspections = await client.qualityInspection.findMany({
-      where: { productionReportLineId: line.id },
+      where: { productionReportLineId: line.lineId },
       orderBy: { id: "asc" },
       select: { id: true, number: true, state: true, expectedQuantity: true },
     });
@@ -2947,19 +2915,19 @@ export async function reportVerifications(
         (sum, each) => sum.plus(each.expectedQuantity.toString()),
         dec(0),
       );
-    const pending = dec(line.quantity.toString()).minus(covered);
-    const open = pending.greaterThan(0) && !line.report.reversedAt;
+    const pending = dec(line.quantity).minus(covered);
+    const open = pending.greaterThan(0) && !line.reversed;
     const params = new URLSearchParams({
       producto: line.productId,
-      ubicacion: line.movementLine.locationId,
+      ubicacion: line.locationId,
       origen: "PRODUCTION",
-      linea: line.id,
+      linea: line.lineId,
     });
-    if (line.movementLine.lotId) params.set("lote", line.movementLine.lotId);
+    if (line.lotId) params.set("lote", line.lotId);
     out.push({
-      lineId: line.id,
+      lineId: line.lineId,
       productName: product.name,
-      quantityLabel: formatStock(line.quantity.toString(), product.unitCode),
+      quantityLabel: formatStock(line.quantity, product.unitCode),
       pendingLabel: open
         ? formatStock(pending.toString(), product.unitCode)
         : null,
@@ -3029,6 +2997,7 @@ const LOSS_GONE =
 export async function applyApprovedLoss(
   tx: ApprovalTx,
   context: ApprovalContext,
+  produced?: ProducedOrigin,
 ): Promise<{ outcome: string }> {
   const payload = context.request.payload as {
     v?: number;
@@ -3098,6 +3067,7 @@ export async function applyApprovedLoss(
         requestId: context.request.id,
         authorizedByName: context.decidedByName,
       },
+      produced,
     );
   } catch (error) {
     if (error instanceof Rejected) result = error.result;

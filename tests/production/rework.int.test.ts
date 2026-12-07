@@ -21,7 +21,6 @@ import {
   updateReworkOrder,
   type ProductionActor,
 } from "@/modules/production";
-import { decideInspection, startInspection } from "@/modules/quality";
 import { invalidateEntitlements } from "@/platform/entitlements";
 import { db } from "@/server";
 
@@ -36,6 +35,7 @@ import {
   recipe,
   setting,
 } from "../setup/production";
+import { decideInspection, startInspection } from "../setup/quality";
 
 afterEach(() => invalidateEntitlements());
 afterAll(() => db.$disconnect());

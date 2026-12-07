@@ -18,7 +18,7 @@ import {
   getProductionReport,
 } from "@/modules/production";
 import { reportVerifications } from "@/modules/quality";
-import { processDocuments } from "@/modules/registry";
+import { processDocuments, producedOrigin } from "@/modules/registry";
 import { getModuleAccess } from "@/platform/billing";
 import { getProcessView } from "@/platform/processes";
 
@@ -97,7 +97,11 @@ export default async function ReporteProduccionPage({
   const costs = report.valueText !== undefined;
   // WMS-30B (ADR 0091): its verification, for who reads verifications;
   // who may start one gets the link.
-  const verifications = await reportVerifications(actor, report.id);
+  const verifications = await reportVerifications(
+    actor,
+    report.id,
+    producedOrigin,
+  );
   const startsVerification =
     access.moduleState("quality") !== "none"
       ? access.allows("quality.inspection.create")

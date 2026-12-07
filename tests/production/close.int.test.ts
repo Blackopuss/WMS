@@ -28,11 +28,7 @@ import {
   reverseProductionReport,
   type ProductionActor,
 } from "@/modules/production";
-import {
-  cancelInspection,
-  decideInspection,
-  startInspection,
-} from "@/modules/quality";
+import { cancelInspection } from "@/modules/quality";
 import { approvalTypes, processDocuments } from "@/modules/registry";
 import { updateApprovalRule } from "@/platform/approvals";
 import { invalidateEntitlements } from "@/platform/entitlements";
@@ -56,6 +52,7 @@ import {
   setting,
   workshop,
 } from "../setup/production";
+import { decideInspection, startInspection } from "../setup/quality";
 
 // WMS-31 (ADR 0093): what was approved leaves the area with its put-away,
 // «Se guardó» by itself, and the order closes with what was made.

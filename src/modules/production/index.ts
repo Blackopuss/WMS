@@ -2,6 +2,7 @@
 // WMS-28 orders; WMS-28B requests; reports arrive with WMS-29).
 // Other modules and app/ may import only from this file.
 export { productionModule } from "./contract";
+export { producedOrigin } from "./produced-origin";
 export {
   RECIPE_MAX_INPUTS,
   RECIPE_MAX_OUTPUTS,

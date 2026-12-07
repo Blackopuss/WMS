@@ -13,6 +13,7 @@ import {
   startInspection,
   uploadInspectionPhoto,
 } from "@/modules/quality";
+import { producedOrigin } from "@/modules/registry";
 import { requireOrganizationContext } from "@/platform/tenancy";
 
 /**
@@ -62,16 +63,20 @@ export async function startInspectionAction(
   const [origin, lineId] = chosen.split("|");
   const values = { origin: chosen, quantity: text(formData, "quantity", 20) };
   try {
-    const result = await startInspection(who, {
-      productId: idOf(fixed.productId),
-      locationId: idOf(fixed.locationId),
-      lotId: fixed.lotId ? idOf(fixed.lotId) : null,
-      status: String(fixed.status).slice(0, 12),
-      origin: String(origin ?? "").slice(0, 20),
-      lineId: idOf(lineId),
-      quantity: values.quantity,
-      idempotencyKey: String(fixed.idempotencyKey ?? "").slice(0, 64),
-    });
+    const result = await startInspection(
+      who,
+      {
+        productId: idOf(fixed.productId),
+        locationId: idOf(fixed.locationId),
+        lotId: fixed.lotId ? idOf(fixed.lotId) : null,
+        status: String(fixed.status).slice(0, 12),
+        origin: String(origin ?? "").slice(0, 20),
+        lineId: idOf(lineId),
+        quantity: values.quantity,
+        idempotencyKey: String(fixed.idempotencyKey ?? "").slice(0, 64),
+      },
+      producedOrigin,
+    );
     if (!result.ok) {
       return {
         values,
@@ -169,20 +174,24 @@ export async function decideInspectionAction(
     ]),
   );
   try {
-    const result = await decideInspection(who, {
-      inspectionId: idOf(fixed.inspectionId),
-      idempotencyKey: String(fixed.idempotencyKey ?? "").slice(0, 64),
-      outcomes: outcomes.map((each) => ({
-        ...each,
-        toLocationId: each.toLocationId || null,
-      })),
-      missing,
-      checked: text(formData, "checked", 20),
-      answers,
-      defects,
-      photoIds,
-      acceptCapacity: formData.get("acceptCapacity") === stamp,
-    });
+    const result = await decideInspection(
+      who,
+      {
+        inspectionId: idOf(fixed.inspectionId),
+        idempotencyKey: String(fixed.idempotencyKey ?? "").slice(0, 64),
+        outcomes: outcomes.map((each) => ({
+          ...each,
+          toLocationId: each.toLocationId || null,
+        })),
+        missing,
+        checked: text(formData, "checked", 20),
+        answers,
+        defects,
+        photoIds,
+        acceptCapacity: formData.get("acceptCapacity") === stamp,
+      },
+      producedOrigin,
+    );
     if (
       !result.ok &&
       result.reason === "pending_approval" &&

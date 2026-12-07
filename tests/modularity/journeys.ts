@@ -33,12 +33,7 @@ import {
   receivePurchaseOrder,
   submitPurchaseOrder,
 } from "@/modules/purchasing";
-import {
-  createDefect,
-  decideInspection,
-  listDefects,
-  startInspection,
-} from "@/modules/quality";
+import { createDefect, listDefects } from "@/modules/quality";
 import { moduleRegistry } from "@/modules/registry";
 import { listTeamMembers } from "@/platform/authorization";
 import { getPlanOverview } from "@/platform/billing";
@@ -56,6 +51,7 @@ import {
   recipe,
   setting,
 } from "../setup/production";
+import { decideInspection, startInspection } from "../setup/quality";
 
 let skus = 0;
 const sku = (prefix: string) => `${prefix}-${++skus}-${Date.now() % 100000}`;

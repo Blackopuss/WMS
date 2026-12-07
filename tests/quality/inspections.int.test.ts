@@ -24,13 +24,9 @@ import {
 import {
   addPlanPoint,
   cancelInspection,
-  decideInspection,
   findInspectionDecision,
-  getInspection,
-  getInspectionStart,
   listInspections,
   publishPlanDraft,
-  startInspection,
   startPlanDraft,
   updatePlanDraft,
   uploadInspectionPhoto,
@@ -64,6 +60,12 @@ import {
   setting,
   workshop,
 } from "../setup/production";
+import {
+  decideInspection,
+  getInspection,
+  getInspectionStart,
+  startInspection,
+} from "../setup/quality";
 
 // WMS-30B (ADR 0091): the verification. Nothing produced, received in
 // inspection or returned becomes available without a decision (PC-5);

@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatDateTime, newId } from "@/lib";
 import { listStockLocations } from "@/modules/inventory";
 import { getInspection } from "@/modules/quality";
+import { producedOrigin } from "@/modules/registry";
 import { getModuleAccess } from "@/platform/billing";
 
 import { CancelInspection } from "./cancel-inspection";
@@ -60,7 +61,7 @@ export default async function VerificacionPage({
     organizationId: access.organization.id,
     userId: access.user.id,
   };
-  const view = await getInspection(actor, id).catch(() => null);
+  const view = await getInspection(actor, id, producedOrigin).catch(() => null);
   if (!view) {
     return (
       <PageContainer>

@@ -35,7 +35,6 @@ import {
   reportProduction,
   type ProductionActor,
 } from "@/modules/production";
-import { decideInspection, startInspection } from "@/modules/quality";
 import { makeToOrder, processDocuments } from "@/modules/registry";
 import { publishProcess, saveProcessDraft } from "@/platform/processes";
 import { invalidateEntitlements } from "@/platform/entitlements";
@@ -51,6 +50,7 @@ import {
   setting,
   workshop,
 } from "../setup/production";
+import { decideInspection, startInspection } from "../setup/quality";
 
 // WMS-79 (ADR 0094): what an outbound order lacks is asked to production,
 // what is made goes to the order, and the order does not leave without it.

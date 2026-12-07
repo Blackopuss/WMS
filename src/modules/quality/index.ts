@@ -8,7 +8,7 @@ export {
   QUALITY_LOSS_APPROVAL,
   lossOpenKey,
 } from "./approval-keys";
-export { QUALITY_APPROVAL_TYPES } from "./approvals";
+export { qualityApprovalTypes } from "./approvals";
 export { qualityOpenWork } from "./deactivation";
 export {
   ARCHIVED_DEFECTS_PAGE_SIZE,

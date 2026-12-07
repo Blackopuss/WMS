@@ -15,6 +15,7 @@ export { evidenceOwners } from "./evidence";
 export { makeToOrder } from "./make-to-order";
 export { moduleOpenWork } from "./open-work";
 export { notificationTypes } from "./notifications";
+export { producedOrigin } from "./produced-origin";
 export { operationSettings } from "./settings";
 export { processDocuments } from "./processes";
 export { searchSources } from "./search";

@@ -349,6 +349,17 @@ export {
   PRODUCTION_BATCH_STORED_OPERATION,
   PRODUCTION_BATCH_VERIFICATION_OPERATION,
 } from "./production-batch";
+export { NO_PRODUCED_ORIGIN } from "./produced-origin";
+export type {
+  ProducedDescription,
+  ProducedOrigin,
+  ProducedOriginClient,
+  ProducedOriginLine,
+  ProducedOutput,
+  ProducedReportOutput,
+  ProducedSlot,
+  ProducedVerification,
+} from "./produced-origin";
 export type {
   CreatedPutaway,
   PendingPutawayResult,

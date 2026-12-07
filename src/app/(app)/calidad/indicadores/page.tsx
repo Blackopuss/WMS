@@ -43,6 +43,7 @@ import {
   type QualityKpiHeadline,
   type QualityKpiTimes,
 } from "@/modules/quality";
+import { producedOrigin } from "@/modules/registry";
 import { getModuleAccess } from "@/platform/billing";
 
 export const metadata: Metadata = { title: "Indicadores de calidad" };
@@ -136,6 +137,7 @@ export default async function IndicadoresDeCalidadPage({
       to: text(params.hasta),
       facilityId: text(params.almacen),
     },
+    producedOrigin,
   );
   const seesProduction =
     access.can("production.kpi.read") &&

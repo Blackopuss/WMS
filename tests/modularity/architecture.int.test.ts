@@ -16,12 +16,16 @@ import {
 } from "./exceptions";
 import { MODULE_ROUTE_PREFIXES, ownerOfRoute } from "./routes";
 import {
+  MODEL_OWNERS,
   MODULE_PERMISSION,
   areaGraph,
   cycles,
   importEdges,
+  importsOf,
   modelAccesses,
   mutualPairs,
+  reachesInto,
+  relationsInto,
   sourceFiles,
   type ModelAccess,
 } from "./source-scan";
@@ -104,6 +108,78 @@ describe("tables: who reads, locks and writes what", () => {
         !access.area.startsWith("modules/"),
     );
     expect(outside.map(keyOf)).toEqual([]);
+  });
+});
+
+describe("Calidad reaches Producción only through its port (ADR 0110, 4)", () => {
+  const qualityFiles = () =>
+    sourceFiles().filter((source) => source.area === "modules/quality");
+  const intoProduction = () => relationsInto("modules/production");
+
+  it("the detector finds an import, a relation and raw SQL in a sample file", () => {
+    const sample = [
+      'import type { Thing } from "@/modules/production";',
+      'import "@/modules/registry";',
+      'await import("@/modules/production");',
+      "client.qualityInspection.findMany({ include: { productionReportLine: true } });",
+      "tx.$queryRaw`SELECT 1 FROM production_report`;",
+    ].join("\n");
+    expect(importsOf(sample, "modules/production")).toEqual([
+      "@/modules/production",
+    ]);
+    expect(importsOf(sample, "modules/registry")).toEqual([
+      "@/modules/registry",
+    ]);
+    expect(reachesInto(sample, intoProduction())).toEqual([
+      "relation productionReportLine",
+      "sql production_report",
+    ]);
+    expect(
+      reachesInto("select: { productionReportLineId: true }", intoProduction()),
+    ).toEqual([]);
+  });
+
+  it("no file of Calidad imports Producción or the registry, in any form", () => {
+    const found = qualityFiles().flatMap((source) =>
+      [
+        ...importsOf(source.text, "modules/production"),
+        ...importsOf(source.text, "modules/registry"),
+      ].map((specifier) => `${source.file} ${specifier}`),
+    );
+    expect(found).toEqual([]);
+  });
+
+  it("no file of Calidad reaches a table of Producción by a relation or raw SQL", () => {
+    const found = qualityFiles().flatMap((source) =>
+      reachesInto(withoutComments(source.text), intoProduction()).map(
+        (what) => `${source.file} ${what}`,
+      ),
+    );
+    expect(found).toEqual([]);
+  });
+
+  it("no listed exception lets Calidad touch Producción", () => {
+    const production = new Set(
+      [...MODEL_OWNERS]
+        .filter(([, owner]) => owner === "modules/production")
+        .map(([model]) => model),
+    );
+    expect(
+      TABLE_EXCEPTIONS.filter(
+        (exception) =>
+          exception.file.startsWith("src/modules/quality/") &&
+          production.has(exception.model),
+      ).map(keyOf),
+    ).toEqual([]);
+    expect(
+      modelAccesses()
+        .filter(
+          (access) =>
+            access.area === "modules/quality" &&
+            access.owner === "modules/production",
+        )
+        .map(keyOf),
+    ).toEqual([]);
   });
 });
 

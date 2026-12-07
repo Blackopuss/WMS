@@ -12,6 +12,8 @@ import {
   windowOf,
   type InventoryActor,
   type KpiPeriod,
+  NO_PRODUCED_ORIGIN,
+  type ProducedOrigin,
 } from "@/modules/inventory";
 import { loadScope } from "@/platform/authorization";
 import { assertModulePermission } from "@/platform/billing";
@@ -116,6 +118,7 @@ function rangeOf(period: KpiPeriod, timeZone: string): Range {
 }
 
 async function headlineOf(
+  produced: ProducedOrigin,
   client: Client,
   place: InspectionPlace,
   range: Range,
@@ -144,9 +147,7 @@ async function headlineOf(
       select: {
         createdAt: true,
         decidedAt: true,
-        productionReportLine: {
-          select: { report: { select: { createdAt: true } } },
-        },
+        productionReportLineId: true,
       },
     }),
   ]);
@@ -171,10 +172,19 @@ async function headlineOf(
   const pass = byOrigin.reduce((sum, row) => sum + row.firstPass, 0);
   const start: number[] = [];
   const report: number[] = [];
-  for (const row of rows.slice(0, QUALITY_KPI_ROWS_MAX)) {
+  const shown = rows.slice(0, QUALITY_KPI_ROWS_MAX);
+  const reportedAt = await produced.reportedAtOf(
+    client,
+    shown.flatMap((row) =>
+      row.productionReportLineId ? [row.productionReportLineId] : [],
+    ),
+  );
+  for (const row of shown) {
     if (!row.decidedAt) continue;
     start.push(row.decidedAt.getTime() - row.createdAt.getTime());
-    const reported = row.productionReportLine?.report.createdAt;
+    const reported = row.productionReportLineId
+      ? reportedAt.get(row.productionReportLineId)
+      : undefined;
     if (reported) report.push(row.decidedAt.getTime() - reported.getTime());
   }
   return {
@@ -199,6 +209,7 @@ export async function getQualityIndicators(
     compare?: boolean;
     now?: Date;
   } = {},
+  produced: ProducedOrigin = NO_PRODUCED_ORIGIN,
 ): Promise<QualityIndicators> {
   await assertModulePermission(
     actor.organizationId,
@@ -239,10 +250,10 @@ export async function getQualityIndicators(
 
   const [current, before, byProduct, results, defectGroups, open] =
     await Promise.all([
-      headlineOf(client, place, range),
+      headlineOf(produced, client, place, range),
       options.compare === false
         ? null
-        : headlineOf(client, place, rangeOf(previous, timeZone)),
+        : headlineOf(produced, client, place, rangeOf(previous, timeZone)),
       client.qualityInspection.groupBy({
         by: ["productId"],
         where,

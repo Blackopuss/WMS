@@ -87,6 +87,7 @@ inventory	MANUAL_STOCK_STATUSES
 inventory	MAX_SERIALS_PER_OPERATION
 inventory	MOVEMENT_PAGE_SIZE
 inventory	MOVEMENT_TYPE_LABELS
+inventory	NO_PRODUCED_ORIGIN
 inventory	NUMERIC_IMPORT_COLUMNS
 inventory	OPEN_TASK_STATUSES
 inventory	OPEN_WORK_PEOPLE_MAX
@@ -658,6 +659,7 @@ production	makeToOrder
 production	outboundOrderFor
 production	parsePercent
 production	produceNow
+production	producedOrigin
 production	productionForOutboundOrder
 production	productionModule
 production	productionNumberOf
@@ -798,7 +800,6 @@ quality	OUTPUT_LOSS_APPROVAL
 quality	PLAN_HISTORY_PAGE_SIZE
 quality	POINT_KINDS
 quality	POINT_KIND_LABELS
-quality	QUALITY_APPROVAL_TYPES
 quality	QUALITY_KPI_DEFECTS_MAX
 quality	QUALITY_KPI_ROWS_MAX
 quality	QUALITY_KPI_TOP
@@ -835,6 +836,7 @@ quality	lossOpenKey
 quality	needsPhoto
 quality	outcomesFor
 quality	publishPlanDraft
+quality	qualityApprovalTypes
 quality	qualityModule
 quality	qualityOpenWork
 quality	reachesQualityInspection
@@ -860,5 +862,6 @@ registry	moduleRegistry
 registry	notificationTypes
 registry	operationSettings
 registry	processDocuments
+registry	producedOrigin
 registry	searchSources
 registry	webhookEventTypes

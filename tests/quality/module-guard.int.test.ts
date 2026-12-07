@@ -25,6 +25,7 @@ import { company, member } from "./company";
  */
 const NOT_SERVICES = new Set([
   "applyApprovedLoss",
+  "qualityApprovalTypes",
   "lossOpenKey",
   "canInspectionMove",
   "causesFor",

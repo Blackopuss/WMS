@@ -2,13 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { newId } from "@/lib";
 import { runGlobalSearch } from "@/platform/search";
-import {
-  cancelInspection,
-  decideInspection,
-  getInspection,
-  getInspectionStart,
-  startInspection,
-} from "@/modules/quality";
+import { cancelInspection } from "@/modules/quality";
 import {
   createEquipment,
   getEquipment,
@@ -209,6 +203,12 @@ import { createOrganization } from "@/platform/tenancy";
 import { db } from "@/server";
 
 import { TEST_JPEG } from "../setup/images";
+import {
+  decideInspection,
+  getInspection,
+  getInspectionStart,
+  startInspection,
+} from "../setup/quality";
 
 // WMS-20, critical test PC-12: someone limited to warehouse B neither sees
 // nor moves anything of warehouse A, whatever id of A reaches a service.

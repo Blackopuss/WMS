@@ -11,6 +11,7 @@ import {
 } from "@/components/states";
 import { newId } from "@/lib";
 import { getInspectionStart } from "@/modules/quality";
+import { producedOrigin } from "@/modules/registry";
 import { getModuleAccess } from "@/platform/billing";
 
 import { StartForm } from "./start-form";
@@ -58,12 +59,16 @@ export default async function VerificarPage({
     organizationId: access.organization.id,
     userId: access.user.id,
   };
-  const start = await getInspectionStart(actor, {
-    productId: param(query.producto),
-    locationId: param(query.ubicacion),
-    lotId: param(query.lote) || null,
-    status,
-  }).catch(() => null);
+  const start = await getInspectionStart(
+    actor,
+    {
+      productId: param(query.producto),
+      locationId: param(query.ubicacion),
+      lotId: param(query.lote) || null,
+      status,
+    },
+    producedOrigin,
+  ).catch(() => null);
   if (!start) {
     return (
       <PageContainer>

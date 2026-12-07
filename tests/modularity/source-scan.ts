@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-import { AREAS, SCHEMA_PATH } from "../../scripts/data-model.mjs";
+import { AREAS, SCHEMA_PATH, parseSchema } from "../../scripts/data-model.mjs";
 
 export const ROOT = path.dirname(path.dirname(SCHEMA_PATH));
 
@@ -221,4 +221,76 @@ export function filesMatching(
   return sourceFiles()
     .filter((source) => inside(source) && pattern.test(source.text))
     .map((source) => source.file);
+}
+
+type SchemaModel = {
+  name: string;
+  table: string;
+  fields: { name: string; type: string }[];
+};
+
+let schemaModels: SchemaModel[] | null = null;
+
+function modelsOfSchema(): SchemaModel[] {
+  schemaModels ??= (
+    parseSchema(readFileSync(SCHEMA_PATH, "utf8")) as { models: SchemaModel[] }
+  ).models;
+  return schemaModels;
+}
+
+export function relationsInto(owner: string): {
+  fields: ReadonlySet<string>;
+  tables: ReadonlySet<string>;
+} {
+  const models = modelsOfSchema();
+  const ownerOf = (model: string) => MODEL_OWNERS.get(accessorOf(model));
+  const owned = new Set(
+    models.filter((model) => ownerOf(model.name) === owner).map((m) => m.name),
+  );
+  const fields = new Set<string>();
+  for (const model of models) {
+    if (owned.has(model.name)) continue;
+    for (const field of model.fields) {
+      if (owned.has(field.type)) fields.add(field.name);
+    }
+  }
+  const tables = new Set(
+    models.filter((model) => owned.has(model.name)).map((m) => m.table),
+  );
+  return { fields, tables };
+}
+
+export function reachesInto(
+  text: string,
+  into: { fields: ReadonlySet<string>; tables: ReadonlySet<string> },
+): string[] {
+  const found: string[] = [];
+  for (const field of into.fields) {
+    if (new RegExp(`\\b${field}\\s*:`).test(text)) {
+      found.push(`relation ${field}`);
+    }
+  }
+  if (/\$(query|execute)Raw/.test(text)) {
+    for (const table of into.tables) {
+      if (new RegExp(`\\b${table}\\b`).test(text)) {
+        found.push(`sql ${table}`);
+      }
+    }
+  }
+  return found.sort();
+}
+
+export function importsOf(text: string, area: string): string[] {
+  const found = new Set<string>();
+  const patterns = [
+    STATIC_IMPORT,
+    DYNAMIC_IMPORT,
+    /import\s+["'](@\/[^"']+)["']/g,
+  ];
+  for (const pattern of patterns) {
+    for (const match of text.matchAll(pattern)) {
+      if (areaOfSpecifier(match[1]!) === area) found.add(match[1]!);
+    }
+  }
+  return [...found].sort();
 }

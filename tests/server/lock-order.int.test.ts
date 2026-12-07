@@ -63,14 +63,11 @@ import {
   reportProduction,
   reverseProductionReport,
 } from "@/modules/production";
-import {
-  cancelInspection,
-  decideInspection,
-  startInspection,
-} from "@/modules/quality";
+import { cancelInspection } from "@/modules/quality";
 import { db } from "@/server";
 
 import * as production from "../setup/production";
+import { decideInspection, startInspection } from "../setup/quality";
 
 // WMS-76 (ADR 0074): operations that lock the same rows in a different way
 // (by the primary key, or through the unique index (organizationId, id))
