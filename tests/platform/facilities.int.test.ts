@@ -72,7 +72,7 @@ async function company(facilities?: number): Promise<InventoryActor> {
       productLimit: 20,
       users: 10,
       facilities,
-      modules: ["inventory"],
+      modules: ["inventory", "warehouse", "analytics"],
       validUntil: null,
       reason: "Prueba de almacenes",
     },

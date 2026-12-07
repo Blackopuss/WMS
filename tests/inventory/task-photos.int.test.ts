@@ -110,7 +110,7 @@ async function newUser(name = "Persona") {
 }
 
 async function company(
-  modules: string[] = ["inventory"],
+  modules: string[] = ["inventory", "warehouse", "analytics"],
 ): Promise<InventoryActor> {
   const owner = await newUser("Titular");
   const created = await createOrganization(owner, {
@@ -278,7 +278,7 @@ async function takeAndPickUp(worker: InventoryActor, taskId: string) {
 const KINDS: Kind[] = [
   {
     name: "a transfer",
-    modules: ["inventory"],
+    modules: ["inventory", "warehouse", "analytics"],
     setup: async (owner) => ({
       from: await place(owner, "Estante A"),
       to: await place(owner, "Estante B"),
@@ -300,7 +300,7 @@ const KINDS: Kind[] = [
   },
   {
     name: "a pick",
-    modules: ["inventory"],
+    modules: ["inventory", "warehouse", "analytics"],
     setup: async (owner) => ({
       shelf: await place(owner, "Estante", { code: `SURT-${counter}` }),
     }),
@@ -337,7 +337,7 @@ const KINDS: Kind[] = [
   },
   {
     name: "a put-away",
-    modules: ["inventory"],
+    modules: ["inventory", "warehouse", "analytics"],
     setup: async (owner) => {
       await setting(owner, PUTAWAY_MODE.key, "tasks");
       const code = `ACOM-${counter}`;
@@ -360,7 +360,7 @@ const KINDS: Kind[] = [
   },
   {
     name: "a replenishment",
-    modules: ["inventory"],
+    modules: ["inventory", "warehouse", "analytics"],
     setup: async (owner) => ({
       storage: await place(owner, "Reserva"),
     }),
@@ -386,7 +386,7 @@ const KINDS: Kind[] = [
   },
   {
     name: "a material for production",
-    modules: ["inventory", "production"],
+    modules: ["inventory", "warehouse", "analytics", "production"],
     setup: async (owner) => {
       await setting(owner, "production.materials.mode", "issue");
       return {
@@ -426,7 +426,7 @@ const KINDS: Kind[] = [
   },
   {
     name: "a pallet",
-    modules: ["inventory", "purchasing"],
+    modules: ["inventory", "warehouse", "analytics", "purchasing"],
     setup: async (owner) => {
       await setting(owner, PUTAWAY_MODE.key, "tasks");
       await setting(owner, CONTAINERS_MODE.key, "on");

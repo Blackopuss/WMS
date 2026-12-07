@@ -80,7 +80,7 @@ async function company() {
     {
       productLimit: 60,
       users: 10,
-      modules: ["inventory"],
+      modules: ["inventory", "warehouse", "analytics"],
       validUntil: null,
       reason: "Prueba de devoluciones",
     },

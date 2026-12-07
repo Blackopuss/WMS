@@ -95,7 +95,9 @@ async function newUser(name = "Persona") {
   return user.id;
 }
 
-async function company(modules = ["inventory", "production"]) {
+async function company(
+  modules = ["inventory", "warehouse", "analytics", "production"],
+) {
   const owner = await newUser("Titular");
   const created = await createOrganization(owner, {
     name: `Producción ${counter}`,
@@ -1039,6 +1041,8 @@ describe("who may do what", () => {
     // module, ADR 0062).
     const { owner, area, crate } = await workshop([
       "inventory",
+      "warehouse",
+      "analytics",
       "production",
       "quality",
     ]);

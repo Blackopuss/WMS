@@ -74,7 +74,9 @@ async function newUser(name = "Persona") {
   return user.id;
 }
 
-async function company(modules = ["inventory"]): Promise<InventoryActor> {
+async function company(
+  modules = ["inventory", "warehouse", "analytics"],
+): Promise<InventoryActor> {
   const owner = await newUser("Titular");
   const created = await createOrganization(owner, {
     name: `Almacén etiquetas ${counter}`,
@@ -450,7 +452,12 @@ describe("labels of products, lots and serials", () => {
   }, 60_000);
 
   it("the serials of a product in stock, and those that came in a receipt", async () => {
-    const owner = await company(["inventory", "purchasing"]);
+    const owner = await company([
+      "inventory",
+      "warehouse",
+      "analytics",
+      "purchasing",
+    ]);
     const general = (await getDefaultLocation(owner))!.id;
     const item = await product(owner, { tracking: "SERIAL", name: "Taladro" });
     await enter(owner, item, general, "2", { serials: "SN-0002\nSN-0001" });

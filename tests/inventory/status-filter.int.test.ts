@@ -62,7 +62,7 @@ async function setup() {
       productLimit: 20,
       users: 10,
       facilities: 3,
-      modules: ["inventory"],
+      modules: ["inventory", "warehouse", "analytics"],
       validUntil: null,
       reason: "Prueba del filtro por estado",
     },

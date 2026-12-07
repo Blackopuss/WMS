@@ -367,7 +367,7 @@ describe("getProductionIndicators (WMS-33, ADR 0106)", () => {
     expect(blind.products[0]).not.toHaveProperty("unitCost");
     expect(blind.scrap[0]).not.toHaveProperty("value");
 
-    const plain = await company(["inventory"]);
+    const plain = await company(["inventory", "warehouse", "analytics"]);
     await expect(
       getProductionIndicators(plain.owner, { preset: "7" }),
     ).rejects.toThrow();

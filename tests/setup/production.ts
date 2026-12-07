@@ -43,7 +43,9 @@ export async function newUser(name = "Persona") {
   return user.id;
 }
 
-export async function company(modules = ["inventory", "production"]) {
+export async function company(
+  modules = ["inventory", "warehouse", "analytics", "production"],
+) {
   const owner = await newUser("Titular");
   const created = await createOrganization(owner, {
     name: `Producción ${counter}`,

@@ -75,7 +75,7 @@ async function company(): Promise<InventoryActor> {
     {
       productLimit: 20,
       users: 10,
-      modules: ["inventory", "purchasing"],
+      modules: ["inventory", "warehouse", "analytics", "purchasing"],
       validUntil: null,
       reason: "Prueba de restauración",
     },

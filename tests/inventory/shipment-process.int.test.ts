@@ -89,7 +89,7 @@ async function company() {
       productLimit: 60,
       users: 20,
       facilities: 3,
-      modules: ["inventory"],
+      modules: ["inventory", "warehouse", "analytics"],
       validUntil: null,
       reason: "Prueba de procesos en embarques",
     },

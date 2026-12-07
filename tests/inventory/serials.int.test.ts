@@ -68,7 +68,7 @@ async function newUser() {
 }
 
 async function company(
-  modules: string[] = ["inventory"],
+  modules: string[] = ["inventory", "warehouse", "analytics"],
 ): Promise<InventoryActor> {
   const owner = await newUser();
   const created = await createOrganization(owner, {
@@ -710,7 +710,12 @@ describe("tasks and picking", () => {
 
 describe("purchasing", () => {
   it("a receipt names its serials; a return sends back units of that receipt", async () => {
-    const actor = await company(["inventory", "purchasing"]);
+    const actor = await company([
+      "inventory",
+      "warehouse",
+      "analytics",
+      "purchasing",
+    ]);
     const productId = await product(actor);
     const general = (await getDefaultLocation(actor))!.id;
     const supplier = await createSupplier(actor, { name: "Proveedor" });

@@ -68,7 +68,7 @@ async function newUser() {
 }
 
 async function company(
-  modules: string[] = ["inventory", "purchasing"],
+  modules: string[] = ["inventory", "warehouse", "analytics", "purchasing"],
 ): Promise<PurchasingActor> {
   const owner = await newUser();
   const created = await createOrganization(owner, {
@@ -239,6 +239,8 @@ describe("inspection on receipt (WMS-30-0)", () => {
   it("works the same in a company with Calidad", async () => {
     const owner = await company([
       "inventory",
+      "warehouse",
+      "analytics",
       "purchasing",
       "production",
       "quality",

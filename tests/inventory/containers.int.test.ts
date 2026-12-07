@@ -73,7 +73,7 @@ async function newUser(name = "Persona") {
 }
 
 async function company(
-  modules: string[] = ["inventory"],
+  modules: string[] = ["inventory", "warehouse", "analytics"],
   options: { containers?: boolean } = { containers: true },
 ): Promise<InventoryActor> {
   const owner = await newUser("Titular");
@@ -253,7 +253,9 @@ afterAll(() => db.$disconnect());
 
 describe("a company that does not use containers", () => {
   it("sees nothing new and packs nothing; everything works as before", async () => {
-    const actor = await company(["inventory"], { containers: false });
+    const actor = await company(["inventory", "warehouse", "analytics"], {
+      containers: false,
+    });
     const shelf = await place(actor, "Estante 1");
     const item = await product(actor);
     await enter(actor, item, shelf, "5");
@@ -769,7 +771,12 @@ describe("an empty pallet", () => {
 
 describe("receiving on a pallet", () => {
   it("one put-away task for the pallet; delivering it moves everything to the scanned place", async () => {
-    const actor = await company(["inventory", "purchasing"]);
+    const actor = await company([
+      "inventory",
+      "warehouse",
+      "analytics",
+      "purchasing",
+    ]);
     await setting(actor, PUTAWAY_MODE.key, "tasks");
     const general = (await getDefaultLocation(actor))!.id;
     const shelf = await place(actor, "Estante 1", { code: "E-01" });

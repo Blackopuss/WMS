@@ -108,7 +108,7 @@ async function company(): Promise<InventoryActor> {
       productLimit: 20,
       users: 10,
       facilities: 3,
-      modules: ["inventory"],
+      modules: ["inventory", "warehouse", "analytics"],
       validUntil: null,
       reason: "Prueba del asistente de configuración",
     },
@@ -137,7 +137,11 @@ function offeredTo(role: Role) {
   const subject = {
     isOwner: false,
     roles: [role],
-    modules: new Map([["inventory", "active"]] as const),
+    modules: new Map([
+      ["inventory", "active"],
+      ["warehouse", "active"],
+      ["analytics", "active"],
+    ] as const),
   };
   return [
     ...offeredSteps(
@@ -313,7 +317,11 @@ describe("setup guide: who sees what (WMS-43)", () => {
       const subject = {
         isOwner: false,
         roles: [role],
-        modules: new Map([["inventory", "active"]] as const),
+        modules: new Map([
+          ["inventory", "active"],
+          ["warehouse", "active"],
+          ["analytics", "active"],
+        ] as const),
       };
       // Never a configuration step without its permission.
       if (offered.includes("operacion")) {
@@ -344,7 +352,11 @@ describe("setup guide: who sees what (WMS-43)", () => {
     const subject = {
       isOwner: false,
       roles: ["operator"],
-      modules: new Map([["inventory", "active"]] as const),
+      modules: new Map([
+        ["inventory", "active"],
+        ["warehouse", "active"],
+        ["analytics", "active"],
+      ] as const),
     };
     const steps = await getFirstSteps(operator, {
       seesTeam: can(subject, "platform.team.read"),

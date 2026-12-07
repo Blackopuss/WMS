@@ -82,7 +82,7 @@ async function company(name = "Empresa avisos"): Promise<Actor> {
       productLimit: 20,
       users: 100,
       facilities: 3,
-      modules: ["inventory"],
+      modules: ["inventory", "warehouse", "analytics"],
       validUntil: null,
       reason: "Prueba de avisos",
     },

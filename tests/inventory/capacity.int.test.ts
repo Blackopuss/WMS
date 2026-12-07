@@ -71,7 +71,7 @@ async function newUser() {
 }
 
 async function company(
-  modules: string[] = ["inventory"],
+  modules: string[] = ["inventory", "warehouse", "analytics"],
 ): Promise<InventoryActor> {
   const owner = await newUser();
   const created = await createOrganization(owner, {
@@ -934,7 +934,12 @@ describe("restrictions always stop", () => {
 
 describe("the other operations that bring stock in", () => {
   it("a purchase receipt warns for all its lines together, or is blocked", async () => {
-    const actor = await company(["inventory", "purchasing"]);
+    const actor = await company([
+      "inventory",
+      "warehouse",
+      "analytics",
+      "purchasing",
+    ]);
     const bolt = await product(actor);
     const nut = await product(actor);
     const shelf = await place(actor, "Estante de recibo", {

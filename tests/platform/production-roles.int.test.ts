@@ -62,7 +62,7 @@ async function newCompany(name: string, modules: string[]) {
   const created = await createOrganization(owner, { name, timeZone: "" });
   if (!created.ok) throw new Error("company setup failed");
   await grantSeats(created.organizationId);
-  for (const moduleId of ["inventory", ...modules]) {
+  for (const moduleId of ["inventory", "warehouse", "analytics", ...modules]) {
     const result = await activateModule(registry, {
       organizationId: created.organizationId,
       moduleId,

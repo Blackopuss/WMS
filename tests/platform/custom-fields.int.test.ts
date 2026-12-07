@@ -52,7 +52,7 @@ async function newUser() {
 }
 
 async function company(
-  modules: string[] = ["inventory", "purchasing"],
+  modules: string[] = ["inventory", "warehouse", "analytics", "purchasing"],
 ): Promise<Actor> {
   const owner = await newUser();
   const created = await createOrganization(owner, {
@@ -268,7 +268,7 @@ describe("defining fields", () => {
   });
 
   it("an entity of a module the company does not have is refused", async () => {
-    const owner = await company(["inventory"]);
+    const owner = await company(["inventory", "warehouse", "analytics"]);
     expect(
       await createCustomField(owner, "SUPPLIER", {
         label: "Giro",

@@ -87,7 +87,7 @@ async function newUser() {
 }
 
 async function company(
-  modules: string[] = ["inventory"],
+  modules: string[] = ["inventory", "warehouse", "analytics"],
 ): Promise<InventoryActor> {
   const owner = await newUser();
   const created = await createOrganization(owner, {
@@ -1217,7 +1217,12 @@ describe("picking", () => {
 
 describe("a purchase order of a product by lot", () => {
   it("is received with its lot and goes back from that lot", async () => {
-    const actor = await company(["inventory", "purchasing"]);
+    const actor = await company([
+      "inventory",
+      "warehouse",
+      "analytics",
+      "purchasing",
+    ]);
     const productId = await product(actor, {
       tracking: "LOT",
       lotExpiry: "REQUIRED",
@@ -1328,7 +1333,12 @@ describe("a purchase order of a product by lot", () => {
 
 describe("one receipt, several lots of a line", () => {
   async function order() {
-    const actor = await company(["inventory", "purchasing"]);
+    const actor = await company([
+      "inventory",
+      "warehouse",
+      "analytics",
+      "purchasing",
+    ]);
     const productId = await product(actor, {
       tracking: "LOT",
       lotExpiry: "REQUIRED",
@@ -1450,7 +1460,12 @@ describe("one receipt, several lots of a line", () => {
   });
 
   it("a product without lots still comes once per receipt", async () => {
-    const actor = await company(["inventory", "purchasing"]);
+    const actor = await company([
+      "inventory",
+      "warehouse",
+      "analytics",
+      "purchasing",
+    ]);
     const plain = await product(actor, {});
     const supplier = await createSupplier(actor, { name: "Proveedor" });
     if (!supplier.ok) throw new Error("supplier setup failed");

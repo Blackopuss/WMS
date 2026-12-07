@@ -75,7 +75,13 @@ import {
 afterEach(() => invalidateEntitlements());
 afterAll(() => db.$disconnect());
 
-const QUALITY = ["inventory", "production", "quality"];
+const QUALITY = [
+  "inventory",
+  "warehouse",
+  "analytics",
+  "production",
+  "quality",
+];
 const key = () => newId();
 
 async function produced(modules = QUALITY, good = "10") {
@@ -469,7 +475,12 @@ describe("verifying what was produced (ADR 0091)", () => {
 describe("without Calidad (P5)", () => {
   // NEG-27: the Operario does not verify what was produced.
   it("the Encargado and the jefe de almacén verify what was produced; nobody else", async () => {
-    const at = await produced(["inventory", "production"]);
+    const at = await produced([
+      "inventory",
+      "warehouse",
+      "analytics",
+      "production",
+    ]);
     const { owner } = at;
     const operator = await member(owner.organizationId, [
       "production_operator",
@@ -1259,7 +1270,12 @@ describe("second review (ADR 0091)", () => {
   });
 
   it("a loss request without Calidad expires when Calidad comes in (m5)", async () => {
-    const at = await produced(["inventory", "production"]);
+    const at = await produced([
+      "inventory",
+      "warehouse",
+      "analytics",
+      "production",
+    ]);
     const { owner } = at;
     await updateApprovalRule(
       owner,

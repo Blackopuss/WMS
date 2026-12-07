@@ -79,7 +79,7 @@ async function company(): Promise<PurchasingActor> {
     {
       productLimit: 30,
       users: 10,
-      modules: ["inventory", "purchasing"],
+      modules: ["inventory", "warehouse", "analytics", "purchasing"],
       validUntil: null,
       reason: "Prueba de compras de extremo a extremo",
     },

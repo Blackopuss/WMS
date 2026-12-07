@@ -100,7 +100,7 @@ async function newUser(name = "Persona") {
 }
 
 async function company(
-  modules: string[] = ["inventory", "purchasing"],
+  modules: string[] = ["inventory", "warehouse", "analytics", "purchasing"],
 ): Promise<InventoryActor> {
   const owner = await newUser("Titular");
   const created = await createOrganization(owner, {

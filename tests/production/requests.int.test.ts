@@ -82,7 +82,7 @@ async function newUser(name = "Persona") {
 }
 
 async function company(
-  modules = ["inventory", "production"],
+  modules = ["inventory", "warehouse", "analytics", "production"],
   validUntil: Date | null = null,
 ) {
   const owner = await newUser("Titular");

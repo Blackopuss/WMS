@@ -469,7 +469,7 @@ describe("validateImport", () => {
       {
         productLimit: 50,
         users: 10,
-        modules: ["inventory"],
+        modules: ["inventory", "warehouse", "analytics"],
         validUntil: null,
         reason: "Prueba de validación",
       },
@@ -649,7 +649,7 @@ describe("validateImport", () => {
     await provisionCompany(moduleRegistry, staff.userId, other.organizationId, {
       productLimit: 50,
       users: 10,
-      modules: ["inventory"],
+      modules: ["inventory", "warehouse", "analytics"],
       validUntil: null,
       reason: "Prueba de validación",
     });

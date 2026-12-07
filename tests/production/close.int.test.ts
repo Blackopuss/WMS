@@ -60,7 +60,13 @@ import { decideInspection, startInspection } from "../setup/quality";
 afterEach(() => invalidateEntitlements());
 afterAll(() => db.$disconnect());
 
-const QUALITY = ["inventory", "production", "quality"];
+const QUALITY = [
+  "inventory",
+  "warehouse",
+  "analytics",
+  "production",
+  "quality",
+];
 const key = () => newId();
 
 async function released(

@@ -66,7 +66,7 @@ async function newUser(name = "Persona") {
 }
 
 async function company(
-  modules: string[] = ["inventory"],
+  modules: string[] = ["inventory", "warehouse", "analytics"],
 ): Promise<InventoryActor> {
   const owner = await newUser("Titular");
   const created = await createOrganization(owner, {
@@ -352,7 +352,12 @@ describe("putawayTarget, a known scenario", () => {
 
 describe("tasks when goods arrive", () => {
   it("by hand (the default) nothing changes", async () => {
-    const actor = await company(["inventory", "purchasing"]);
+    const actor = await company([
+      "inventory",
+      "warehouse",
+      "analytics",
+      "purchasing",
+    ]);
     const general = await generalOf(actor);
     const item = await product(actor);
     await place(actor, "Estante 1");
@@ -373,7 +378,12 @@ describe("tasks when goods arrive", () => {
   }, 30_000);
 
   it("a receipt creates a task per line and nothing waits without one; the goods are held for it", async () => {
-    const actor = await company(["inventory", "purchasing"]);
+    const actor = await company([
+      "inventory",
+      "warehouse",
+      "analytics",
+      "purchasing",
+    ]);
     await withTasks(actor);
     const general = await generalOf(actor);
     const one = await product(actor);

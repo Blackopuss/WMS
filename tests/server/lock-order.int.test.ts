@@ -109,7 +109,7 @@ async function company(): Promise<InventoryActor> {
       productLimit: 200,
       users: 10,
       facilities: 200,
-      modules: ["inventory"],
+      modules: ["inventory", "warehouse", "analytics"],
       validUntil: null,
       reason: "Prueba de candados",
     },
@@ -1142,7 +1142,13 @@ describe("locks in one order (WMS-76)", () => {
 
   it("deciding a verification never deadlocks with reports, reversals, status changes, exits and changes of the area (WMS-30B)", async () => {
     const { owner, area, shelf, crate, board, screw } =
-      await production.workshop(["inventory", "production", "quality"]);
+      await production.workshop([
+        "inventory",
+        "warehouse",
+        "analytics",
+        "production",
+        "quality",
+      ]);
     await production.setting(owner, "production.report.photo", "optional");
     const other = await production.product(owner, "Otro en la línea");
     await production.enter(owner, other, area, "500");
@@ -1243,7 +1249,13 @@ describe("locks in one order (WMS-76)", () => {
 
   it("deciding a verification never deadlocks with the reversal of its report, a new report, scrap, status changes and disposals of the same slot, nor with a second inspector (WMS-30B)", async () => {
     const { owner, area, shelf, crate, board, screw } =
-      await production.workshop(["inventory", "production", "quality"]);
+      await production.workshop([
+        "inventory",
+        "warehouse",
+        "analytics",
+        "production",
+        "quality",
+      ]);
     await production.setting(owner, "production.report.photo", "optional");
     await production.enter(owner, board, shelf, "3000");
     await production.enter(owner, screw, shelf, "3000");
@@ -1364,6 +1376,8 @@ describe("locks in one order (WMS-76)", () => {
     // A took Z1 then Z2 and B took Z2 then Z1.
     const { owner } = await production.workshop([
       "inventory",
+      "warehouse",
+      "analytics",
       "production",
       "quality",
     ]);
@@ -1446,7 +1460,13 @@ describe("locks in one order (WMS-76)", () => {
   }, 240_000);
   it("closing an order never deadlocks with a report, a reversal, scrap, an ISSUE delivery, a verification of its lot, the put-away of its lot nor a second close (WMS-31)", async () => {
     const { owner, area, shelf, crate, board, screw } =
-      await production.workshop(["inventory", "production", "quality"]);
+      await production.workshop([
+        "inventory",
+        "warehouse",
+        "analytics",
+        "production",
+        "quality",
+      ]);
     await production.setting(owner, "production.report.photo", "optional");
     await production.setting(owner, "production.materials.mode", "issue");
     await production.setting(owner, "inventory.putaway.mode", "tasks");
@@ -1567,7 +1587,12 @@ describe("locks in one order (WMS-76)", () => {
   }, 300_000);
   it("an outbound order that waits for production never deadlocks: release, accept, verify, cancel, close, ask again, stop waiting and picks from the area (WMS-79)", async () => {
     const { owner, area, shelf, crate, board, screw } =
-      await production.workshop(["inventory", "production"]);
+      await production.workshop([
+        "inventory",
+        "warehouse",
+        "analytics",
+        "production",
+      ]);
     await production.setting(owner, "production.report.photo", "off");
     await production.setting(owner, "inventory.outbound.make_to_order", "on");
     await production.enter(owner, board, shelf, "5000");
@@ -1719,7 +1744,12 @@ describe("locks in one order (WMS-76)", () => {
 
   it("«Apartar lo que ya hay» never deadlocks with the verification of the linked lot, cross-docking to the same line, cancelling the order nor itself (WMS-79)", async () => {
     const { owner, area, shelf, crate, board, screw } =
-      await production.workshop(["inventory", "production"]);
+      await production.workshop([
+        "inventory",
+        "warehouse",
+        "analytics",
+        "production",
+      ]);
     await production.setting(owner, "production.report.photo", "off");
     await production.setting(owner, "inventory.outbound.make_to_order", "on");
     await production.setting(owner, "inventory.crossdock.mode", "on");

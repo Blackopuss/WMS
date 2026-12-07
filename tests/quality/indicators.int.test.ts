@@ -32,7 +32,13 @@ afterAll(() => db.$disconnect());
 
 const DAY = 86_400_000;
 const key = () => newId();
-const MODULES = ["inventory", "production", "quality"];
+const MODULES = [
+  "inventory",
+  "warehouse",
+  "analytics",
+  "production",
+  "quality",
+];
 
 async function countingQueries() {
   const adapter = await new PrismaMariaDb({
@@ -272,7 +278,12 @@ describe("getQualityIndicators (WMS-33, ADR 0106)", () => {
         role,
       ).rejects.toThrow();
     }
-    const plain = await company(["inventory", "production"]);
+    const plain = await company([
+      "inventory",
+      "warehouse",
+      "analytics",
+      "production",
+    ]);
     await expect(
       getQualityIndicators(plain.owner, { preset: "7" }),
     ).rejects.toThrow();

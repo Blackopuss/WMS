@@ -81,7 +81,7 @@ async function company(name: string): Promise<Person> {
       productLimit: 40,
       users: 50,
       facilities: 3,
-      modules: ["inventory"],
+      modules: ["inventory", "warehouse", "analytics"],
       validUntil: null,
       reason: "Prueba del resumen diario",
     },

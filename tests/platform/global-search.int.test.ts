@@ -82,10 +82,7 @@ async function newUser() {
 }
 
 async function company(
-  modules: ("inventory" | "purchasing" | "production")[] = [
-    "inventory",
-    "purchasing",
-  ],
+  modules: string[] = ["inventory", "warehouse", "analytics", "purchasing"],
 ): Promise<InventoryActor> {
   const owner = await newUser();
   const created = await createOrganization(owner, {
@@ -378,7 +375,7 @@ describe("global search", () => {
   });
 
   it("skips the kinds of a module the company does not have", async () => {
-    const owner = await company(["inventory"]);
+    const owner = await company(["inventory", "warehouse", "analytics"]);
     await createOutboundOrder(owner, { recipient: "Cliente" });
     const result = await search(owner, "OP-0001");
     expect(result.groups).toEqual([]);
@@ -586,7 +583,13 @@ describe("global search", () => {
   });
 
   it("gives a production role its own kinds with Producción active", async () => {
-    const owner = await company(["inventory", "purchasing", "production"]);
+    const owner = await company([
+      "inventory",
+      "warehouse",
+      "analytics",
+      "purchasing",
+      "production",
+    ]);
     const worker = await member(owner.organizationId, "production_operator");
     const labels = (await search(worker, "")).searchable.map(
       (each) => each.label,

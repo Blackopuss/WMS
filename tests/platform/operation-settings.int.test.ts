@@ -93,7 +93,7 @@ async function company(): Promise<InventoryActor> {
     {
       productLimit: 20,
       users: 10,
-      modules: ["inventory"],
+      modules: ["inventory", "warehouse", "analytics"],
       validUntil: null,
       reason: "Prueba de ajustes",
     },
@@ -500,7 +500,7 @@ describe("settings of Compras (WMS-57)", () => {
       {
         productLimit: 20,
         users: 10,
-        modules: ["inventory", "purchasing"],
+        modules: ["inventory", "warehouse", "analytics", "purchasing"],
         validUntil: null,
         reason: "Prueba de ajustes de Compras",
       },

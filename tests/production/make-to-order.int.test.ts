@@ -463,7 +463,7 @@ describe("Pedido ligado a producción (WMS-79)", () => {
   });
 
   it("without Producción in use, or a product without recipe or area, nothing changes", async () => {
-    const { owner } = await company(["inventory"]);
+    const { owner } = await company(["inventory", "warehouse", "analytics"]);
     await setting(owner, "inventory.outbound.make_to_order", "on");
     const box = await product(owner, "Caja");
     const orderId = await outbound(owner, box, "2");
@@ -648,7 +648,13 @@ describe("Pedido ligado a producción (WMS-79)", () => {
   });
 
   it("the lot that went to the order ends «Se guardó» and is not left «in the area without task»; with Calidad too", async () => {
-    const { owner, crate } = await shop(["inventory", "production", "quality"]);
+    const { owner, crate } = await shop([
+      "inventory",
+      "warehouse",
+      "analytics",
+      "production",
+      "quality",
+    ]);
     const saved = await saveProcessDraft(
       owner,
       processDocuments,

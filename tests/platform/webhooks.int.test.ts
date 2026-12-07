@@ -73,7 +73,7 @@ async function company(): Promise<Actor> {
       productLimit: 20,
       users: 20,
       facilities: 3,
-      modules: ["inventory", "purchasing"],
+      modules: ["inventory", "warehouse", "analytics", "purchasing"],
       validUntil: null,
       reason: "Prueba de webhooks",
     },

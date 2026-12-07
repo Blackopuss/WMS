@@ -50,7 +50,9 @@ async function newUser(name = "Persona") {
   return user.id;
 }
 
-async function company(modules = ["inventory", "purchasing"]): Promise<Actor> {
+async function company(
+  modules = ["inventory", "warehouse", "analytics", "purchasing"],
+): Promise<Actor> {
   const ownerId = await newUser("Titular");
   const created = await createOrganization(ownerId, {
     name: `Empresa API ${counter}`,
@@ -514,7 +516,7 @@ describe("líneas dentro del alcance (onlyLinesInScope)", () => {
 
 describe("topes con altas simultáneas", () => {
   it("nunca pasa de 20 llaves activas; las caducadas no cuentan", async () => {
-    const c = await company(["inventory"]);
+    const c = await company(["inventory", "warehouse", "analytics"]);
     for (let i = 0; i < 19; i++) await keyFor(c, ["products.read"]);
     const results = await Promise.all(
       [1, 2, 3].map(() =>
@@ -963,7 +965,11 @@ describe("lecturas", () => {
   });
 
   it("sin el módulo el recurso no existe; con el plan vencido solo lee", async () => {
-    const onlyInventory = await company(["inventory"]);
+    const onlyInventory = await company([
+      "inventory",
+      "warehouse",
+      "analytics",
+    ]);
     expect(
       await createApiKey(onlyInventory, {
         name: "Compras sin contratar",
@@ -1251,7 +1257,7 @@ describe("límites de uso", () => {
   });
 
   it("una llave pasada de su límite no gasta el de la empresa", async () => {
-    const small = await company(["inventory"]);
+    const small = await company(["inventory", "warehouse", "analytics"]);
     await db.entitlement.create({
       data: {
         id: newId(),
@@ -1310,7 +1316,7 @@ describe("límites de uso", () => {
   }, 60_000);
 
   it("el límite de la empresa sale del plan y cubre todas sus llaves", async () => {
-    const small = await company(["inventory"]);
+    const small = await company(["inventory", "warehouse", "analytics"]);
     await db.entitlement.create({
       data: {
         id: newId(),

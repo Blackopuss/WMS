@@ -119,7 +119,7 @@ beforeAll(async () => {
       productLimit: 20,
       users: 10,
       facilities: 3,
-      modules: ["inventory", "purchasing"],
+      modules: ["inventory", "warehouse", "analytics", "purchasing"],
       validUntil: null,
       reason: "Prueba del almacén de las órdenes",
     },

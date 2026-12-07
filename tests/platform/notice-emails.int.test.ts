@@ -99,7 +99,7 @@ async function company(name: string): Promise<Person> {
       productLimit: 20,
       users: 100,
       facilities: 3,
-      modules: ["inventory"],
+      modules: ["inventory", "warehouse", "analytics"],
       validUntil: null,
       reason: "Prueba de avisos por correo",
     },

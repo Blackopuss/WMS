@@ -69,7 +69,7 @@ async function company(
       productLimit: 200,
       users: 10,
       facilities: 3,
-      modules: ["inventory"],
+      modules: ["inventory", "warehouse", "analytics"],
       validUntil: null,
       reason: "Prueba de existencias sin acomodar",
     },

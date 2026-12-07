@@ -86,7 +86,7 @@ beforeAll(async () => {
       productLimit: 20,
       users: 10,
       facilities: 3,
-      modules: ["inventory", "production"],
+      modules: ["inventory", "warehouse", "analytics", "production"],
       validUntil: null,
       reason: "Prueba de configuración de toda la empresa",
     },
