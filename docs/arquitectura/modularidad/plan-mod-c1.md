@@ -774,8 +774,9 @@ Resueltas por el fundador el 2026-12-05: D-1, D-2, D-3, D-4, D-5 (solo el
 sitio), D-6, D-7, D-8, D-11 y D-12, cada una como su recomendación, con
 las precisiones de la columna «Resolución». D-5b quedó resuelta el mismo
 día, al revisar el ADR 0110. D-13 y las condiciones de D-10 quedaron
-fijadas con la autorización de implementación (2026-12-07). D-9 no tuvo
-respuesta explícita: se registra lo que dijo la consulta.
+fijadas con la autorización de implementación (2026-12-07). El
+2026-12-08 el fundador dio por resuelta D-9 y precisó el alcance de D-10.
+No queda ninguna decisión pendiente.
 
 | # | Resolución (2026-12-05) |
 | --- | --- |
@@ -788,8 +789,8 @@ respuesta explícita: se registra lo que dijo la consulta.
 | D-6 | Aprobada: Analítica vencida deja de verse (pantallas, consultas y exportaciones); sin borrar datos; vuelve al renovar |
 | D-7 | Aprobada: sección «Calidad» en el menú, condicionada a su módulo y su permiso |
 | D-8 | Aprobada: posponer; sin cambios de esquema ni de `CHECK` |
-| D-9 | **Sin respuesta explícita.** Las consultas del 2026-12-06 no encontraron empresas con Calidad vigente y Producción no vigente (la única empresa los tiene hasta la misma fecha). El fundador aclaró el 2026-12-07 que esa empresa de AWS es de prueba y que no se infiera uso de ella. Con los datos de la consulta, no hay empresas afectadas |
-| D-10 | **Condiciones fijadas el 2026-12-07** con la autorización: migración que solo inserta, idempotente, que copia la vigencia y la suscripción de Inventario, sin actualizar ni borrar, sin cambiar planes ni precios y que no se aplica sola a las empresas futuras. **Ejecutarla sobre datos persistentes requiere otra autorización**: antes se presentan el SQL exacto, las empresas afectadas y el resultado esperado |
+| D-9 | **Resuelta el 2026-12-08.** Las consultas del 2026-12-06 no encontraron empresas reales con Calidad vigente y Producción no vigente; la única empresa encontrada es de pruebas en AWS. No aplica ninguna medida |
+| D-10 | **Condiciones fijadas el 2026-12-07 y alcance precisado el 2026-12-08:** migración que solo inserta, idempotente, que copia la vigencia y la suscripción de Inventario, sin actualizar ni borrar y sin cambiar planes ni precios. Asigna Almacén avanzado y Analítica solo a las empresas que existan al ejecutarla con autorización (hoy, la empresa de pruebas de AWS); **no es una regla automática para clientes futuros**, que reciben solo los módulos que se les contraten. Cada ejecución sobre datos persistentes requiere su propia autorización, con el SQL exacto, las empresas afectadas y el resultado esperado |
 | D-11 | Aprobada: precios fuera de MOD-C1 |
 | D-12 | Aprobada: conservar `inventory.dashboard.read`; O-9 como observación independiente |
 | D-13 | **Aprobada el 2026-12-07** (alternativa A). Sin Almacén avanzado, cancelar un traslado en borrador se comprueba con `inventory.facility_transfer.resolve`: los mismos roles, solo esa operación sobre ese traslado, con su rastro, sin movimientos ni borrados y sin operaciones nuevas |

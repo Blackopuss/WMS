@@ -248,9 +248,13 @@ sin clientes) con el usuario de la aplicación. Resumen sin el id interno:
 - **Segunda:** cero filas. Ninguna empresa tiene un módulo vigente con su
   dependencia vencida, sin contratar o que venza antes.
 
-Propuestas al fundador con estos datos (pendientes de su respuesta): D-9
-«no aplica» y D-10 confirmar la regla de copiar la vigencia de
-Inventario. Ver `plan-mod-c1.md`, sección 13.
+Con estos datos el fundador resolvió el 2026-12-08: D-9 no aplica (no hay
+empresas reales con Calidad vigente y Producción no vigente; la única
+empresa es de pruebas en AWS) y D-10 queda con su alcance precisado (la
+migración asigna los derechos solo a las empresas que existan al
+ejecutarla con autorización, hoy la de pruebas, y no es una regla
+automática para clientes futuros). Ver `plan-mod-c1.md`, sección 13, y
+el ADR 0110, secciones 9 y 13.
 
 ## Qué no cubre
 

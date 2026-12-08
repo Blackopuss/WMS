@@ -4,7 +4,9 @@
   Las decisiones D-1 a D-8, D-11 y D-12 las aprobó el fundador el
   2026-12-05; ese mismo día revisó este ADR y resolvió D-5b (los términos
   no cambian en MOD-C1, sección 8). El 2026-12-07 autorizó la
-  implementación, aprobó D-13 y fijó las condiciones de D-10. La migración
+  implementación, aprobó D-13 y fijó las condiciones de D-10; el
+  2026-12-08 dio por resuelta D-9 y precisó el alcance de D-10 (sección
+  13). Ya no queda ninguna decisión pendiente en este ADR. La migración
   de derechos está escrita y **no se ejecutó** sobre datos de empresas: su
   ejecución pide una autorización aparte (sección 14).
 - Fecha: 2026-12-05
@@ -473,7 +475,7 @@ MOD-C1.**
 Una prueba de MOD-C1 fija que la versión de los términos no cambió, para
 que ningún commit de la etapa obligue por accidente a aceptar de nuevo.
 
-### 9. Migración de derechos (pendiente de D-9 y D-10)
+### 9. Migración de derechos (D-9 y D-10 resueltas)
 
 - Una migración de expansión que **solo inserta**: por cada empresa con una
   fila `entitlement` `MODULE` `inventory`, una fila `warehouse` y otra
@@ -482,21 +484,35 @@ que ningún commit de la etapa obligue por accidente a aceptar de nuevo.
   veces no duplica (llave única `organizationId, kind, key`).
 - No toca `subscription_item`, `plan_version`, `plan_module_price` ni
   `plan_offer`.
-- La regla final la confirma el fundador con la salida de las consultas
-  (D-10). Lo mismo para las empresas con Calidad vigente y Producción no
-  vigente (D-9).
 - **Salida de las consultas (2026-12-06, `consulta-empresas.md`):** una
   sola empresa, sin uso, con Inventario, Compras, Producción y Calidad
   vigentes hasta el 2026-12-11 y sin suscripción; la segunda consulta,
-  vacía. Con la regla propuesta recibiría `warehouse` y `analytics` hasta
-  esa misma fecha. La migración copia la vigencia del día del despliegue.
-- **No se escribe ni se ejecuta ninguna migración** hasta recibir la
-  salida de las dos consultas, que corre el fundador en el servidor, y su
-  decisión sobre D-9 y D-10. Las condiciones no cambian: idempotente y
-  solo inserción.
-- **Orden:** la migración se despliega antes de que el código exija los
-  módulos nuevos (paso C1-3 antes de C1-4). Ningún estado intermedio le
-  quita nada a nadie.
+  vacía. Es una empresa de pruebas en el servidor de AWS (fundador,
+  2026-12-07: no se infiere uso de ella).
+- **D-9, resuelta (2026-12-08):** las consultas no encontraron ninguna
+  empresa real con Calidad vigente y Producción no vigente; la única
+  empresa que hay es de pruebas. No hay nadie a quien la regla nueva le
+  devuelva el uso de Calidad sin contratar, así que no hace falta ninguna
+  medida.
+- **D-10, alcance (2026-12-08):** la migración asigna Almacén avanzado y
+  Analítica, con la vigencia y la suscripción de su Inventario, **solo a
+  las empresas que existan cuando se ejecute con autorización**; hoy, esa
+  única empresa de pruebas de AWS, que los recibiría hasta la fecha en que
+  venza su Inventario en ese momento. Es una medida de transición para no
+  quitarle nada a una empresa que ya existe (derecho adquirido) y **no es
+  una regla automática para clientes futuros**: una empresa nueva recibe
+  solo los módulos que se le contraten o asignen con `provisionCompany`
+  (las demostraciones, todo lo disponible), y el script no corre solo ni
+  en cada despliegue. Correrlo otra vez más adelante alcanzaría a toda
+  empresa con Inventario que exista entonces, así que cada ejecución pide
+  su propia autorización, con el SQL exacto, las empresas afectadas y el
+  resultado esperado a la vista.
+- **Orden:** la migración se ejecuta en la misma ventana que el
+  despliegue del código que exige los módulos nuevos. Si el código se
+  despliega antes, la empresa de pruebas queda sin Almacén avanzado ni
+  Analítica hasta ejecutarla (sección 14, riesgos).
+- **Rastro:** cada ejecución con `--aplicar` deja su evento en
+  `platform_audit_event` dentro de la misma transacción (sección 14).
 - El sembrado de desarrollo y los scripts (`seed-dev`, `test-company`,
   `load-test`) conceden los módulos nuevos para que la cuenta demo siga
   viendo todo. Las demostraciones ya reciben todo lo disponible.
@@ -556,7 +572,7 @@ interbloqueo se investiga, no se reintenta):
 | Un pedido surtido se despacha con el empaque guardado encendido y el módulo inactivo | Nuevo |
 | Analítica renovada: las mismas cifras que antes de vencer | `indicators`, `dashboards` |
 | Activación: Calidad sin Producción; quitar Producción con Calidad activa; nada sin Inventario; estado efectivo transitivo cuando Inventario vence | `lifecycle`, `production-roles`, `dependencies`, `processes`, `tests/quality/module-guard` |
-| Migración: antes y después, mismas filas y mismas operaciones; repetirla no duplica; el código anterior ignora los derechos nuevos. **Se escribe cuando se resuelvan D-9 y D-10** | Nuevo; prueba de MOD-D1 ampliada |
+| Migración: antes y después, mismas filas y mismas operaciones; repetirla no duplica; el código anterior ignora los derechos nuevos; una falla revierte todo y solo deja un evento fallido en la bitácora de plataforma | Nuevo; prueba de MOD-D1 ampliada |
 | La versión de los términos no cambia (D-5b) | Nuevo |
 
 **10.6 Aislamiento y puerto:**
@@ -593,16 +609,14 @@ Nada de MOD-C1 borra ni reescribe datos.
 
 ### 13. Decisiones
 
-Resuelta el 2026-12-05: **D-5b**. Los términos no cambian en MOD-C1
-(sección 8).
+Todas resueltas; no queda ninguna pendiente.
 
-Pendientes:
-
-| # | Decisión | Opciones | Recomendación |
-| --- | --- | --- | --- |
-| D-9 | Empresas con Calidad vigente y Producción no vigente | Consultas del 2026-12-06: ninguna | Cerrarla como «no aplica» |
-| D-10 | Regla de la migración | Misma vigencia y suscripción que Inventario, para toda empresa con Inventario | Confirmar: la única empresa no usa nada avanzado y no pierde nada |
-| D-13 | Cancelar un traslado en borrador sin Almacén avanzado | A: cancelar un borrador se comprueba con `inventory.facility_transfer.resolve`, que se queda en Inventario y lo tienen exactamente los mismos roles que `create` (cambia la descripción de los dos permisos en la matriz, no quién los tiene). B: dejarlo como en la matriz aprobada | A |
+| # | Decisión | Resolución |
+| --- | --- | --- |
+| D-5b | Términos | 2026-12-05: no cambian en MOD-C1 (sección 8) |
+| D-9 | Empresas con Calidad vigente y Producción no vigente | **Resuelta el 2026-12-08:** las consultas del 2026-12-06 no encontraron empresas reales en esa situación; la única empresa es de pruebas en AWS. No aplica ninguna medida |
+| D-10 | Regla y alcance de la migración de derechos | **Condiciones fijadas el 2026-12-07 y alcance precisado el 2026-12-08:** solo inserta, es idempotente, copia vigencia y suscripción de Inventario, no actualiza ni borra, no cambia planes ni precios. Asigna los derechos solo a las empresas que existan al ejecutarla con autorización (hoy, la empresa de pruebas de AWS); **no es una regla automática para clientes futuros**, que reciben solo lo que se les contrate. Cada ejecución pide su propia autorización (sección 9) |
+| D-13 | Cancelar un traslado en borrador sin Almacén avanzado | **Aprobada el 2026-12-07** (alternativa A): sin Almacén avanzado, cancelar un borrador se autoriza con `inventory.facility_transfer.resolve`, que tienen exactamente los mismos roles que antes; la excepción vale solo para esa operación, deja su rastro y no mueve existencias ni borra nada |
 
 **De dónde sale D-13.** Salió al revisar los puntos de la sección 3.6.
 `cancelFacilityTransfer` comprueba hoy
@@ -756,9 +770,6 @@ críticos ni mayores. Se corrigieron dos menores:
   de Almacén avanzado promete que lo empezado «se podrá recibir o
   resolver»: con el módulo quitado del todo eso se hace por el servicio,
   no desde la pantalla (relacionado con el punto 11). Etapa MOD-C2.
-- `npm run mod-c1:derechos --aplicar` no deja un evento en
-  `platform_audit_event`. Si el fundador lo pide, se agrega antes de su
-  ejecución.
 - Con Producción en «none», «Otro» puede tomar existencias producidas que
   esperan etapas de su lote (ya no hay documento `production.batch` que lo
   impida). Riesgo bajo: sin Producción no se producen lotes nuevos.
@@ -774,3 +785,51 @@ críticos ni mayores. Se corrigieron dos menores:
   despliegue, con autorización del fundador para esa ejecución.
 - Al renombrar permisos se reescribieron cinco comentarios que ya existían
   (solo el nombre del permiso).
+
+**Correcciones finales (2026-12-08, pedidas por el fundador al cerrar
+MOD-C1):**
+
+15. **D-9, D-10 y D-13** quedan resueltas en las secciones 9 y 13; ninguna
+    sigue en una tabla de pendientes.
+16. **`createWave` con el módulo quitado mientras espera.** Prueba nueva en
+    `warehouse-key.int.test.ts` («creating a wave refuses after waiting for
+    the product of its orders, and releases nothing»), con MySQL real y en
+    sus dos variantes: el módulo se quita antes de llamar y mientras la
+    operación espera el candado del producto de su pedido (retenido por
+    otra transacción con `whileHoldingProduct`). En las dos responde con el
+    rechazo del módulo, el pedido sigue en borrador y no queda ninguna
+    reserva. Se comprobó que la prueba detecta el hueco: quitando
+    temporalmente `assertModuleInUseWithin` de `waves.ts`, las dos
+    variantes fallan; después se restauró el archivo sin cambios.
+17. **Bitácora de la migración de derechos.** `applyModulesGrantedWith`
+    inserta todas las filas en **una** transacción (`LOCKING_TRANSACTION`)
+    y, dentro de ella, registra en `platform_audit_event` un evento
+    `entitlements.granted_with` `SUCCESS` por empresa (derechos agregados,
+    los que ya existían, insertados y omitidos) y uno de resumen
+    (`target` `entitlement_migration` con el id de la corrida, empresas,
+    insertados, omitidos y `resultado: "aplicada"`), todos con el mismo
+    `correlationId` y la fecha y hora del evento. Si algo falla, la
+    transacción se revierte entera, incluidos esos eventos, y después se
+    registra un solo evento `FAILED` (`recordPlatformEventSafely`) con las
+    empresas planeadas, 0 insertados, `resultado: "revertida"` y el nombre
+    del error; nunca queda un evento de éxito sin sus filas. El script
+    imprime el id de la corrida. Pruebas en
+    `entitlement-migration.int.test.ts` (eventos de la corrida, segunda
+    corrida sin inserciones y falla con reversa completa).
+18. **Actor.** Un script de línea de comandos no tiene una sesión ni una
+    cuenta autenticada, así que no se inventa un actor: `actorUserId` queda
+    vacío, como en `npm run staff` (convención ya existente para la línea
+    de comandos), y los metadatos dicen «línea de comandos, sin cuenta
+    autenticada», más la cuenta del sistema operativo y `SUDO_USER` como
+    dato informativo (los pone quien corre el script y no prueban
+    identidad). **Mecanismo propuesto, sin implementar, para que el
+    fundador decida antes de la ejecución:** una opción
+    `--personal <correo>` que solo acepte personal de plataforma con rol
+    `ADMIN` y pida contraseña y código de dos pasos por la entrada estándar
+    (nunca por argumentos ni variables de entorno), verificados con el
+    mismo núcleo de confirmación de la consola (`reserveAttempt` antes de
+    verificar, código de un solo uso); sin confirmación válida el script no
+    escribe nada, y con ella el evento lleva `actorUserId` y el rol de esa
+    persona.
+
+La migración **no se ejecutó** sobre ninguna base con datos de empresas.

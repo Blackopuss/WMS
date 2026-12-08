@@ -217,6 +217,8 @@ export const PLATFORM_ACTION_LABELS: Record<string, string> = {
   "staff.added": "Alta de personal (línea de comandos)",
   "staff.role_changed": "Cambio de rol del personal (línea de comandos)",
   "staff.removed": "Retiro de personal (línea de comandos)",
+  "entitlements.granted_with":
+    "Agregó Almacén avanzado y Analítica con la vigencia de Inventario (línea de comandos, MOD-C1)",
 };
 export function describePlatformAction(action: string): string {
   return PLATFORM_ACTION_LABELS[action] ?? action;

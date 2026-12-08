@@ -15,7 +15,10 @@ Dónde quedó:
   modularidad), MOD-B (dependencias y estado efectivo) y D-03 (alta
   simultánea de empresas en READ COMMITTED). CI con `timeout-minutes: 40`.
 - **MOD-C1 implementada el 2026-12-07, por aprobar.** Autorizada ese día
-  por el fundador, que aprobó D-13 y fijó las condiciones de D-10. Qué se
+  por el fundador, que aprobó D-13 y fijó las condiciones de D-10; el
+  2026-12-08 resolvió D-9 y precisó el alcance de D-10, y se agregaron la
+  prueba de `createWave` con espera de candado y la bitácora de la
+  migración (ADR 0110, sección 14, puntos 15 a 18). Qué se
   hizo y en qué se aparta del diseño: sección 14 del ADR 0110. Entrada del
   día en `MEMORY.md`.
 - **Migración de derechos: escrita y sin ejecutar.** `npm run

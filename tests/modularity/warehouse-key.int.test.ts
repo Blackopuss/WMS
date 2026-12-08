@@ -13,7 +13,10 @@ import {
   createCountProgram,
   createFacilityTransfer,
   createPendingPutawayTasks,
+  createOutboundOrder,
   createWave,
+  PICKING_MODE,
+  setOutboundLine,
   generateTodayCounts,
   packStock,
   registerEntry,
@@ -25,7 +28,8 @@ import {
 } from "@/modules/inventory";
 import { createInvitation, setMemberScope } from "@/platform/authorization";
 import { deactivateModule } from "@/platform/billing";
-import { moduleRegistry } from "@/modules/registry";
+import { moduleRegistry, operationSettings } from "@/modules/registry";
+import { updateOperationSetting } from "@/platform/settings";
 import { createProduct } from "@/platform/catalog";
 import {
   getEntitlements,
@@ -568,6 +572,45 @@ describe("the second key against a removal while the operation waits (MOD-C1, AD
         await whileHoldingProduct(w, points(w)[name]!, end);
       }
     }, 120_000);
+  }
+
+  for (const end of ["now", "during"] as const) {
+    it(`creating a wave refuses after waiting for the product of its orders, and releases nothing (${end})`, async () => {
+      const w = await setUp();
+      const mode = await updateOperationSetting(
+        w.owner,
+        operationSettings,
+        PICKING_MODE.key,
+        "waves",
+      );
+      if (!mode.ok) throw new Error(JSON.stringify(mode));
+      const order = await createOutboundOrder(w.owner, {
+        recipient: "Sucursal",
+        priority: "NORMAL",
+      });
+      if (!order.ok) throw new Error(JSON.stringify(order));
+      const line = await setOutboundLine(w.owner, order.orderId, {
+        productId: w.product,
+        quantity: "2",
+      });
+      if (!line.ok) throw new Error(JSON.stringify(line));
+      await whileHoldingProduct(
+        w,
+        () => createWave(w.owner, { orderIds: [order.orderId] }),
+        end,
+      );
+      expect(
+        await db.outboundOrder.findUniqueOrThrow({
+          where: { id: order.orderId },
+          select: { status: true },
+        }),
+      ).toEqual({ status: "DRAFT" });
+      expect(
+        await db.stockReservation.count({
+          where: { organizationId: w.owner.organizationId },
+        }),
+      ).toBe(0);
+    }, 60_000);
   }
 
   it("limiting someone to zones and removing Almacén avanzado at once end in one of the two orders", async () => {

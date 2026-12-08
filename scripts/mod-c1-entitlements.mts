@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { userInfo } from "node:os";
 import { registerHooks } from "node:module";
 import { pathToFileURL } from "node:url";
 
@@ -46,9 +47,15 @@ async function main(): Promise<number> {
     );
     return 0;
   }
-  const result = await applyModulesGrantedWith(planned);
+  const result = await applyModulesGrantedWith(planned, {
+    baseKey: "inventory",
+    systemAccount: {
+      name: userInfo().username,
+      sudoUser: process.env.SUDO_USER ?? null,
+    },
+  });
   console.log(
-    `Se agregaron ${result.inserted} derecho(s); ${result.skipped} ya existían.`,
+    `Se agregaron ${result.inserted} derecho(s); ${result.skipped} ya existían. Bitácora de plataforma: ${result.correlationId}.`,
   );
   return 0;
 }

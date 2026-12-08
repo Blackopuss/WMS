@@ -5,6 +5,7 @@ import {
   invalidateEntitlements,
 } from "@/platform/entitlements";
 import {
+  GRANTED_WITH_ACTION,
   applyModulesGrantedWith,
   insertStatementOf,
   planModulesGrantedWith,
@@ -30,6 +31,12 @@ const rowsOf = (organizationIds: string[]) =>
       subscriptionId: true,
       updatedAt: true,
     },
+  });
+
+const eventsOf = (correlationId: string) =>
+  db.platformAuditEvent.findMany({
+    where: { correlationId },
+    orderBy: { id: "asc" },
   });
 
 afterEach(() => invalidateEntitlements());
@@ -91,7 +98,11 @@ describe("the entitlement migration of MOD-C1 (ADR 0110, section 9 and 14)", () 
     expect(
       (await getEntitlements(legacy.organizationId)).hasModule("warehouse"),
     ).toBe(false);
-    expect(await applyModulesGrantedWith(planned)).toEqual({
+    const first = await applyModulesGrantedWith(planned, {
+      baseKey: "inventory",
+      systemAccount: { name: "operador", sudoUser: null },
+    });
+    expect({ inserted: first.inserted, skipped: first.skipped }).toEqual({
       inserted: 3,
       skipped: 0,
     });
@@ -116,15 +127,109 @@ describe("the entitlement migration of MOD-C1 (ADR 0110, section 9 and 14)", () 
       (await getEntitlements(none.organizationId)).hasModule("warehouse"),
     ).toBe(false);
 
-    expect(await applyModulesGrantedWith(planned)).toEqual({
+    const second = await applyModulesGrantedWith(planned);
+    expect({ inserted: second.inserted, skipped: second.skipped }).toEqual({
       inserted: 0,
       skipped: 3,
     });
+    const repeated = await eventsOf(second.correlationId);
+    expect(repeated.map((event) => event.outcome)).toEqual([
+      "SUCCESS",
+      "SUCCESS",
+      "SUCCESS",
+    ]);
+    expect(
+      repeated.find((event) => event.targetType === "entitlement_migration")
+        ?.metadata,
+    ).toMatchObject({ insertados: 0, omitidos: 3, resultado: "aplicada" });
     expect(
       await planModulesGrantedWith("inventory", GRANTED, {
         organizationIds: ids,
       }),
     ).toEqual([]);
     expect(await rowsOf(ids)).toEqual(after);
+
+    const events = await eventsOf(first.correlationId);
+    expect(events).toHaveLength(3);
+    for (const event of events) {
+      expect(event).toMatchObject({
+        action: GRANTED_WITH_ACTION,
+        outcome: "SUCCESS",
+        actorUserId: null,
+      });
+    }
+    const summary = events.find(
+      (event) => event.targetType === "entitlement_migration",
+    )!;
+    expect(summary.targetId).toBe(first.correlationId);
+    expect(summary.metadata).toMatchObject({
+      origen: "línea de comandos, sin cuenta autenticada",
+      cuentaDelSistema: "operador",
+      base: "inventory",
+      insertados: 3,
+      omitidos: 0,
+      resultado: "aplicada",
+    });
+    const listed = (summary.metadata as { empresas: { id: string }[] })
+      .empresas;
+    expect(listed.map((company) => company.id).sort()).toEqual(
+      [legacy.organizationId, half.organizationId].sort(),
+    );
+    const ofLegacy = events.find(
+      (event) => event.eventOrganizationId === legacy.organizationId,
+    )!;
+    expect(ofLegacy.metadata).toMatchObject({
+      agregados: ["warehouse", "analytics"],
+      insertados: 2,
+      omitidos: 0,
+    });
+    const ofHalf = events.find(
+      (event) => event.eventOrganizationId === half.organizationId,
+    )!;
+    expect(ofHalf.metadata).toMatchObject({
+      agregados: ["analytics"],
+      insertados: 1,
+    });
+  });
+
+  it("a failure rolls back every insert and leaves only a failed event", async () => {
+    const legacy = await companyWith(["inventory"]);
+    const planned = await planModulesGrantedWith("inventory", GRANTED, {
+      organizationIds: [legacy.organizationId],
+    });
+    expect(planned).toHaveLength(2);
+    const broken = [
+      ...planned,
+      {
+        ...planned[0]!,
+        id: crypto.randomUUID(),
+        organizationId: crypto.randomUUID(),
+      },
+    ];
+    const correlationId = crypto.randomUUID();
+    const before = await rowsOf([legacy.organizationId]);
+    await expect(
+      applyModulesGrantedWith(broken, { baseKey: "inventory", correlationId }),
+    ).rejects.toThrow();
+    expect(await rowsOf([legacy.organizationId])).toEqual(before);
+    const events = await eventsOf(correlationId);
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      action: GRANTED_WITH_ACTION,
+      outcome: "FAILED",
+      actorUserId: null,
+      targetType: "entitlement_migration",
+      targetId: correlationId,
+    });
+    expect(events[0]!.metadata).toMatchObject({
+      insertados: 0,
+      omitidos: 0,
+      resultado: "revertida",
+    });
+    expect(
+      await planModulesGrantedWith("inventory", GRANTED, {
+        organizationIds: [legacy.organizationId],
+      }),
+    ).toHaveLength(2);
   });
 });

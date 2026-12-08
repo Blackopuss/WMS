@@ -6,6 +6,15 @@ su commit en `pruebas` y su ADR cuando tiene. El detalle de cada paso está en
 anteriores); la arquitectura, en `docs/arquitectura/`. Se agrega una línea al
 cerrar cada paso.
 
+## 2026-12-08
+
+- **MOD-C1** Correcciones finales (ADR 0110, secciones 9, 13 y 14): D-9
+  resuelta, alcance de D-10 (solo empresas existentes al ejecutar, no regla
+  para clientes futuros) y D-13 aprobada; prueba de `createWave` con el
+  módulo quitado mientras espera; bitácora de plataforma de
+  `npm run mod-c1:derechos --aplicar` coordinada con su transacción.
+  Migración sin ejecutar.
+
 ## 2026-12-07
 
 - **MOD-C1** Separación comercial implementada en `Reacomodo`, por

@@ -9,13 +9,13 @@ por cliente.
 
 **Estado:** MOD-A, MOD-D1 y MOD-B aprobadas el 2026-12-05. Sigue una
 etapa propia para el defecto D-03 (alta simultánea de empresas), que el
-fundador aprobó el 2026-12-05. Sigue MOD-C1: el fundador revisó su plan
-(`plan-mod-c1.md`) y aprobó sus decisiones salvo D-9 y D-10 (las consultas
-al servidor ya se corrieron el 2026-12-06 y esperan su respuesta); al revisar el ADR 0110 resolvió D-5b (los términos
-no cambian en MOD-C1) y de esa revisión salió D-13 (cancelar un traslado
-en borrador sin Almacén avanzado). El diseño de implementación es el ADR
-0110. **No se implementa sin autorización expresa.** MOD-B2,
-MOD-C2 y MOD-D2 no están abiertas.
+fundador aprobó el 2026-12-05. MOD-C1 está implementada en
+`Reacomodo` (2026-12-07, por aprobar; diseño e implementación en el ADR
+0110). Todas sus decisiones están resueltas: D-1 a D-8, D-11 y D-12 el
+2026-12-05, D-5b al revisar el ADR, D-13 y las condiciones de D-10 con la
+autorización del 2026-12-07, y D-9 y el alcance de D-10 el 2026-12-08. La
+migración de derechos está escrita y sin ejecutar: cada ejecución pide su
+propia autorización. MOD-B2, MOD-C2 y MOD-D2 no están abiertas.
 
 ## Documentos
 
@@ -48,7 +48,7 @@ documentos la reemplazan.
 | MOD-B | Dependencias modulares: relaciones en el contrato y estado efectivo | Aprobada el 2026-12-05 ([informe](informe-mod-b.md)) |
 | D-03 | Alta simultánea de empresas sin interbloqueo | Aprobada el 2026-12-05 (alternativa A; [diagnóstico y resultado](diagnostico-d-03.md)) |
 | MOD-B2 | Aportaciones al núcleo, segunda llave, ciclo del núcleo y escrituras cruzadas | Sin abrir |
-| MOD-C1 | Separación comercial de Almacén avanzado y Analítica; Calidad pasa a depender solo de Inventario | Plan revisado y ADR 0110 escrito (2026-12-05). Sin implementar: espera las consultas al servidor (D-9, D-10), la decisión D-13 y la autorización expresa del fundador. D-5b resuelta: los términos no cambian |
+| MOD-C1 | Separación comercial de Almacén avanzado y Analítica; Calidad pasa a depender solo de Inventario | Implementada en `Reacomodo` el 2026-12-07, por aprobar (ADR 0110). Decisiones resueltas, D-9 y D-10 incluidas (2026-12-08). Migración de derechos escrita y sin ejecutar |
 | MOD-C2 | Separación física | Sin abrir |
 | MOD-D2 | Validación final | Sin abrir |
 

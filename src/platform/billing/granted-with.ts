@@ -1,7 +1,19 @@
 import "server-only";
 
 import { newId } from "@/lib";
-import { db } from "@/server";
+import {
+  recordPlatformEvent,
+  recordPlatformEventSafely,
+} from "@/platform/audit";
+import { LOCKING_TRANSACTION, db } from "@/server";
+
+export const GRANTED_WITH_ACTION = "entitlements.granted_with";
+
+export type GrantedWithRun = {
+  baseKey: string;
+  correlationId?: string;
+  systemAccount?: { name: string | null; sudoUser: string | null };
+};
 
 export type PlannedEntitlement = {
   id: string;
@@ -77,13 +89,122 @@ export function insertStatementOf(row: PlannedEntitlement): string {
   );
 }
 
+type AppliedRow = PlannedEntitlement & { inserted: boolean };
+
+function companiesOf(
+  rows: readonly AppliedRow[] | readonly PlannedEntitlement[],
+) {
+  const byCompany = new Map<
+    string,
+    { id: string; nombre: string; agregados: string[]; yaExistian: string[] }
+  >();
+  for (const row of rows) {
+    const company = byCompany.get(row.organizationId) ?? {
+      id: row.organizationId,
+      nombre: row.organizationName,
+      agregados: [],
+      yaExistian: [],
+    };
+    if (!("inserted" in row) || row.inserted) company.agregados.push(row.key);
+    else company.yaExistian.push(row.key);
+    byCompany.set(row.organizationId, company);
+  }
+  return [...byCompany.values()];
+}
+
+function executedBy(run: GrantedWithRun) {
+  return {
+    origen: "línea de comandos, sin cuenta autenticada",
+    cuentaDelSistema: run.systemAccount?.name ?? null,
+    cuentaConSudo: run.systemAccount?.sudoUser ?? null,
+  };
+}
+
+async function insertPlanned(
+  tx: Pick<typeof db, "$executeRaw">,
+  row: PlannedEntitlement,
+): Promise<boolean> {
+  const count =
+    await tx.$executeRaw`INSERT INTO \`entitlement\` (\`id\`, \`organizationId\`, \`kind\`, \`key\`, \`value\`, \`validFrom\`, \`validUntil\`, \`subscriptionId\`, \`createdAt\`, \`updatedAt\`) SELECT ${row.id}, ${row.organizationId}, 'MODULE', ${row.key}, NULL, ${row.validFrom}, ${row.validUntil}, ${row.subscriptionId}, NOW(3), NOW(3) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM \`entitlement\` WHERE \`organizationId\` = ${row.organizationId} AND \`kind\` = 'MODULE' AND \`key\` = ${row.key})`;
+  return count === 1;
+}
+
 export async function applyModulesGrantedWith(
   planned: readonly PlannedEntitlement[],
-): Promise<{ inserted: number; skipped: number }> {
-  let inserted = 0;
-  for (const row of planned) {
-    inserted +=
-      await db.$executeRaw`INSERT INTO \`entitlement\` (\`id\`, \`organizationId\`, \`kind\`, \`key\`, \`value\`, \`validFrom\`, \`validUntil\`, \`subscriptionId\`, \`createdAt\`, \`updatedAt\`) SELECT ${row.id}, ${row.organizationId}, 'MODULE', ${row.key}, NULL, ${row.validFrom}, ${row.validUntil}, ${row.subscriptionId}, NOW(3), NOW(3) FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM \`entitlement\` WHERE \`organizationId\` = ${row.organizationId} AND \`kind\` = 'MODULE' AND \`key\` = ${row.key})`;
+  run: GrantedWithRun = { baseKey: "inventory" },
+): Promise<{ inserted: number; skipped: number; correlationId: string }> {
+  const correlationId = run.correlationId ?? newId();
+  const startedAt = new Date();
+  try {
+    const applied = await db.$transaction(async (tx) => {
+      const rows: AppliedRow[] = [];
+      for (const row of planned) {
+        rows.push({ ...row, inserted: await insertPlanned(tx, row) });
+      }
+      const inserted = rows.filter((row) => row.inserted).length;
+      const companies = companiesOf(rows);
+      for (const company of companies) {
+        await recordPlatformEvent(tx, {
+          actorUserId: null,
+          action: GRANTED_WITH_ACTION,
+          outcome: "SUCCESS",
+          organizationId: company.id,
+          target: { type: "organization", id: company.id },
+          correlationId,
+          metadata: {
+            ...executedBy(run),
+            ejecutadaEn: startedAt,
+            base: run.baseKey,
+            agregados: company.agregados,
+            yaExistian: company.yaExistian,
+            insertados: company.agregados.length,
+            omitidos: company.yaExistian.length,
+            resultado: "aplicada",
+          },
+        });
+      }
+      await recordPlatformEvent(tx, {
+        actorUserId: null,
+        action: GRANTED_WITH_ACTION,
+        outcome: "SUCCESS",
+        target: { type: "entitlement_migration", id: correlationId },
+        correlationId,
+        metadata: {
+          ...executedBy(run),
+          ejecutadaEn: startedAt,
+          base: run.baseKey,
+          empresas: companies,
+          insertados: inserted,
+          omitidos: rows.length - inserted,
+          resultado: "aplicada",
+        },
+      });
+      return { inserted, skipped: rows.length - inserted };
+    }, LOCKING_TRANSACTION);
+    return { ...applied, correlationId };
+  } catch (error) {
+    await recordPlatformEventSafely({
+      actorUserId: null,
+      action: GRANTED_WITH_ACTION,
+      outcome: "FAILED",
+      target: { type: "entitlement_migration", id: correlationId },
+      correlationId,
+      reason: "La migración falló y se revirtió: no se agregó ningún derecho.",
+      metadata: {
+        ...executedBy(run),
+        ejecutadaEn: startedAt,
+        base: run.baseKey,
+        empresas: companiesOf(planned).map(({ id, nombre, agregados }) => ({
+          id,
+          nombre,
+          planeados: agregados,
+        })),
+        insertados: 0,
+        omitidos: 0,
+        resultado: "revertida",
+        error: error instanceof Error ? error.name : "desconocido",
+      },
+    });
+    throw error;
   }
-  return { inserted, skipped: planned.length - inserted };
 }
