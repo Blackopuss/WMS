@@ -6,6 +6,14 @@ su commit en `pruebas` y su ADR cuando tiene. El detalle de cada paso está en
 anteriores); la arquitectura, en `docs/arquitectura/`. Se agrega una línea al
 cerrar cada paso.
 
+## 2026-12-10
+
+- **MOD-C1** Cierre formal (commit de referencia `1d476f4`). La migración
+  de derechos exige `--personal` con contraseña y código de dos pasos de
+  personal `ADMIN`; la confirmación se consume dentro de su transacción y
+  los eventos llevan al actor (ADR 0110, punto 19). Migración sin ejecutar.
+- **MOD-C2** Plan técnico escrito (`plan-mod-c2.md`), sin implementar.
+
 ## 2026-12-08
 
 - **MOD-C1** Correcciones finales (ADR 0110, secciones 9, 13 y 14): D-9

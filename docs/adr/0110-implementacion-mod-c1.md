@@ -1,6 +1,8 @@
 # 0110 · Implementación de MOD-C1: separación lógica de módulos
 
-- Estado: **implementado en la rama `Reacomodo`, por aprobar** (2026-12-07).
+- Estado: **implementado y cerrado** en la rama `Reacomodo` (implementado
+  el 2026-12-07; cierre formal autorizado por el fundador el 2026-12-10,
+  commit de referencia `1d476f4`, CI 48102464766 en verde).
   Las decisiones D-1 a D-8, D-11 y D-12 las aprobó el fundador el
   2026-12-05; ese mismo día revisó este ADR y resolvió D-5b (los términos
   no cambian en MOD-C1, sección 8). El 2026-12-07 autorizó la
@@ -8,7 +10,9 @@
   2026-12-08 dio por resuelta D-9 y precisó el alcance de D-10 (sección
   13). Ya no queda ninguna decisión pendiente en este ADR. La migración
   de derechos está escrita y **no se ejecutó** sobre datos de empresas: su
-  ejecución pide una autorización aparte (sección 14).
+  ejecución pide una autorización aparte (sección 14) y desde el
+  2026-12-10 exige `--personal` (punto 19). El despliegue también pide
+  autorización aparte y se coordina con la migración.
 - Fecha: 2026-12-05
 - Relacionados: ADR 0109 (arquitectura modular), ADR 0008 (modelo
   comercial), ADR 0024 (despliegue), ADR 0026 (aceptación de documentos),

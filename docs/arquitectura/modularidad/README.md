@@ -10,7 +10,7 @@ por cliente.
 **Estado:** MOD-A, MOD-D1 y MOD-B aprobadas el 2026-12-05. Sigue una
 etapa propia para el defecto D-03 (alta simultánea de empresas), que el
 fundador aprobó el 2026-12-05. MOD-C1 está implementada en
-`Reacomodo` (2026-12-07, por aprobar; diseño e implementación en el ADR
+`Reacomodo` (2026-12-07) y cerrada el 2026-12-10 (diseño e implementación en el ADR
 0110). Todas sus decisiones están resueltas: D-1 a D-8, D-11 y D-12 el
 2026-12-05, D-5b al revisar el ADR, D-13 y las condiciones de D-10 con la
 autorización del 2026-12-07, y D-9 y el alcance de D-10 el 2026-12-08. La
@@ -48,8 +48,8 @@ documentos la reemplazan.
 | MOD-B | Dependencias modulares: relaciones en el contrato y estado efectivo | Aprobada el 2026-12-05 ([informe](informe-mod-b.md)) |
 | D-03 | Alta simultánea de empresas sin interbloqueo | Aprobada el 2026-12-05 (alternativa A; [diagnóstico y resultado](diagnostico-d-03.md)) |
 | MOD-B2 | Aportaciones al núcleo, segunda llave, ciclo del núcleo y escrituras cruzadas | Sin abrir |
-| MOD-C1 | Separación comercial de Almacén avanzado y Analítica; Calidad pasa a depender solo de Inventario | Implementada en `Reacomodo` el 2026-12-07, por aprobar (ADR 0110). Decisiones resueltas, D-9 y D-10 incluidas (2026-12-08). Migración de derechos escrita y sin ejecutar |
-| MOD-C2 | Separación física | Sin abrir |
+| MOD-C1 | Separación comercial de Almacén avanzado y Analítica; Calidad pasa a depender solo de Inventario | Cerrada el 2026-12-10 (implementada el 2026-12-07, ADR 0110, commit `1d476f4`). Decisiones resueltas, D-9 y D-10 incluidas. Migración de derechos escrita, con `--personal` desde el 2026-12-10, y sin ejecutar |
+| MOD-C2 | Separación física | Plan escrito el 2026-12-10 (`plan-mod-c2.md`), sin implementar; espera las decisiones C2-1 a C2-14 |
 | MOD-D2 | Validación final | Sin abrir |
 
 Estas letras reemplazan a las de la propuesta del 2026-12-01, donde MOD-A

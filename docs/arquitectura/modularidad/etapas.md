@@ -129,7 +129,8 @@ después de MOD-C1.
 
 ### MOD-C1 · Separación comercial
 
-Implementada el 2026-12-07, por aprobar. Lo hecho y sus desvíos, en la
+Implementada el 2026-12-07 y cerrada el 2026-12-10 (cierre formal
+autorizado por el fundador; commit de referencia `1d476f4`). Lo hecho y sus desvíos, en la
 sección 14 del ADR 0110. La migración de derechos es el script
 `npm run mod-c1:derechos` (solo muestra; escribe con `--aplicar`) y **no se
 ejecutó** sobre datos de empresas. La actualización de los términos queda

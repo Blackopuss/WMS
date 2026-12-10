@@ -1,6 +1,6 @@
 # Relevo entre sesiones
 
-Actualizado: 2026-12-07 (reorganización modular en la rama `Reacomodo`: MOD-C1 implementada, por aprobar; la migración de derechos no se ejecutó; ver la primera sección). Para quien abre un chat nuevo sobre este repositorio:
+Actualizado: 2026-12-10 (reorganización modular en la rama `Reacomodo`: MOD-C1 cerrada; la migración de derechos exige `--personal` y no se ejecutó; plan de MOD-C2 escrito, sin implementar; ver la primera sección). Para quien abre un chat nuevo sobre este repositorio:
 dónde quedó el trabajo, cómo levantar el entorno y cómo se viene trabajando. El
 detalle vive en los documentos que se enlazan; aquí solo va lo que hace falta
 para arrancar sin releer la conversación anterior.
@@ -14,7 +14,12 @@ Dónde quedó:
 - **Cerradas y aprobadas:** MOD-A (ADR 0109), MOD-D1 (pruebas de
   modularidad), MOD-B (dependencias y estado efectivo) y D-03 (alta
   simultánea de empresas en READ COMMITTED). CI con `timeout-minutes: 40`.
-- **MOD-C1 implementada el 2026-12-07, por aprobar.** Autorizada ese día
+- **MOD-C1 cerrada el 2026-12-10** (cierre formal autorizado por el
+  fundador; commit de referencia `1d476f4`). La migración exige
+  `--personal` (ADR 0110, sección 14, punto 19). **MOD-C2:** solo hay
+  plan (`docs/arquitectura/modularidad/plan-mod-c2.md`) con 14 decisiones
+  abiertas; no se implementa sin aprobación. MOD-B2 y MOD-D2 sin iniciar.
+- **MOD-C1 implementada el 2026-12-07.** Autorizada ese día
   por el fundador, que aprobó D-13 y fijó las condiciones de D-10; el
   2026-12-08 resolvió D-9 y precisó el alcance de D-10, y se agregaron la
   prueba de `createWave` con espera de candado y la bitácora de la
@@ -23,7 +28,7 @@ Dónde quedó:
   día en `MEMORY.md`.
 - **Migración de derechos: escrita y sin ejecutar.** `npm run
   mod-c1:derechos` muestra las empresas, los derechos que agregaría y el
-  SQL exacto; solo escribe con `--aplicar`. Ejecutarla sobre datos de
+  SQL exacto; solo escribe con `--personal <correo> --aplicar` (contraseña y código de dos pasos de personal `ADMIN`). Ejecutarla sobre datos de
   empresas pide una autorización aparte del fundador, después de
   presentarle el SQL, las empresas afectadas y el resultado esperado. Si el
   código se despliega antes, la empresa de prueba de AWS queda sin Almacén
