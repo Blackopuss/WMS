@@ -816,20 +816,67 @@ MOD-C1):**
     imprime el id de la corrida. Pruebas en
     `entitlement-migration.int.test.ts` (eventos de la corrida, segunda
     corrida sin inserciones y falla con reversa completa).
-18. **Actor.** Un script de línea de comandos no tiene una sesión ni una
-    cuenta autenticada, así que no se inventa un actor: `actorUserId` queda
-    vacío, como en `npm run staff` (convención ya existente para la línea
-    de comandos), y los metadatos dicen «línea de comandos, sin cuenta
-    autenticada», más la cuenta del sistema operativo y `SUDO_USER` como
-    dato informativo (los pone quien corre el script y no prueban
-    identidad). **Mecanismo propuesto, sin implementar, para que el
-    fundador decida antes de la ejecución:** una opción
-    `--personal <correo>` que solo acepte personal de plataforma con rol
-    `ADMIN` y pida contraseña y código de dos pasos por la entrada estándar
-    (nunca por argumentos ni variables de entorno), verificados con el
-    mismo núcleo de confirmación de la consola (`reserveAttempt` antes de
-    verificar, código de un solo uso); sin confirmación válida el script no
-    escribe nada, y con ella el evento lleva `actorUserId` y el rol de esa
-    persona.
+18. **Actor (2026-12-08, reemplazado el 2026-12-10 por el punto 19).**
+    Un script de línea de comandos no tiene sesión, así que no se inventó
+    un actor: `actorUserId` quedaba vacío y se propuso `--personal`.
+
+**Identidad de quien ejecuta la migración (2026-12-10, autorizado por el
+fundador):**
+
+19. **`--personal <correo>`.** `npm run mod-c1:derechos` sin opciones solo
+    muestra; `--aplicar` exige `--personal` y se rechaza antes de preguntar
+    nada si falta; `--personal` sin `--aplicar` confirma la identidad, no
+    escribe y desecha la confirmación (sirve para ensayar). Diseño:
+    - **No es un sistema paralelo:** `confirmStaffAtCommandLine`
+      (`src/platform/staff/command-line.ts`) hace el mismo inicio de sesión
+      de Better Auth que la pantalla de Ingresar (`signInEmail` con la
+      contraseña y, con dos pasos activos, `verifyTOTP` o
+      `verifyBackupCode` sobre su reto firmado), con el mismo hash, el
+      mismo reto de dos pasos (vence a los 10 minutos) y el mismo candado
+      de un solo uso del código (`throttleKeys.totpUsed`). Los intentos van
+      con `reserveAttempt` antes de verificar y `settleFailure` o
+      `refundAttempt` después, sobre la llave `throttleKeys.stepUp` de la
+      persona (la misma de la confirmación de la consola: 5 fallos en 15
+      minutos bloquean los dos caminos).
+    - **Quién puede:** solo personal de plataforma activo con rol `ADMIN`,
+      correo confirmado y dos pasos activos. Correo inexistente, cuenta
+      sin rol, otro rol o contraseña equivocada reciben el mismo mensaje;
+      los rechazos de personal quedan como `console.step_up_failed` (campo
+      rol, contraseña, código o código usado; nunca el valor). El correo
+      solo no basta: sin contraseña y código válidos no hay confirmación.
+    - **Secretos:** contraseña y código se piden después de arrancar, sin
+      eco en una terminal (modo crudo; Ctrl+C o Ctrl+D cancelan) o por
+      renglones de la entrada estándar si no es terminal; nunca por
+      argumentos ni variables de entorno, y no se imprimen ni se guardan.
+    - **La confirmación es una sesión de Better Auth** creada solo después
+      de los dos factores, con vencimiento recortado a 5 minutos
+      (`COMMAND_LINE_CONFIRMATION_MINUTES`) y agente «WARESYS línea de
+      comandos». Su token vive solo en memoria del proceso (no se serializa
+      con la confirmación). `applyModulesGrantedWith` la **consume dentro
+      de su transacción**, antes del primer `INSERT`: vuelve a leer el
+      personal (activo y `ADMIN`) y borra esa sesión por token, persona,
+      vigencia y antigüedad; si no borra exactamente una, lanza
+      `StaffConfirmationExpired` y no escribe nada. Así una confirmación
+      vencida, ya usada, de otra operación, de alguien que perdió el rol o
+      fue retirado, no aplica. Si la migración falla, la reversa también
+      devuelve la sesión y el script la borra al terminar
+      (`discardStaffConfirmation`); si el proceso muere, vence sola en 5
+      minutos.
+    - **Bitácora:** los eventos por empresa y el resumen siguen dentro de
+      la transacción y llevan `actorUserId` y `actorRole` de la persona
+      confirmada; los metadatos dicen «línea de comandos, con contraseña y
+      segundo paso de una cuenta de personal», la hora de confirmación y,
+      como dato informativo, la cuenta del sistema y `SUDO_USER`. Una falla
+      deja un solo evento `FAILED` con ese actor y el nombre del error.
+    - **Límite que no resuelve:** quien puede correr el comando en el
+      servidor también puede leer `.env.local` y escribir en la base sin
+      pasar por él. `--personal` da atribución confiable a la ejecución
+      normal, no protege contra quien ya tiene la cuenta del sistema. La
+      única ejecución sigue pidiendo autorización expresa del fundador.
+    - Pruebas en `tests/modularity/entitlement-migration-identity.int.test.ts`
+      (MySQL real, flujo real de Better Auth y el comando corrido con la
+      entrada estándar, nunca con `--aplicar`) y
+      `entitlement-migration.int.test.ts`; comprobado a mano en una
+      pseudoterminal que la contraseña no se ve y que Ctrl+C cancela.
 
 La migración **no se ejecutó** sobre ninguna base con datos de empresas.

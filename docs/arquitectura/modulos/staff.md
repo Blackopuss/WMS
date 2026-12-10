@@ -19,6 +19,7 @@ se apoyan en ella.
 | Personal | `members.ts` | `getStaffMember`, `isPlatformStaff`, `staffMay`, `assertStaffPermission` (deja un evento `DENIED` al rechazar), `listStaff`, `listPlatformLog` |
 | Pantallas | `guard.ts` | `requireStaff(permiso)`: sesión + dos pasos + fila activa + permiso; 404 a quien no pasa |
 | Acciones críticas | `step-up.ts` | `confirmStaffAction`: rol y después `confirmIdentity` (contraseña y código en el mismo envío); un fallo deja `FAILED`, el límite de intentos avisa a `ALERT_EMAIL` |
+| Línea de comandos | `command-line.ts` | `confirmStaffAtCommandLine` (contraseña y código de una cuenta `ADMIN` con el inicio de sesión de Better Auth; devuelve una confirmación de un solo uso que es una sesión de 5 minutos), `consumeStaffConfirmation` (dentro de la transacción de la operación: vuelve a leer el rol y borra esa sesión; si no puede, `StaffConfirmationExpired`) y `discardStaffConfirmation`. Lo usa `npm run mod-c1:derechos --personal` (ADR 0110, sección 14, punto 19) |
 | Rastro | `trace.ts` | `requestTrace()`: identificador de correlación e IP de la petición |
 
 La bitácora de plataforma se escribe y lee con `recordPlatformEvent`,

@@ -6,13 +6,20 @@ import {
 } from "@/platform/entitlements";
 import {
   GRANTED_WITH_ACTION,
+  GRANTED_WITH_OPERATION,
   applyModulesGrantedWith,
   insertStatementOf,
   planModulesGrantedWith,
 } from "@/platform/billing/granted-with";
+import {
+  confirmStaffAtCommandLine,
+  discardStaffConfirmation,
+  type StaffConfirmation,
+} from "@/platform/staff";
 import { db } from "@/server";
 
 import { companyWith } from "../setup/modules";
+import { STAFF_PASSWORD, staffAccount, totpCode } from "../setup/staff-account";
 
 const GRANTED = ["warehouse", "analytics"] as const;
 
@@ -40,6 +47,22 @@ const eventsOf = (correlationId: string) =>
   });
 
 afterEach(() => invalidateEntitlements());
+
+async function confirmed(
+  account: { email: string; secret: string | null },
+  stepOffset = 0,
+): Promise<StaffConfirmation> {
+  const result = await confirmStaffAtCommandLine({
+    email: account.email,
+    operation: GRANTED_WITH_OPERATION,
+    ask: async (field) =>
+      field === "password"
+        ? STAFF_PASSWORD
+        : totpCode(account.secret!, stepOffset),
+  });
+  if (!result.ok) throw new Error(result.message);
+  return result.confirmation;
+}
 afterAll(() => db.$disconnect());
 
 describe("the entitlement migration of MOD-C1 (ADR 0110, section 9 and 14)", () => {
@@ -98,10 +121,13 @@ describe("the entitlement migration of MOD-C1 (ADR 0110, section 9 and 14)", () 
     expect(
       (await getEntitlements(legacy.organizationId)).hasModule("warehouse"),
     ).toBe(false);
+    const admin = await staffAccount("ADMIN");
     const first = await applyModulesGrantedWith(planned, {
       baseKey: "inventory",
+      confirmation: await confirmed(admin, 0),
       systemAccount: { name: "operador", sudoUser: null },
     });
+    expect(first.actorUserId).toBe(admin.userId);
     expect({ inserted: first.inserted, skipped: first.skipped }).toEqual({
       inserted: 3,
       skipped: 0,
@@ -127,7 +153,10 @@ describe("the entitlement migration of MOD-C1 (ADR 0110, section 9 and 14)", () 
       (await getEntitlements(none.organizationId)).hasModule("warehouse"),
     ).toBe(false);
 
-    const second = await applyModulesGrantedWith(planned);
+    const second = await applyModulesGrantedWith(planned, {
+      baseKey: "inventory",
+      confirmation: await confirmed(admin, 1),
+    });
     expect({ inserted: second.inserted, skipped: second.skipped }).toEqual({
       inserted: 0,
       skipped: 3,
@@ -155,7 +184,8 @@ describe("the entitlement migration of MOD-C1 (ADR 0110, section 9 and 14)", () 
       expect(event).toMatchObject({
         action: GRANTED_WITH_ACTION,
         outcome: "SUCCESS",
-        actorUserId: null,
+        actorUserId: admin.userId,
+        actorRole: "ADMIN",
       });
     }
     const summary = events.find(
@@ -163,7 +193,8 @@ describe("the entitlement migration of MOD-C1 (ADR 0110, section 9 and 14)", () 
     )!;
     expect(summary.targetId).toBe(first.correlationId);
     expect(summary.metadata).toMatchObject({
-      origen: "línea de comandos, sin cuenta autenticada",
+      origen:
+        "línea de comandos, con contraseña y segundo paso de una cuenta de personal",
       cuentaDelSistema: "operador",
       base: "inventory",
       insertados: 3,
@@ -208,16 +239,25 @@ describe("the entitlement migration of MOD-C1 (ADR 0110, section 9 and 14)", () 
     ];
     const correlationId = crypto.randomUUID();
     const before = await rowsOf([legacy.organizationId]);
+    const admin = await staffAccount("ADMIN");
+    const confirmation = await confirmed(admin);
     await expect(
-      applyModulesGrantedWith(broken, { baseKey: "inventory", correlationId }),
+      applyModulesGrantedWith(broken, {
+        baseKey: "inventory",
+        confirmation,
+        correlationId,
+      }),
     ).rejects.toThrow();
+    expect(await db.session.count({ where: { userId: admin.userId } })).toBe(1);
+    await discardStaffConfirmation(confirmation);
+    expect(await db.session.count({ where: { userId: admin.userId } })).toBe(0);
     expect(await rowsOf([legacy.organizationId])).toEqual(before);
     const events = await eventsOf(correlationId);
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({
       action: GRANTED_WITH_ACTION,
       outcome: "FAILED",
-      actorUserId: null,
+      actorUserId: admin.userId,
       targetType: "entitlement_migration",
       targetId: correlationId,
     });

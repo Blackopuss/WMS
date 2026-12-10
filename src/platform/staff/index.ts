@@ -26,3 +26,19 @@ export {
 export type { StaffPermission, StaffRole } from "./permissions";
 export { confirmStaffAction } from "./step-up";
 export { requestTrace } from "./trace";
+export {
+  COMMAND_LINE_CONFIRMATION_MINUTES,
+  COMMAND_LINE_MESSAGES,
+  COMMAND_LINE_STAFF_ROLE,
+  COMMAND_LINE_USER_AGENT,
+  StaffConfirmationExpired,
+  confirmStaffAtCommandLine,
+  consumeStaffConfirmation,
+  discardStaffConfirmation,
+} from "./command-line";
+export type {
+  CommandLineAsk,
+  CommandLineConfirmationResult,
+  CommandLineField,
+  StaffConfirmation,
+} from "./command-line";

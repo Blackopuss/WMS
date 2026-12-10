@@ -5,12 +5,18 @@ import {
   recordPlatformEvent,
   recordPlatformEventSafely,
 } from "@/platform/audit";
+import {
+  consumeStaffConfirmation,
+  type StaffConfirmation,
+} from "@/platform/staff";
 import { LOCKING_TRANSACTION, db } from "@/server";
 
 export const GRANTED_WITH_ACTION = "entitlements.granted_with";
+export const GRANTED_WITH_OPERATION = "mod-c1:derechos";
 
 export type GrantedWithRun = {
   baseKey: string;
+  confirmation: StaffConfirmation;
   correlationId?: string;
   systemAccount?: { name: string | null; sudoUser: string | null };
 };
@@ -114,7 +120,9 @@ function companiesOf(
 
 function executedBy(run: GrantedWithRun) {
   return {
-    origen: "línea de comandos, sin cuenta autenticada",
+    origen:
+      "línea de comandos, con contraseña y segundo paso de una cuenta de personal",
+    confirmadaEn: run.confirmation.confirmedAt,
     cuentaDelSistema: run.systemAccount?.name ?? null,
     cuentaConSudo: run.systemAccount?.sudoUser ?? null,
   };
@@ -131,12 +139,22 @@ async function insertPlanned(
 
 export async function applyModulesGrantedWith(
   planned: readonly PlannedEntitlement[],
-  run: GrantedWithRun = { baseKey: "inventory" },
-): Promise<{ inserted: number; skipped: number; correlationId: string }> {
+  run: GrantedWithRun,
+): Promise<{
+  inserted: number;
+  skipped: number;
+  correlationId: string;
+  actorUserId: string;
+}> {
   const correlationId = run.correlationId ?? newId();
   const startedAt = new Date();
   try {
     const applied = await db.$transaction(async (tx) => {
+      const actor = await consumeStaffConfirmation(
+        tx,
+        run.confirmation,
+        GRANTED_WITH_OPERATION,
+      );
       const rows: AppliedRow[] = [];
       for (const row of planned) {
         rows.push({ ...row, inserted: await insertPlanned(tx, row) });
@@ -145,7 +163,8 @@ export async function applyModulesGrantedWith(
       const companies = companiesOf(rows);
       for (const company of companies) {
         await recordPlatformEvent(tx, {
-          actorUserId: null,
+          actorUserId: actor.userId,
+          actorRole: actor.role,
           action: GRANTED_WITH_ACTION,
           outcome: "SUCCESS",
           organizationId: company.id,
@@ -164,7 +183,8 @@ export async function applyModulesGrantedWith(
         });
       }
       await recordPlatformEvent(tx, {
-        actorUserId: null,
+        actorUserId: actor.userId,
+        actorRole: actor.role,
         action: GRANTED_WITH_ACTION,
         outcome: "SUCCESS",
         target: { type: "entitlement_migration", id: correlationId },
@@ -179,12 +199,17 @@ export async function applyModulesGrantedWith(
           resultado: "aplicada",
         },
       });
-      return { inserted, skipped: rows.length - inserted };
+      return {
+        inserted,
+        skipped: rows.length - inserted,
+        actorUserId: actor.userId,
+      };
     }, LOCKING_TRANSACTION);
     return { ...applied, correlationId };
   } catch (error) {
     await recordPlatformEventSafely({
-      actorUserId: null,
+      actorUserId: run.confirmation.userId,
+      actorRole: run.confirmation.role,
       action: GRANTED_WITH_ACTION,
       outcome: "FAILED",
       target: { type: "entitlement_migration", id: correlationId },

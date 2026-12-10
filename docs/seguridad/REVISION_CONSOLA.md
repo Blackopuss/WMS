@@ -288,6 +288,20 @@ anidamiento profundo (110,000 niveles tardaban 66 s de CPU síncrona) y
 quedaron lineales. Varias visitas al vencer la caché consultaban cada una a
 AWS; ahora comparten la consulta en curso.
 
+## Identidad en la línea de comandos (MOD-C1, 2026-12-10, ADR 0110 punto 19)
+
+| Amenaza | Defensa | Prueba |
+| --- | --- | --- |
+| Atribuir la migración de derechos a alguien con solo escribir su correo | `--personal` exige contraseña y código de dos pasos con el inicio de sesión de Better Auth; sin los dos no hay confirmación | `entitlement-migration-identity.int.test.ts` |
+| Adivinar la contraseña desde el servidor | `reserveAttempt` sobre `stepUp` antes de verificar; 5 fallos bloquean 15 minutos, también la confirmación de la consola | «five failures lock the account» |
+| Repetir un código visto | Candado `totpUsed`, el mismo de Ingresar | «an app code works once» |
+| Reusar una confirmación vieja o de otra operación | Sesión de 5 minutos consumida (borrada) dentro de la transacción que escribe; se vuelve a leer el rol `ADMIN` | «a confirmation works once», «an expired confirmation…» |
+| Secretos en la pantalla, argumentos, registros o bitácora | Se piden sin eco o por la entrada estándar; nunca en argumentos ni entorno; el token no sale de la memoria del proceso; los eventos guardan el campo que falló, no su valor | pruebas de mensajes y bitácora, pseudoterminal a mano |
+
+Límite aceptado: quien ya tiene la cuenta del sistema del servidor puede leer
+`.env.local` y escribir en la base sin el comando. `--personal` atribuye la
+ejecución normal; no sustituye el control de acceso al servidor.
+
 ## Riesgos que quedan
 
 - **La bitácora se protege de la aplicación, no de quien administra
